@@ -57,6 +57,12 @@ function Hero() {
             Ver la carta
           </Link>
         </div>
+        <Link className="landing-hero__aside" href="/eventos">
+          <span className="landing-hero__aside-tag">Nuevo</span>
+          <span>
+            Deriva On Wheels · <em>nuestra barra va a tu evento</em> →
+          </span>
+        </Link>
       </div>
       <div className="landing-hero__cue" aria-hidden="true">
         <span>Sigue bajando</span>
@@ -184,13 +190,62 @@ function MiddaySection() {
   );
 }
 
+function EventosPanel() {
+  return (
+    <section
+      className="landing-panel landing-panel--eventos"
+      aria-labelledby="eventos-title"
+    >
+      <div className="landing-panel__text">
+        <div className="landing-panel__text-inner">
+          <div className="landing-slug landing-slug--on-dark">
+            <span className="landing-slug__rule" aria-hidden="true" />
+            <span>§ VI · Deriva On Wheels</span>
+          </div>
+          <h2 id="eventos-title" className="landing-display landing-display--on-dark">
+            La barra
+            <br />
+            <em>va a tu evento.</em>
+          </h2>
+          <p className="landing-panel__body">
+            Llevamos el carro, la máquina de espresso y a nuestro barista a tu oficina o
+            celebración. El mismo café de nuestra barra, preparado al momento para tus invitados.
+          </p>
+          <ul className="landing-panel__list">
+            <li>Oficinas · cumpleaños · matrimonios</li>
+            <li>Cafés clásicos y de autor</li>
+            <li>Montaje, limpieza y retiro incluidos</li>
+          </ul>
+          <div className="landing-panel__actions">
+            <Link className="landing-cta landing-cta--primary" href="/eventos#cotizar">
+              Cotiza tu evento →
+            </Link>
+            <Link className="landing-midday__link" href="/eventos">
+              Conoce On Wheels
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className="landing-panel__photo">
+        <DerivaImage
+          slug="cart-barista"
+          alt="Barista de Deriva preparando café en el carro de Deriva On Wheels"
+          sizes="(max-width: 900px) 100vw, 60vw"
+          fill
+          className="landing-panel__img"
+        />
+      </div>
+    </section>
+  );
+}
+
 function VisitaSection({ openNow }: { openNow: boolean }) {
   return (
     <section id="visita" className="landing-visita" aria-labelledby="visita-title">
       <div className="landing-visita__head">
         <div className="landing-slug">
           <span className="landing-slug__rule" aria-hidden="true" />
-          <span>§ VI · Visita · Magnere 1570</span>
+          <span>§ VII · Visita · Magnere 1570</span>
         </div>
         <h2 id="visita-title" className="landing-display landing-display--xl">
           Pasa
@@ -330,6 +385,7 @@ export default function HomePage() {
           <CartaHighlights />
         </Suspense>
         <MiddaySection />
+        <EventosPanel />
         <Suspense fallback={<VisitaSection openNow={false} />}>
           <OpenNowStatus />
         </Suspense>
