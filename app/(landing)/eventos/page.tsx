@@ -2,6 +2,14 @@ import type { Metadata } from "next";
 import { SiteNav } from "../../../src/components/landing/SiteNav";
 import { DerivaImage } from "../../../src/components/landing/DerivaImage";
 import { PHOTO_BASE_URL } from "../../../src/data/photos";
+import {
+  buildOnWheelsGraph,
+  ON_WHEELS_DESCRIPTION,
+  ON_WHEELS_EMAIL,
+  ON_WHEELS_TITLE,
+  ON_WHEELS_URL,
+  ON_WHEELS_WHATSAPP
+} from "../../../src/seo/on-wheels";
 import { QuoteForm } from "./QuoteForm";
 import "./eventos.css";
 
@@ -21,13 +29,10 @@ import "./eventos.css";
 //
 // Copy rule (founder): name the offer, never specific carta-de-autor drinks.
 
-const siteUrl = "https://derivastudio.cl";
-const pageUrl = `${siteUrl}/eventos`;
 const INSTAGRAM_URL = "https://www.instagram.com/deriva.coffee.studio/";
-const EMAIL = "hola@derivastudio.cl";
 const COORDS = "33.4258° S · 70.6187° W";
 // Public café line (same number as the JSON-LD `telephone`) — on WhatsApp.
-const WHATSAPP_URL = `https://wa.me/56984520118?text=${encodeURIComponent(
+const WHATSAPP_URL = `${ON_WHEELS_WHATSAPP}?text=${encodeURIComponent(
   "Hola Deriva, quiero cotizar el carro On Wheels para un evento."
 )}`;
 const PHONE_LABEL = "+56 9 8452 0118";
@@ -45,19 +50,17 @@ function quoteHref(kind?: string): string {
     : "Cotización · Deriva On Wheels";
   const body =
     "Hola Deriva,\n\nQueremos el carro para nuestro evento.\n\nFecha:\nLugar / comuna:\nNúmero de personas:\nHorario:\n\nGracias.";
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${ON_WHEELS_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export const metadata: Metadata = {
-  title: { absolute: "Deriva On Wheels — Café de especialidad para tu evento" },
-  description:
-    "Llevamos el carro, la máquina de espresso y a nuestro barista a tu oficina o celebración. Café de especialidad y cafés de autor, preparados al momento; pastelería y sándwiches como adicional. Cotiza tu evento.",
-  alternates: { canonical: pageUrl },
+  title: { absolute: ON_WHEELS_TITLE },
+  description: ON_WHEELS_DESCRIPTION,
+  alternates: { canonical: ON_WHEELS_URL },
   openGraph: {
-    title: "Deriva On Wheels · La barra va a tu evento",
-    description:
-      "Café de especialidad y cafés de autor en tu oficina o celebración. Barista, montaje y limpieza incluidos.",
-    url: pageUrl,
+    title: ON_WHEELS_TITLE,
+    description: ON_WHEELS_DESCRIPTION,
+    url: ON_WHEELS_URL,
     type: "website"
   }
 };
@@ -157,8 +160,11 @@ function Stamp() {
 }
 
 export default function EventosPage() {
+  const jsonLd = JSON.stringify(buildOnWheelsGraph()).replace(/</g, "\\u003c");
+
   return (
     <div className="ev">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <SiteNav active="eventos" />
       <main aria-labelledby="ev-title">
         {/* — 1 · Hero: the cart, full-bleed; everything sits on it. ——— */}
@@ -188,9 +194,9 @@ export default function EventosPage() {
             <Stamp />
             <span className="ev-corner ev-corner--ochre">Qué es On Wheels</span>
             <p className="ev-pitch__body">
-              Llevamos el carro, la máquina de espresso y a nuestro barista a tu
-              oficina o celebración. Cafés de autor y clásicos, preparados al
-              momento.
+              Llevamos nuestra barra móvil de café de especialidad a eventos en
+              Santiago. Nuestro barista prepara cafés clásicos y de autor al
+              momento, en tu oficina o celebración.
             </p>
             <p className="ev-pitch__why">
               Lo hacemos para que el mismo sabor y la misma calidad de nuestra
@@ -341,13 +347,14 @@ export default function EventosPage() {
               Cotiza <em>tu evento.</em>
             </h2>
             <p className="ev-coda__body">
-              {PRICE_NOTE} Cuéntanos cuántos vienen y te enviamos la cotización
-              exacta, con pastelería y sándwiches si quieres sumarlos.
+              {PRICE_NOTE} Cuéntanos la fecha, la comuna y cuántas personas
+              vienen. Confirma con nosotros la disponibilidad para tu evento y
+              agrega pastelería o sándwiches si quieres.
             </p>
             <ul className="ev-contact" aria-label="Otras formas de contacto">
               <li>
                 <span className="ev-contact__k">Correo</span>
-                <a href={quoteHref()}>{EMAIL}</a>
+                <a href={quoteHref()}>{ON_WHEELS_EMAIL}</a>
               </li>
               <li>
                 <span className="ev-contact__k">WhatsApp</span>

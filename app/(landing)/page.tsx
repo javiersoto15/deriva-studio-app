@@ -221,7 +221,7 @@ function EventosPanel() {
               Cotiza tu evento →
             </Link>
             <Link className="landing-midday__link" href="/eventos">
-              Conoce On Wheels
+              Barra de café para eventos
             </Link>
           </div>
         </div>
