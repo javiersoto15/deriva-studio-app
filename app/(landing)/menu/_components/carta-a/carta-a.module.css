@@ -1905,6 +1905,8 @@
 }
 
 .beanLane {
+  /* Contain the absolutely-positioned srOnly labels so they can't widen the page. */
+  position: relative;
   list-style: none;
   margin: 0;
   display: flex;
@@ -1996,6 +1998,8 @@
 }
 
 .beanFicha {
+  position: relative;
+  white-space: nowrap;
   margin-top: auto;
   align-self: flex-start;
   display: inline-flex;
@@ -2103,14 +2107,18 @@
     display: block;
   }
 
+  /* Wrap into rows rather than squeezing: Paper showed 3 beans, the bar can
+     carry more. Each card keeps a readable width. */
   .beanLane {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     padding: 0;
     overflow: visible;
     gap: 16px;
   }
 
   .beanCard {
-    flex: 1 1 0;
+    flex: none;
   }
 
   .scrimSide {
