@@ -16,6 +16,7 @@ import { LOCALE_COOKIE, locales, type Locale } from "../../../../../src/i18n/loc
 import { isOpenNow, todayHoursLabel } from "../../../../../src/lib/open-now";
 import { ISOTIPO_PATHS, ISOTIPO_VIEWBOX } from "../../../../../src/brand/isotipo";
 import { BUSINESS_DESCRIPTOR, SITE_NAME } from "../../../../../src/seo/local-business";
+import { BAGS_SUBGROUP_ID, BEAN_SHELF_COPY, resolveBeanShelf, type BeanShelf as BeanShelfData, type ShelfBean } from "../beans-on-bar";
 import { CARTA_COPY } from "./copy";
 import {
   buildDoors,
@@ -81,10 +82,22 @@ type SheetState =
   | { kind: "item"; item: PublicMenuItem; door: DoorId }
   | { kind: "offer"; group: OfferGroup }
   | { kind: "switch" }
+  | { kind: "bean"; bean: ShelfBean }
   | null;
 
 // ── Sheet (dialog) ──────────────────────────────────────────────────────
-function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+function Sheet({
+  label,
+  onClose,
+  children,
+  side = false
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  /** Desktop: dock as a right-hand panel instead of a centered card. */
+  side?: boolean;
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -103,10 +116,10 @@ function Sheet({ label, onClose, children }: { label: string; onClose: () => voi
   }, [onClose]);
 
   return (
-    <div className={styles.scrim} role="presentation" onClick={onClose}>
+    <div className={`${styles.scrim} ${side ? styles.scrimSide : ""}`} role="presentation" onClick={onClose}>
       <div
         ref={panelRef}
-        className={styles.sheet}
+        className={`${styles.sheet} ${side ? styles.sheetSide : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -628,12 +641,16 @@ function DoorBody({
   door,
   locale,
   onItem,
-  onOffer
+  onOffer,
+  beans,
+  onBean
 }: {
   door: Door;
   locale: Locale;
   onItem: (item: PublicMenuItem) => void;
   onOffer: (group: OfferGroup) => void;
+  beans?: BeanShelfData;
+  onBean: (bean: ShelfBean) => void;
 }) {
   const subgroupStops = door.stops.some((s) => s.subgroupId);
   if (!subgroupStops) {
@@ -674,6 +691,9 @@ function DoorBody({
             </div>
             {authored ? <AuthorGrid items={items} locale={locale} onOpen={onItem} /> : <Rows items={items} locale={locale} onOpen={onItem} />}
             {sg?.addons ? <Addons addon={sg.addons} /> : null}
+            {beans && sg?.id === BAGS_SUBGROUP_ID ? (
+              <BeanShelf shelf={beans} locale={locale} title={BEAN_SHELF_COPY[locale].bagsTitle} onBean={onBean} />
+            ) : null}
             {i === door.stops.length - 1 ? (
               <>
                 {(section.addons ?? []).map((a, k) => (
@@ -751,6 +771,93 @@ function FeaturedRail({
   );
 }
 
+// ── Granos en barra hoy (view-only bean shelf) ──────────────────────────
+// Paper "Granos B3 · solo vista". Backend-owned membership/order/copy; a bean is
+// something to look at, never to pick — the only action is its ficha.
+function BeanShelf({
+  shelf,
+  locale,
+  title,
+  withLede = false,
+  onBean
+}: {
+  shelf: BeanShelfData;
+  locale: Locale;
+  title: string;
+  withLede?: boolean;
+  onBean: (bean: ShelfBean) => void;
+}) {
+  const copy = BEAN_SHELF_COPY[locale];
+  const headingId = `granos-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  if (!shelf.beans.length) return null;
+  return (
+    <section className={styles.beanShelf} aria-labelledby={headingId}>
+      <div className={styles.beanShelfHead}>
+        <h2 id={headingId} className={styles.beanShelfTitle}>
+          <span className={styles.beanDot} aria-hidden="true" />
+          {title}
+        </h2>
+        <span className={styles.beanShelfCount}>{copy.count(shelf.available, shelf.beans.length)}</span>
+        {withLede ? <p className={styles.beanShelfLede}>{copy.lede}</p> : null}
+      </div>
+      <ul className={styles.beanLane}>
+        {shelf.beans.map((bean) => (
+          <li key={bean.id} className={`${styles.beanCard} ${bean.soldOut ? styles.beanCardOut : ""}`}>
+            <span className={styles.beanOrigin}>{bean.origin}</span>
+            <h3 className={styles.beanName}>{bean.name}</h3>
+            <p className={styles.beanDesc}>{bean.description}</p>
+            <p className={styles.beanNotes}>{bean.notes.join(" · ")}</p>
+            {bean.soldOut ? (
+              <span className={styles.beanOut}>{copy.soldOut}</span>
+            ) : (
+              <button type="button" className={styles.beanFicha} onClick={() => onBean(bean)} aria-haspopup="dialog">
+                <span>{copy.viewFicha}</span>
+                <span className={styles.beanFichaArrow} aria-hidden="true">
+                  →
+                </span>
+                <span className={styles.srOnly}>: {bean.name}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BeanSheet({ bean, locale, onClose }: { bean: ShelfBean; locale: Locale; onClose: () => void }) {
+  const copy = BEAN_SHELF_COPY[locale];
+  return (
+    <Sheet label={bean.name} onClose={onClose} side>
+      <div className={styles.sheetBody}>
+        <div className={styles.sheetTop}>
+          <span className={styles.beanOrigin}>{bean.origin}</span>
+          <CloseButton onClose={onClose} label={CARTA_COPY[locale].close} />
+        </div>
+        <h2 className={styles.sheetTitle}>{bean.name}</h2>
+        <p className={styles.lede}>{bean.description}</p>
+        {bean.facts.length ? (
+          <dl className={styles.beanFacts}>
+            {bean.facts.map((f) => (
+              <div key={f.key} className={styles.beanFact}>
+                <dt>{copy.facts[f.key]}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <p className={styles.beanNotes}>{bean.notes.join(" · ")}</p>
+        {bean.servedIn.length ? (
+          <div className={styles.beanServed}>
+            <span className={styles.beanFactLabel}>{copy.servedIn}</span>
+            <span className={styles.beanServedList}>{bean.servedIn.join(" · ")}</span>
+          </div>
+        ) : null}
+      </div>
+    </Sheet>
+  );
+}
+
 // ── Main ────────────────────────────────────────────────────────────────
 export function CartaA({
   menu,
@@ -765,6 +872,7 @@ export function CartaA({
   const doors = useMemo(() => buildDoors(menu), [menu]);
   const index = useMemo(() => indexItems(doors), [doors]);
   const featured = useMemo(() => resolveFeatured(menu.featured, index), [menu.featured, index]);
+  const beanShelf = useMemo(() => resolveBeanShelf(menu), [menu]);
   const openItem = useCallback((item: PublicMenuItem, door: DoorId) => setSheet({ kind: "item", item, door }), []);
   // Counted as the guest sees them: a Happy Hour family is one combo, not two.
   const comboCount = useMemo(() => doors.reduce((n, d) => n + groupOffers(d.offers).length, 0), [doors]);
@@ -818,6 +926,8 @@ export function CartaA({
           onSwitch={() => setSheet({ kind: "switch" })}
           onItem={(item) => setSheet({ kind: "item", item, door: door.id })}
           onOffer={(group) => setSheet({ kind: "offer", group })}
+          beans={door.id === "cafe" ? beanShelf : undefined}
+          onBean={(bean) => setSheet({ kind: "bean", bean })}
         />
       ) : view.kind === "combos" ? (
         <CombosView
@@ -960,6 +1070,7 @@ export function CartaA({
         <ItemSheet key={sheet.item.id} item={sheet.item} door={sheet.door} locale={locale} index={index} onItem={openItem} onClose={closeSheet} />
       ) : null}
       {sheet?.kind === "offer" ? <OfferSheet group={sheet.group} locale={locale} onClose={closeSheet} /> : null}
+      {sheet?.kind === "bean" ? <BeanSheet key={sheet.bean.id} bean={sheet.bean} locale={locale} onClose={closeSheet} /> : null}
       {sheet?.kind === "switch" ? (
         <Sheet label={copy.switchTo} onClose={closeSheet}>
           <div className={styles.sheetBody} style={{ gap: 10 }}>
@@ -1076,7 +1187,9 @@ function DoorView({
   onBack,
   onSwitch,
   onItem,
-  onOffer
+  onOffer,
+  beans,
+  onBean
 }: {
   door: Door;
   locale: Locale;
@@ -1084,6 +1197,9 @@ function DoorView({
   onSwitch: () => void;
   onItem: (item: PublicMenuItem) => void;
   onOffer: (group: OfferGroup) => void;
+  /** Café door only: the bean shelf (absent elsewhere). */
+  beans?: BeanShelfData;
+  onBean: (bean: ShelfBean) => void;
 }) {
   const copy = CARTA_COPY[locale];
   // The curated stop leads the chips when the backend highlights any dish here.
@@ -1183,8 +1299,9 @@ function DoorView({
 
       <div className={styles.chapterBody}>
         <div>
+          {beans ? <BeanShelf shelf={beans} locale={locale} title={BEAN_SHELF_COPY[locale].title} withLede onBean={onBean} /> : null}
           {door.picks.length ? <PicksStop door={door} locale={locale} onItem={onItem} /> : null}
-          <DoorBody door={door} locale={locale} onItem={onItem} onOffer={onOffer} />
+          <DoorBody door={door} locale={locale} onItem={onItem} onOffer={onOffer} beans={beans} onBean={onBean} />
         </div>
         {door.offers.length ? (
           <aside className={styles.aside} aria-label={copy.combos}>
