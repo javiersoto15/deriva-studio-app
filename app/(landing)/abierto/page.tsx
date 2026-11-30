@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
 import { connection } from "next/server";
 import { Fragment, Suspense } from "react";
 import { DerivaImage } from "../../../src/components/landing/DerivaImage";
@@ -16,6 +17,9 @@ import {
 } from "../../../src/api/server";
 import { CrossfadeRotator } from "../../../src/components/landing/CrossfadeRotator";
 import "./abierto.css";
+
+// Menu Ejecutivo v3 dish + price face (same as the live /menu carta).
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-bricolage", display: "swap" });
 
 export const metadata: Metadata = {
   title: { absolute: "Abierto · Deriva Coffee Studio" },
@@ -200,18 +204,46 @@ function resolveCafeteriaNames(view: PublicMenuView | null): string[] {
   return names.length ? names.slice(0, 7) : fallback;
 }
 
-function AbiertoEjecutivo({ executive }: { executive: ExecutiveMenu }) {
+// Menu Ejecutivo · v3 (2026-11-30). Port of the IG story template at
+// 09_marketing/posts/work/menu-ejecutivo-v3/story.html, scaled up for reading
+// from the street: price hero, then the day's dishes in Bricolage (the live
+// /menu font). Fondo B is the always-on Ensalada proteica (a program constant,
+// not the backend note). Same L·D·L·D·L weekday rotation as the stories.
+const EJEC_PHOTO = "https://media.derivastudio.cl/promos/menu-ejecutivo-entrada-interior.jpg";
+const EJEC_PROTEICA = "Ensalada proteica";
+
+// Server-side fit: Bricolage 700 averages ~0.52em per glyph, so pick the
+// largest size (≤ max) that keeps `name` within `lines` lines of `width` px.
+// Deterministic and JS-free, which matters on the kiosk TV.
+function fitDish(name: string, width: number, lines: number, max: number, min: number): number {
+  const ideal = Math.floor((width * lines) / (Math.max(name.length, 1) * 0.52));
+  return Math.max(min, Math.min(max, ideal));
+}
+
+function isLightEjecutivoDay(now: Date): boolean {
+  const wd = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", weekday: "short" }).format(now);
+  return wd === "Mon" || wd === "Wed" || wd === "Fri";
+}
+
+function AbiertoEjecutivo({ executive, theme }: { executive: ExecutiveMenu; theme?: "light" | "dark" }) {
   const now = new Date();
   const editionMark = getEditionMarkUppercase(now);
-  const courses = executive.courses.map((course) => ({
-    roman: `${course.numeral}.`,
-    tag: course.tag,
-    name: course.name,
-    note: course.note
-  }));
+  const light = theme ? theme === "light" : isLightEjecutivoDay(now);
+  const course = (id: string) => executive.courses.find((c) => c.id === id)?.name ?? "";
+  const entrada = course("entrada");
+  const fondo = course("fondo");
+  const postre = course("queque");
+  const price = executive.price_label.replace(/^\s*(CLP\s*)?\$?\s*/i, "");
 
   return (
-    <main className="ab-stage ab-stage--ejec" aria-label="Menu Ejecutivo de hoy">
+    <main
+      className={`ab-stage ab-stage--ejec ${light ? "ab-ejec--light" : "ab-ejec--dark"} ${bricolage.variable}`}
+      aria-label="Menu Ejecutivo de hoy"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed CDN hero */}
+      <img className="ab-ejec__photo" src={EJEC_PHOTO} alt="" aria-hidden="true" />
+      <span className="ab-ejec__scrim" aria-hidden="true" />
+
       <header className="ab-mast">
         <div className="ab-mast__row">
           <LogoLockup
@@ -220,54 +252,69 @@ function AbiertoEjecutivo({ executive }: { executive: ExecutiveMenu }) {
             wordmarkLine={32}
             subSize={10}
             gap={14}
-            isotipoColor="#F4EDE6"
+            isotipoColor={light ? "#00311F" : "#F4EDE6"}
             festive={isFiestasPatriasWindow(now)}
-            festiveGround="dark"
-            wordmarkColor="#F4EDE6"
+            festiveGround={light ? "light" : "dark"}
+            wordmarkColor={light ? "#5E230F" : "#F4EDE6"}
           />
           <span className="ab-mast__edition">{editionMark}</span>
         </div>
         <span className="ab-mast__rule" aria-hidden="true" />
       </header>
 
-      <div className="ab-ejec-view">
-        <div className="ab-ejec-eyebrow">
-          <span className="ab-ejec-eyebrow__l">§ La ronda del mediodía</span>
-          <span className="ab-ejec-eyebrow__r">Cuatro momentos · una cuenta</span>
+      <section className="ab-ejec__hero">
+        <span className="ab-ejec__kicker">§ Menú ejecutivo · {santiagoWeekday(now)}</span>
+        <span className="ab-ejec__lead">El almuerzo de hoy,</span>
+        <span className="ab-ejec__price">
+          <span className="ab-ejec__cur">$</span>
+          {price}
+        </span>
+        <span className="ab-ejec__cap">Cuatro momentos · Una cuenta</span>
+      </section>
+
+      <section className="ab-ejec__panel" aria-label="Platos de hoy">
+        <div className="ab-ejec__incl">
+          <span className="ab-ejec__n">I.</span>
+          <span>Una bebida de la barra</span>
+          <span className="ab-ejec__n ab-ejec__end">Incluida</span>
         </div>
 
-        <ul className="ab-ejec-list">
-          {courses.map((c) => (
-            <li key={c.roman} className="ab-ejec-row">
-              <span className="ab-ejec-row__head">
-                <span className="ab-ejec-row__num">{c.roman}</span>
-                <span className="ab-ejec-row__tag">{c.tag}</span>
-              </span>
-              <span className="ab-ejec-row__name">{c.name}</span>
-              {c.note ? <span className="ab-ejec-row__note">{c.note}</span> : null}
-            </li>
-          ))}
-        </ul>
+        <div className="ab-ejec__course">
+          <span className="ab-ejec__lab">II. Entrada</span>
+          <span className="ab-ejec__dish" style={{ fontSize: fitDish(entrada, 830, 1, 88, 52) }}>{entrada}</span>
+        </div>
 
-        <div className="ab-ejec-view__service">
-          <div className="ab-ejec-view__service-col">
-            <span className="ab-ejec-view__service-label">Servimos</span>
-            <span className="ab-ejec-view__window">13:00 — 16:00</span>
-            <span className="ab-ejec-view__days">Lunes a viernes</span>
+        <div className="ab-ejec__course">
+          <span className="ab-ejec__lab">
+            III. Fondo <span className="ab-ejec__k">· elige uno</span>
+          </span>
+          <div className="ab-ejec__opt">
+            <span className="ab-ejec__mk">A</span>
+            <span className="ab-ejec__dish ab-ejec__dish--fondo" style={{ fontSize: fitDish(fondo, 770, 2, 100, 56) }}>{fondo}</span>
           </div>
-          <div className="ab-ejec-puck">
-            <span className="ab-ejec-puck__clp">CLP</span>
-            <span className="ab-ejec-puck__amount">10.990</span>
+          <div className="ab-ejec__opt ab-ejec__opt--alt">
+            <span className="ab-ejec__mk">B</span>
+            <span className="ab-ejec__dish ab-ejec__dish--pro">{EJEC_PROTEICA}</span>
+            <span className="ab-ejec__chip">Todos los días</span>
           </div>
         </div>
-      </div>
 
-      <footer className="ab-colophon">
-        <span className="ab-colophon__rule" aria-hidden="true" />
+        <div className="ab-ejec__course ab-ejec__course--last">
+          <span className="ab-ejec__lab">IV. Postre</span>
+          <span className="ab-ejec__dish" style={{ fontSize: fitDish(postre, 830, 1, 88, 52) }}>{postre}</span>
+        </div>
+
+        <div className="ab-ejec__bar">
+          <span>Servimos</span>
+          <b>13:00 — 16:00</b>
+          <span>Lun a vie</span>
+        </div>
+      </section>
+
+      <footer className="ab-colophon ab-ejec__colophon">
         <div className="ab-colophon__row">
           <span>MAGNERE 1570 · LOCAL 105</span>
           <span>@DERIVA.COFFEE.STUDIO</span>
-          <span>DERIVASTUDIO.CL</span>
         </div>
       </footer>
     </main>
@@ -620,15 +667,19 @@ async function AbiertoRotator({
   searchParams: Promise<{ view?: string }>;
 }) {
   await connection();
-  // QA hook: `?view=abierto|ejecutivo|promo|noche` renders one view solid (no
+  // QA hook: `?view=abierto|ejecutivo[-light|-dark]|promo|noche` renders one view solid (no
   // rotation, no time gating) so a panel can be checked any time of day.
   // Read inside the Suspense boundary so the dynamic access doesn't block
   // the static shell from prerendering.
   const { view: preview } = await searchParams;
   if (preview) {
-    const executive = preview === "ejecutivo" ? await getPublicExecutiveMenu("es-CL") : null;
+    // `ejecutivo-light` / `ejecutivo-dark` force an edition; plain `ejecutivo`
+    // follows the weekday rotation.
+    const isEjec = preview.startsWith("ejecutivo");
+    const theme = preview === "ejecutivo-light" ? "light" : preview === "ejecutivo-dark" ? "dark" : undefined;
+    const executive = isEjec ? await getPublicExecutiveMenu("es-CL") : null;
     const node =
-      preview === "ejecutivo" && executive ? <AbiertoEjecutivo executive={executive} /> :
+      isEjec && executive ? <AbiertoEjecutivo executive={executive} theme={theme} /> :
       preview === "promo" ? <AbiertoPromo /> :
       preview === "noche" ? <AbiertoNoche /> :
       <AbiertoDisplay />;

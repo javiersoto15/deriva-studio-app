@@ -402,117 +402,126 @@ html, body { background: var(--ab-plaster); margin: 0; }
   color: var(--ab-green);
 }
 
-/* === Menu Ejecutivo full panel · v2 dark ===
-   Ports the approved dark IG story (Paper "Abierto · Menu Ejecutivo · v2
-   dark"): espresso ground, dishes-as-hero in cream Cormorant italic, copper
-   labels, and an inverted cream price puck. It crossfades with the Abierto
-   splash, so the masthead keeps the splash's position — only the lockup goes
-   cream on the dark ground. The dish list flex-distributes to fill height.
-   The dark edition's accent is copper (no green moment on this surface). */
+/* === Menu Ejecutivo · v3 (2026-11-30) ===
+   Port of the IG story template (09_marketing/posts/work/menu-ejecutivo-v3/
+   story.html), scaled for street reading: price hero over the interior photo
+   (lit DERIVA sign on the right), then a panel with the day's dishes in
+   Bricolage. Light Mon/Wed/Fri, dark Tue/Thu, same as the stories. */
 .ab-stage--ejec {
+  position: relative;
   gap: 0;
-  background: #281A12;
-  color: #F4EDE6;
+  --ej-ground: #140D09;
+  --ej-ink: #F4EDE6;
+  --ej-sand: #E8DFCB;
+  --ej-muted: #B9A992;
+  --ej-label: #E0A155;
+  --ej-kicker: #8FAE8C;
+  --ej-rule: rgba(244, 237, 230, .16);
+  --ej-panel: rgba(16, 10, 7, .96);
+  --ej-edge: #D9A25B;
+  --ej-shadow: 0 2px 18px rgba(8, 4, 2, .8);
+  background: var(--ej-ground);
+  color: var(--ej-ink);
 }
-.ab-stage--ejec .ab-mast__edition { color: #8B7B68; }
-.ab-stage--ejec .ab-mast__rule { height: 1px; background: #67594D; }
+.ab-ejec--light {
+  --ej-ground: #F8F4ED;
+  --ej-ink: #241710;
+  --ej-sand: #5A4636;
+  --ej-muted: #776656;
+  --ej-label: #9A5B22;
+  --ej-kicker: #00311F;
+  --ej-rule: rgba(36, 23, 16, .16);
+  --ej-panel: #F1E8DA;
+  --ej-edge: #B87333;
+  --ej-shadow: none;
+}
+.ab-stage--ejec > :not(.ab-ejec__photo):not(.ab-ejec__scrim) { position: relative; z-index: 1; }
+.ab-stage--ejec .ab-mast__edition { color: var(--ej-muted); }
+.ab-stage--ejec .ab-mast__rule { height: 1px; background: var(--ej-rule); }
 
-.ab-ejec-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+.ab-ejec__photo {
+  position: absolute; z-index: 0; left: -130px; top: -555px; width: 1340px; height: 2011px;
+  object-fit: cover; object-position: center top; display: block; max-width: none;
 }
-.ab-ejec-eyebrow {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding-top: 40px;
+.ab-ejec__scrim {
+  position: absolute; z-index: 0; inset: 0;
+  background: linear-gradient(180deg,
+    rgba(20,13,9,.74) 0px, rgba(20,13,9,.58) 220px, rgba(20,13,9,.56) 620px,
+    rgba(20,13,9,.92) 820px, var(--ej-ground) 1000px);
 }
-.ab-ejec-eyebrow__l {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.28em;
-  text-transform: uppercase; color: var(--ab-ochre);
-}
-.ab-ejec-eyebrow__r {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 16px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: #8B7B68;
-}
-
-/* Four dishes as hero — flex-distributed across the available height. */
-.ab-ejec-list {
-  flex: 1;
-  display: flex; flex-direction: column; justify-content: space-between;
-  list-style: none; margin: 0; padding: 52px 0 44px;
-  min-height: 0;
-}
-.ab-ejec-row { display: flex; flex-direction: column; gap: 10px; }
-.ab-ejec-row__head { display: flex; align-items: baseline; gap: 20px; }
-.ab-ejec-row__num {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.24em;
-  text-transform: uppercase; color: #8B7B68;
-}
-.ab-ejec-row__tag {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 17px; letter-spacing: 0.28em;
-  text-transform: uppercase; color: var(--ab-ochre);
-}
-.ab-ejec-row__name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400;
-  font-size: 96px; line-height: 1.0; letter-spacing: -0.02em;
-  color: #F4EDE6;
-}
-.ab-ejec-row__note {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 300;
-  font-size: 60px; line-height: 1.08; letter-spacing: -0.01em;
-  color: #D7C7AB;
-  white-space: pre-line;
+.ab-ejec--light .ab-ejec__scrim {
+  background: linear-gradient(180deg,
+    rgba(248,244,237,.62) 0px, rgba(248,244,237,.5) 220px, rgba(248,244,237,.5) 620px,
+    rgba(248,244,237,.92) 820px, var(--ej-ground) 1000px);
 }
 
-/* Service window + inverted cream price puck. */
-.ab-ejec-view__service {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  padding-top: 40px;
-  border-top: 1px solid #67594D;
+.ab-ejec__hero { display: flex; flex-direction: column; padding-top: 44px; text-shadow: var(--ej-shadow); }
+.ab-ejec__kicker {
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 500;
+  font-size: 26px; letter-spacing: .24em; text-transform: uppercase; color: var(--ej-kicker);
 }
-.ab-ejec-view__service-col { display: flex; flex-direction: column; gap: 12px; }
-.ab-ejec-view__service-label {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 16px; letter-spacing: 0.24em;
-  text-transform: uppercase; color: #8B7B68;
+.ab-ejec__lead {
+  margin-top: 22px; font-family: var(--font-bricolage), sans-serif; font-weight: 600;
+  font-size: 80px; line-height: 88px; letter-spacing: -.015em;
 }
-.ab-ejec-view__window {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.01em;
-  color: var(--ab-ochre);
+.ab-ejec__price {
+  display: flex; align-items: flex-start; margin: -4px 0 0 -8px;
+  font-family: var(--font-bricolage), sans-serif; font-weight: 800;
+  font-size: 224px; line-height: .92; letter-spacing: -.025em;
 }
-.ab-ejec-view__days {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 18px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: #D7C7AB;
+.ab-ejec__cur { font-size: 88px; letter-spacing: 0; margin: 24px 16px 0 6px; }
+.ab-ejec__cap {
+  margin-top: 20px; font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 500;
+  font-size: 28px; letter-spacing: .22em; text-transform: uppercase; color: var(--ej-label);
 }
-.ab-ejec-puck {
-  width: 240px; height: 240px; border-radius: 50%;
-  background: var(--ab-plaster);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 4px; flex-shrink: 0;
+
+.ab-ejec__panel {
+  margin-top: auto; background: var(--ej-panel); border-left: 6px solid var(--ej-edge);
+  padding: 40px 48px 44px;
 }
-.ab-ejec-puck__clp {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.22em;
-  text-transform: uppercase; color: #5E230F;
+.ab-ejec__incl {
+  display: flex; align-items: baseline; gap: 20px; padding-bottom: 26px; border-bottom: 1px solid var(--ej-rule);
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 500;
+  font-size: 26px; letter-spacing: .2em; text-transform: uppercase; color: var(--ej-sand);
 }
-.ab-ejec-puck__amount {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 76px; line-height: 1; letter-spacing: -0.01em;
-  color: #201812;
+.ab-ejec__n { color: var(--ej-label); font-weight: 600; }
+.ab-ejec__end { margin-left: auto; }
+.ab-ejec__course { display: flex; flex-direction: column; padding: 32px 0; border-bottom: 1px solid var(--ej-rule); }
+.ab-ejec__course--last { border-bottom: 0; padding-bottom: 8px; }
+.ab-ejec__lab {
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 600;
+  font-size: 26px; letter-spacing: .2em; text-transform: uppercase; color: var(--ej-label);
 }
-/* Dark colophon variant (cream-muted on the espresso ground). */
-.ab-stage--ejec .ab-colophon__rule { background: #67594D; }
+.ab-ejec__k { color: var(--ej-muted); font-weight: 500; }
+.ab-ejec__dish {
+  margin-top: 14px; font-family: var(--font-bricolage), sans-serif; font-weight: 700;
+  line-height: 1.04; letter-spacing: -.012em; color: var(--ej-ink); text-wrap: balance;
+}
+.ab-ejec__dish--fondo { margin-top: 0; font-weight: 800; letter-spacing: -.018em; }
+.ab-ejec__dish--pro { margin-top: 0; font-size: 58px; color: var(--ej-sand); white-space: nowrap; }
+.ab-ejec__opt { display: flex; align-items: flex-start; gap: 0; margin-top: 14px; }
+.ab-ejec__opt--alt { align-items: center; margin-top: 24px; padding-top: 24px; border-top: 1px dashed var(--ej-rule); }
+.ab-ejec__mk {
+  flex: none; width: 52px; padding-top: .9em;
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 600; font-size: 26px; color: var(--ej-label);
+}
+.ab-ejec__opt--alt .ab-ejec__mk { padding-top: 0; }
+.ab-ejec__chip {
+  flex: none; margin-left: auto; border: 2px dashed var(--ej-edge); color: var(--ej-label); padding: 12px 16px 11px;
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 600;
+  font-size: 20px; letter-spacing: .18em; text-transform: uppercase;
+}
+.ab-ejec__bar {
+  margin-top: 36px; background: var(--ej-edge); color: #140D09; display: flex; justify-content: space-between;
+  align-items: center; padding: 24px 32px;
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; font-weight: 600;
+  font-size: 28px; letter-spacing: .18em; text-transform: uppercase;
+}
+.ab-ejec--light .ab-ejec__bar { background: #D9A25B; }
+.ab-ejec__bar b { font-weight: 600; font-size: 36px; letter-spacing: .06em; }
+.ab-ejec__colophon { padding-top: 22px; }
 .ab-stage--ejec .ab-colophon__row,
-.ab-stage--ejec .ab-colophon__row > span:nth-child(2) { color: #A8927B; }
+.ab-stage--ejec .ab-colophon__row > span:nth-child(2) { color: var(--ej-muted); }
 
 /* === Colophon === */
 .ab-colophon { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
