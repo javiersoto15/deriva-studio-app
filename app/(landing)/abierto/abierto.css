@@ -82,326 +82,6 @@ html, body { background: var(--ab-plaster); margin: 0; }
 }
 .ab-mast__rule { display: block; width: 100%; height: 2px; background: var(--ab-ink); }
 
-/* === Hero spread (asymmetric) === */
-.ab-hero {
-  display: flex; gap: 32px; align-items: flex-start;
-  padding-top: 36px; padding-bottom: 24px;
-}
-.ab-hero__type { flex: 1; display: flex; flex-direction: column; }
-.ab-hero__eyebrow {
-  font-family: var(--font-tracked), Poppins, sans-serif;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.4em;
-  text-transform: uppercase; color: var(--ab-sub);
-}
-.ab-hero__word {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500;
-  font-size: 200px; line-height: 0.92;
-  letter-spacing: -0.025em; color: var(--ab-ink);
-  padding-top: 8px;
-  white-space: nowrap;
-  margin: 0;
-}
-.ab-hero__word-period { color: var(--ab-green); }
-.ab-hero__manifesto {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400;
-  font-size: 28px; line-height: 1.2;
-  color: var(--ab-sub);
-  padding-top: 14px;
-  max-width: 520px;
-}
-.ab-feature {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  padding-top: 4px;
-}
-.ab-feature__med {
-  width: 300px; height: 300px; border-radius: 50%;
-  overflow: hidden; background: var(--ab-medallion-bg);
-}
-.ab-feature__med img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.ab-feature__cap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ab-feature__num {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 14px; letter-spacing: 0.32em;
-  text-transform: uppercase; color: var(--ab-mute);
-}
-.ab-feature__name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500; font-size: 46px;
-  color: var(--ab-ink); line-height: 1;
-}
-
-/* === Hours band === */
-.ab-hours {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 10px 0;
-  border-top: 2px solid var(--ab-ink);
-  border-bottom: 1px solid var(--ab-hairline);
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 19px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--ab-ink);
-}
-.ab-hours__label, .ab-hours__sep { color: var(--ab-mute); }
-
-/* === Menu Ejecutivo strip ===
-   Quiet editorial line directly under the hours band. Same mono cadence,
-   italic title carries the single emphasis. No green here — the splash
-   already spends its green moment on the hero period. */
-.ab-ejec-strip {
-  display: flex; justify-content: center; align-items: baseline;
-  gap: 14px;
-  padding: 10px 0 0;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 18px; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--ab-sub);
-}
-.ab-ejec-strip__eyebrow { color: var(--ab-mute); }
-.ab-ejec-strip__title {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500;
-  font-size: 28px; letter-spacing: -0.005em; text-transform: none;
-  color: var(--ab-ink);
-}
-.ab-ejec-strip__window, .ab-ejec-strip__price { color: var(--ab-ink); }
-.ab-ejec-strip__sep, .ab-ejec-strip__dash { color: var(--ab-mute); }
-
-/* === Three medallions === */
-.ab-trio { display: flex; gap: 24px; padding: 18px 0 10px; }
-.ab-med { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ab-med__circle {
-  width: 200px; height: 200px; border-radius: 50%;
-  overflow: hidden; background: var(--ab-medallion-bg);
-}
-.ab-med__circle img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.ab-med__cap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ab-med__num {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 12px; letter-spacing: 0.32em;
-  text-transform: uppercase; color: var(--ab-mute);
-}
-.ab-med__name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500; font-size: 38px;
-  color: var(--ab-ink); line-height: 1;
-}
-.ab-med__note {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400; font-size: 20px;
-  color: var(--ab-sub); line-height: 1.2; text-align: center;
-  padding-top: 4px;
-}
-
-/* === Especialidad (Cafetería + Orígenes) === */
-.ab-esp {
-  display: flex; gap: 40px;
-  padding: 18px 0 14px;
-  border-top: 2px solid var(--ab-ink);
-}
-.ab-esp__col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-.ab-esp__divider { width: 1px; background: var(--ab-hairline); }
-.ab-esp__head {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding-bottom: 8px; border-bottom: 1px solid var(--ab-hairline);
-}
-.ab-esp__head-left { display: flex; gap: 14px; align-items: baseline; }
-.ab-esp__section {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 16px; letter-spacing: 0.24em;
-  color: var(--ab-mute);
-}
-.ab-esp__title {
-  font-family: var(--font-tracked), Poppins, sans-serif;
-  font-weight: 600; font-size: 24px; letter-spacing: 0.3em;
-  text-transform: uppercase; color: var(--ab-ink);
-}
-.ab-esp__caption {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400; font-size: 20px;
-  color: var(--ab-mute);
-}
-.ab-esp__list { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
-.ab-esp__item {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-weight: 500; font-size: 32px; line-height: 1.05;
-  color: var(--ab-ink);
-}
-.ab-esp__origin { display: flex; flex-direction: column; gap: 4px; }
-.ab-esp__origin-name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500; font-size: 32px; line-height: 1.05;
-  color: var(--ab-ink);
-}
-.ab-esp__origin-notes {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 14px; letter-spacing: 0.2em;
-  text-transform: uppercase; color: var(--ab-sub);
-}
-.ab-esp__list-origins { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
-.ab-esp__foot {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400; font-size: 18px;
-  color: var(--ab-mute); padding-top: 6px;
-}
-
-/* === § Café de autor (live signature line) === */
-.ab-autor {
-  display: flex; flex-direction: column; gap: 14px;
-  padding: 18px 0 14px;
-  border-top: 2px solid var(--ab-ink);
-}
-.ab-autor__head {
-  display: flex; align-items: baseline; gap: 16px;
-  padding-bottom: 10px; border-bottom: 1px solid var(--ab-hairline);
-}
-.ab-autor__section {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 16px; letter-spacing: 0.24em;
-  color: var(--ab-mute);
-}
-.ab-autor__title {
-  font-family: var(--font-tracked), Poppins, sans-serif;
-  font-weight: 600; font-size: 24px; letter-spacing: 0.3em;
-  text-transform: uppercase; color: var(--ab-ink);
-}
-.ab-autor__caption {
-  margin-left: auto;
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400; font-size: 20px; color: var(--ab-mute);
-}
-.ab-autor__list { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
-.ab-autor__row { display: flex; gap: 20px; align-items: baseline; }
-.ab-autor__num {
-  flex-shrink: 0; width: 44px;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 22px; color: var(--ab-ochre);
-}
-.ab-autor__body { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.ab-autor__line {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 20px;
-}
-.ab-autor__name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500; font-size: 36px; line-height: 1.02;
-  color: var(--ab-ink);
-}
-.ab-autor__price {
-  flex-shrink: 0;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 24px; color: var(--ab-ink);
-}
-.ab-autor__desc {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-weight: 400; font-size: 20px; line-height: 1.2; color: var(--ab-sub);
-  max-width: 900px;
-}
-
-/* Two-medallion Destacados row (was three) — center the pair. */
-.ab-trio--pair { justify-content: center; gap: 72px; }
-.ab-trio--pair .ab-med { flex: 0 1 auto; max-width: 360px; }
-
-/* === Pull quote === */
-.ab-spacer { flex: 1; min-height: 0; }
-.ab-quote {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  padding: 8px 0;
-}
-.ab-quote__rule { display: flex; align-items: center; gap: 24px; width: 100%; }
-.ab-quote__rule-line { flex: 1; height: 1px; background: var(--ab-hairline); }
-.ab-quote__edition {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 14px; letter-spacing: 0.36em;
-  text-transform: uppercase; color: var(--ab-green);
-}
-.ab-quote__body {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400; font-size: 30px; line-height: 1.2;
-  color: var(--ab-ink); text-align: center; max-width: 860px;
-  padding: 4px 0;
-  margin: 0;
-}
-.ab-quote__sign { display: flex; align-items: center; gap: 14px; }
-.ab-quote__sign-line { width: 48px; height: 1px; background: var(--ab-mute); }
-.ab-quote__sign-text {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 13px; letter-spacing: 0.3em;
-  text-transform: uppercase; color: var(--ab-mute);
-}
-
-/* === Promo view (Desayuno campesino · de a dos) ===
-   Mirrors Paper artboard 9HL-0. Reuses .ab-stage skeleton + masthead
-   + colophon; replaces hero/medallions/especialidad/pull-quote with
-   a centered photo broadside + single green moment on the price. */
-.ab-stage--promo {
-  gap: 40px;
-}
-.ab-stage--promo .ab-colophon { margin-top: auto; }
-.ab-promo__eyebrow {
-  font-family: var(--font-tracked), Poppins, sans-serif;
-  font-weight: 600; font-size: 22px; letter-spacing: 0.32em;
-  text-transform: uppercase; color: var(--ab-sub);
-  text-align: center;
-}
-.ab-promo__hero {
-  align-self: center;
-  width: 760px; height: 760px;
-  border-radius: 28px;
-  overflow: hidden;
-  background: var(--ab-medallion-bg);
-  box-shadow: 0 24px 48px -28px rgba(36, 27, 20, 0.32);
-}
-.ab-promo__hero img {
-  width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: center 58%;
-  display: block;
-}
-.ab-promo__stack {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 20px; padding-top: 8px;
-}
-.ab-promo__mark {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 22px; letter-spacing: 0.28em;
-  text-transform: uppercase; color: var(--ab-mute);
-}
-.ab-promo__headline {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500;
-  font-size: 92px; line-height: 1.0; letter-spacing: -0.012em;
-  color: var(--ab-ink);
-  text-align: center;
-  max-width: 880px;
-  margin: 0;
-}
-.ab-promo__sub {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400;
-  font-size: 34px; line-height: 1.2;
-  color: var(--ab-sub);
-  text-align: center;
-  margin: 0;
-}
-.ab-promo__price {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 10px; padding-top: 22px;
-}
-.ab-promo__price-label {
-  font-family: var(--font-tracked), Poppins, sans-serif;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.32em;
-  text-transform: uppercase; color: var(--ab-mute);
-}
-.ab-promo__price-amount {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 118px; line-height: 1;
-  letter-spacing: -0.015em;
-  color: var(--ab-green);
-}
-
 /* === Menu Ejecutivo · v3 (2026-11-30) ===
    Port of the IG story template (09_marketing/posts/work/menu-ejecutivo-v3/
    story.html), scaled for street reading: price hero over the interior photo
@@ -534,111 +214,100 @@ html, body { background: var(--ab-plaster); margin: 0; }
 }
 .ab-colophon__row > span:nth-child(2) { color: var(--ab-mute); }
 
-/* === Noche · live evening view (storefront photo + editorial overlay) ===
-   The storefront-at-night photo runs full-bleed (set inline as a
-   background-image + dark scrim gradient on .ab-stage--noche). The brand lives
-   in the lit sign, so there's no lockup — just a day/place mast, the hero, the
-   three priced rows, and a footer. Rebuilt from the baked Sábado PNG so the
-   masthead day is the real weekday. Photo + scrim come from the component's
-   inline style; the rules below only style the cream overlay. */
-.ab-stage--noche {
-  gap: 0;
-  color: #F4EDE6;
-  background-color: #160D07;
-  background-size: cover;
-  background-position: center top;
-  background-repeat: no-repeat;
+/* === Abierto · day stages (2026-11-30) ===
+   The coffee-shop page of the rotation (stages.tsx). Three layouts share one
+   chrome: E · hero (mañana, sábado almuerzo), D · arches (onces), F · room
+   (noche, cerrado). Bricolage for items/prices, Plex Mono for labels, ochre
+   hours bar — same system as the Menu Ejecutivo view. */
+.ab-s {
+  --s-ink: #241710; --s-sand: #5A4636; --s-muted: #776656; --s-label: #9A5B22;
+  --s-rule: rgba(36, 23, 16, .16); --s-kicker: #00311F;
+  background: #F8F4ED; color: var(--s-ink); gap: 0;
 }
-.ab-noche-mast {
-  display: flex; justify-content: space-between; align-items: flex-start;
+.ab-s--room {
+  --s-ink: #F4EDE6; --s-sand: #E8DFCB; --s-muted: #B9A992; --s-label: #E0A155;
+  --s-rule: rgba(244, 237, 230, .16); --s-kicker: #8FAE8C;
+  background: #140D09; padding: 0;
 }
-.ab-noche-mast__place { display: flex; flex-direction: column; gap: 4px; }
-.ab-noche-mast__day {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 22px; letter-spacing: 0.26em;
-  text-transform: uppercase; color: #F4EDE6;
-}
-.ab-noche-mast__loc {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 15px; letter-spacing: 0.24em;
-  text-transform: uppercase; color: #C9B79A;
-}
-.ab-noche-mast__ed {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 15px; letter-spacing: 0.24em;
-  text-transform: uppercase; color: #C9B79A; padding-top: 4px;
+.ab-s--hero { padding: 0; }
+.ab-s img { max-width: none; display: block; }
+.ab-s__pad { padding-left: 56px; padding-right: 56px; }
+.ab-s__pad--top { padding-top: 48px; }
+.ab-s__mono, .ab-s__date, .ab-s__kicker, .ab-s__hero-kicker, .ab-s__hero-label, .ab-s__row-tag,
+.ab-s__arch-tag, .ab-s__strip-title, .ab-s__col-title, .ab-s__bar, .ab-s__colo {
+  font-family: var(--font-mono), "IBM Plex Mono", monospace; text-transform: uppercase;
 }
 
-/* Spacer lets the lit storefront sign breathe in the upper third before the
-   editorial block. */
-.ab-noche-spacer { flex: 1; min-height: 120px; }
+.ab-s__mast { display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 22px; border-bottom: 1px solid var(--s-rule); }
+.ab-s__date { font-weight: 500; font-size: 20px; letter-spacing: .2em; color: var(--s-muted); }
 
-.ab-noche-view { display: flex; flex-direction: column; }
-.ab-noche-kicker {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.28em;
-  text-transform: uppercase; color: var(--ab-ochre);
-}
-.ab-noche-hero {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500;
-  font-size: 104px; line-height: 0.98; letter-spacing: -0.025em;
-  color: #F8F2E8; margin: 0; padding-top: 18px;
-  max-width: 720px;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
-}
-.ab-noche-sub {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 400;
-  font-size: 34px; line-height: 1.22; color: #E4D8C4;
-  margin: 0; padding-top: 20px; max-width: 720px;
-  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.4);
-}
+.ab-s__hook { display: flex; flex-direction: column; gap: 8px; padding-top: 40px; }
+.ab-s__hook--center { align-items: center; text-align: center; padding-top: 44px; }
+.ab-s__kicker { font-weight: 600; font-size: 24px; letter-spacing: .24em; color: var(--s-kicker); }
+.ab-s__headline { font-family: var(--font-bricolage), sans-serif; font-weight: 800;
+  line-height: .96; letter-spacing: -.04em; color: var(--s-ink); }
+.ab-s__headline--room { font-size: 128px; line-height: .95; letter-spacing: -.035em; padding-bottom: 40px; }
+.ab-s__sub { font-family: var(--font-bricolage), sans-serif; font-weight: 600; font-size: 38px;
+  line-height: 46px; color: var(--s-sand); padding-top: 6px; }
 
-/* Three priced rows. */
-.ab-noche-list {
-  display: flex; flex-direction: column;
-  list-style: none; margin: 0; padding: 44px 0 0;
-}
-.ab-noche-row {
-  display: flex; align-items: baseline; gap: 28px;
-  padding: 26px 0;
-  border-top: 1px solid rgba(201, 183, 154, 0.28);
-}
-.ab-noche-row:last-child { border-bottom: 1px solid rgba(201, 183, 154, 0.28); }
-.ab-noche-row__num {
-  flex: 0 0 56px;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 18px; letter-spacing: 0.2em;
-  text-transform: uppercase; color: #C9B79A;
-}
-.ab-noche-row__body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-.ab-noche-row__name {
-  font-family: var(--font-display), "Cormorant Garamond", serif;
-  font-style: italic; font-weight: 500; font-size: 56px; line-height: 1.0;
-  letter-spacing: -0.02em; color: #F8F2E8;
-}
-.ab-noche-row__note {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 400; font-size: 18px; letter-spacing: 0.06em;
-  color: #C9B79A;
-}
-.ab-noche-row__price {
-  flex: 0 0 auto; align-self: center;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 600; font-size: 34px; letter-spacing: -0.01em;
-  color: #E0A86B; white-space: nowrap;
-}
+/* E · hero */
+.ab-s__hero { width: 1080px; height: 1080px; flex: none; display: flex; flex-direction: column;
+  justify-content: space-between; padding: 48px 56px 52px; box-sizing: border-box;
+  background-size: cover; background-position: center 58%; }
+.ab-s__hero-top { display: flex; justify-content: space-between; align-items: center; }
+.ab-s__hero-kicker { font-weight: 600; font-size: 22px; letter-spacing: .22em; color: #F4EDE6; }
+.ab-s__hero-bot { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; }
+.ab-s__hero-copy { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ab-s__hero-label { font-weight: 600; font-size: 22px; letter-spacing: .22em; color: #E0A155; }
+.ab-s__hero-name { font-family: var(--font-bricolage), sans-serif; font-weight: 800; line-height: .96;
+  letter-spacing: -.03em; color: #F4EDE6; text-wrap: balance; }
+.ab-s__hero-price { flex: none; font-family: var(--font-bricolage), sans-serif; font-weight: 800;
+  font-size: 92px; letter-spacing: -.03em; color: #F4EDE6; }
+.ab-s__list { display: flex; flex-direction: column; gap: 16px; padding: 44px 56px 0; }
+.ab-s__list-title { font-family: var(--font-bricolage), sans-serif; font-weight: 800; font-size: 68px;
+  line-height: 70px; letter-spacing: -.025em; padding-bottom: 6px; }
+.ab-s__rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--s-ink); }
+.ab-s__row { display: flex; align-items: center; height: 92px; border-bottom: 1px solid var(--s-rule); }
+.ab-s__row-tag { flex: none; width: 250px; font-weight: 600; font-size: 20px; letter-spacing: .2em; color: var(--s-label); }
+.ab-s__row-name { flex: 1; min-width: 0; font-family: var(--font-bricolage), sans-serif; font-weight: 700;
+  letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-s__row-price { flex: none; padding-left: 20px; font-family: var(--font-bricolage), sans-serif;
+  font-weight: 700; font-size: 40px; color: var(--s-label); }
 
-/* Footer — two mono columns over the scrim. */
-.ab-noche-foot {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  padding-top: 40px;
-}
-.ab-noche-foot__col {
-  display: flex; flex-direction: column; gap: 6px;
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 14px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: #C9B79A;
-}
-.ab-noche-foot__col--right { text-align: right; }
+/* D · arches (the isotipo / wall-sign shape) */
+.ab-s__arches { display: flex; justify-content: space-between; align-items: flex-start; padding-top: 52px; }
+.ab-s__arch { width: 296px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.ab-s__arch-img { width: 296px; height: 760px; object-fit: cover; border-radius: 148px 148px 0 0; }
+.ab-s__arch-tag { font-weight: 600; font-size: 20px; letter-spacing: .2em; color: var(--s-label); padding-top: 10px; }
+.ab-s__arch-name { height: 96px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-bricolage), sans-serif; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.ab-s__arch-price { font-family: var(--font-bricolage), sans-serif; font-weight: 700; font-size: 42px; color: var(--s-label); }
+.ab-s__strip { display: flex; flex-direction: column; gap: 20px; margin-top: 44px; padding-top: 26px;
+  border-top: 1px solid var(--s-rule); }
+.ab-s__strip-title { font-weight: 600; font-size: 20px; letter-spacing: .24em; color: var(--s-label); text-align: center; }
+.ab-s__strip-row { display: flex; justify-content: space-between; }
+.ab-s__strip-item { width: 296px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ab-s__strip-name { font-family: var(--font-bricolage), sans-serif; font-weight: 700; font-size: 34px; line-height: 38px; }
+.ab-s__strip-price { font-family: var(--font-bricolage), sans-serif; font-weight: 600; font-size: 30px; color: var(--s-label); }
+
+/* F · room */
+.ab-s__room { width: 1080px; height: 560px; flex: none; object-fit: cover; object-position: center 50%; }
+.ab-s__cols { display: flex; justify-content: space-between; padding-top: 40px; }
+.ab-s__col { width: 296px; display: flex; flex-direction: column; }
+.ab-s__col-title { font-weight: 600; font-size: 20px; letter-spacing: .22em; color: var(--s-label);
+  padding-bottom: 12px; border-bottom: 1px solid rgba(244, 237, 230, .3); }
+.ab-s__col-row { height: 140px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  border-bottom: 1px solid var(--s-rule); }
+.ab-s__col-name { font-family: var(--font-bricolage), sans-serif; font-weight: 700; line-height: 1.1;
+  letter-spacing: -.015em; color: var(--s-ink); }
+.ab-s__col-price { font-family: var(--font-bricolage), sans-serif; font-weight: 600; font-size: 30px; color: var(--s-label); }
+
+/* Shared foot */
+.ab-s__foot { margin-top: auto; display: flex; flex-direction: column; gap: 18px; }
+.ab-s--hero > .ab-s__pad:last-child, .ab-s--room > .ab-s__pad:last-child { margin-top: auto; padding-bottom: 40px; }
+.ab-s--hero .ab-s__foot, .ab-s--room .ab-s__foot { margin-top: 0; }
+.ab-s__bar { display: flex; justify-content: space-between; align-items: center; background: #D9A25B;
+  color: #140D09; padding: 22px 30px; font-weight: 600; font-size: 24px; letter-spacing: .18em; }
+.ab-s__colo { display: flex; justify-content: space-between; font-weight: 500; font-size: 18px;
+  letter-spacing: .2em; color: var(--s-muted); }
