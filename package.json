@@ -15,9 +15,10 @@
     "test:stock": "tsx --test tests/stock/*.test.ts",
     "test:kitchen-stock": "tsx --tsconfig tsconfig.test.json --test tests/kitchen-stock/*.test.ts tests/kitchen-stock/*.test.tsx",
     "test:salon-stock": "tsx --tsconfig tsconfig.test.json --test tests/salon-stock/*.test.ts tests/salon-stock/*.test.tsx",
+    "test:kitchen-purchasing": "tsx --tsconfig tsconfig.test.json --test tests/kitchen-purchasing/*.test.ts",
     "test:routing": "tsx --test tests/routing/*.test.ts",
     "test:brand": "tsx --test tests/brand/*.test.ts",
-    "test": "npm run test:seo && npm run test:menu && npm run test:stock && npm run test:bean-stock && npm run test:kitchen-stock && npm run test:salon-stock && npm run test:routing && npm run test:brand && npm run test:companion && npm run test:uber-eats",
+    "test": "npm run test:seo && npm run test:menu && npm run test:stock && npm run test:bean-stock && npm run test:kitchen-stock && npm run test:salon-stock && npm run test:kitchen-purchasing && npm run test:routing && npm run test:brand && npm run test:companion && npm run test:uber-eats",
     "email:build": "tsx scripts/build-emails.ts",
     "email:test-send": "tsx scripts/send-test-apertura.ts",
     "send:apertura": "tsx scripts/send-apertura-codes.ts",
@@ -34,7 +35,8 @@
     "firebase:emulator": "firebase emulators:start --only auth --project deriva-studio-production",
     "test:companion": "tsx --tsconfig tsconfig.test.json --test tests/companion/*.test.ts tests/companion/*.test.tsx",
     "render:companion-fixtures": "tsx --tsconfig tsconfig.test.json tests/companion/render-fixtures.tsx",
-    "test:uber-eats": "tsx --tsconfig tsconfig.test.json --test tests/uber-eats/*.test.ts"
+    "test:uber-eats": "tsx --tsconfig tsconfig.test.json --test tests/uber-eats/*.test.ts",
+    "api:types:kitchen-purchasing": "node scripts/kitchen-purchasing-types.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.2.0",

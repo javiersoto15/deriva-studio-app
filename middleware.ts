@@ -132,7 +132,7 @@ export function buildCsp(nonce: string): string {
     font-src 'self' https://fonts.gstatic.com data:;
     img-src 'self' data: blob: https:;
     connect-src ${connectSrc};
-    frame-src 'self' https://*.firebaseapp.com https://appleid.apple.com https://www.google.com;
+    frame-src 'self' blob: https://*.firebaseapp.com https://appleid.apple.com https://www.google.com;
     base-uri 'self';
     form-action 'self';
     object-src 'none';

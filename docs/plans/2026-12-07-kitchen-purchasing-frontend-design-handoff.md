@@ -1,6 +1,6 @@
 # Compras de cocina — front-end design handoff
 
-Status: **design for review, not approved for build.** The repo's Paper gate applies. Nothing ships until the founder confirms the artboards. This document makes no production code, deploy or backend-contract change.
+Status: **approved for implementation** (2026-12-07, coordinator on the founder's behalf, including D7–D9 and M6–M8). Implemented on branch `feat/kitchen-purchasing-admin`; see §16 for what shipped in code, measured limits and open gaps. Nothing is deployed and the backend PR is not merged.
 
 - Backend source of truth: draft PR `javiersoto15/deriva-studio-api#1`, head **`f58bb297`** (unmerged), `docs/openapi.yaml`. Where the PR and `docs/plans/2026-12-07-kitchen-invoice-backend-implementation.md` differ, the PR wins.
 - PDF/OCR prefill (user-approved) is on the PR since `bf0de79`: `extraction_status`, `extraction_method`, `extraction_warnings` and per-line `uncertain_fields`, with OpenAPI updated.
@@ -265,3 +265,37 @@ Contract notes (non-blocking):
 The order is: Paper review, then founder approval, then the build plan. No `vercel` command runs, and the backend PR is not merged, from this design session. If copy or visuals change after review, update Paper first.
 
 Status 2026-12-07: the coordinator reviewed D7–D9 and M6–M7 and approved them for frontend implementation. Build authorization is a separate step. (§10 was renumbered to §15 so the additions read in order.)
+Status update: build authorized the same day. See §16.
+
+## 16. Implementation notes (branch `feat/kitchen-purchasing-admin`)
+
+Route `/compras-cocina` (also `/admin/compras-cocina`), linked from Stock de cocina and the admin console. Tabs: Facturas, Precios, Recetas y porción, Ventas, Contribución, Ajustes. All business rules, roles and stock controls stay on the backend.
+
+**Contract.** `src/kitchen-purchasing/contract.gen.ts` is generated from `openapi.yaml` at `f58bb297` with `npm run api:types:kitchen-purchasing -- <openapi.yaml> <sha>`. The header records the sha and the spec's sha256. The app does not need the backend merged to build.
+
+**BFF.** `/api/kitchen-purchasing/[...path]` → `src/server/kitchen-purchasing-proxy.ts`, a fixed allow-list. Every browser path maps to one backend route. IDs are validated, only listed query keys are forwarded, and the Firebase bearer is passed through. It caps request bodies at 4 MB (413 `upload_too_large`) and allows invoice types pdf/xml only. Responses are no-store, and Retry-After and Content-Disposition pass through. Network loss becomes 502, a timeout 504. Both count as an ambiguous write on the client. The service worker treats the page and the API as network-only. CSP `frame-src` adds `blob:` for the authenticated PDF preview.
+
+**Measured payloads (real local backend, synthetic SumUp CSV).** Vercel Functions cap bodies at 4.5 MB.
+
+| Rows | POST CSV | upload / unreviewed GET | review PUT request | PUT response / reviewed GET |
+|---|---|---|---|---|
+| 4,033 (pilot month) | 0.42 MiB | 1.18 MiB | 0.29 MiB | 1.83 MiB ✅ |
+| 10,000 | 1.05 | 2.93 | 0.74 | 4.56 MiB ❌ |
+| 20,000 | 2.11 | 5.87 ❌ | 1.46 | 9.11 ❌ |
+
+The first route to fail is the review PUT response and the reviewed GET, at about 9,900 rows. The frontend keeps **pilot gates of 9,000 CSV records and 4 MB**. It counts RFC 4180 records, including quoted multiline fields, and does this in the browser before any request. The gate is a pilot limit, not a guarantee. Lifting it needs paged lines *and* slim mutation responses together; a PUT-only change leaves GET and POST exposed. Live Vercel proxy timing is not measured (no deploy).
+
+**Recovery.** A duplicate CSV opens the existing import (`existing_import_id`). A duplicate invoice opens the existing invoice. An ambiguous save re-reads the last persisted review and compares before allowing a retry. An ambiguous approval retries with the same `request_id`, kept per review fingerprint in sessionStorage. The sales review is a full replacement. Reopening rehydrates every mapping and all evidence, and a known $0 fee survives because `variable_fee_unknown` is not set. Refund-only groups cannot be recovered from the backend echo, so they are listed for re-selection.
+
+**Menú Ejecutivo option IDs.** The exact saved `option` from the effective dated recipe is used whenever one exists. A new option uses the shared slug helper (`src/kitchen-purchasing/options.ts`) as a pilot fallback, scoped to date and course, with empty-slug and collision validation. A stored ID is never re-slugged. Choices come only from explicit reviewer evidence and are never assigned automatically.
+
+**Gaps.**
+- (e) There is no role endpoint. The nav entry shows for every signed-in admin, and the page and owner setting handle 403 from the backend. This deviates from §2.
+- (f) There is no Executive option catalog beyond recipes and the published course names.
+- (g) Payload gate as above.
+
+**Verification.** Recorded in `docs/verification/2026-12-07-kitchen-purchasing-frontend/` (`browser-run.json` plus screenshots at 1440/430/390/375/320).
+- Unit tests: `npm run test:kitchen-purchasing`.
+- Real backend through the BFF: `tests/kitchen-purchasing/integration.local.mjs`.
+- Browser run: `tests/kitchen-purchasing/browser/run.mjs`. Firebase sign-in is stubbed with local static tokens; the BFF and backend are real, and the two network-failure cases are mocked and labelled.
+

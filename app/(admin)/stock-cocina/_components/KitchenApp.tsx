@@ -58,6 +58,7 @@ export function KitchenApp() {
           <Link href="/stock-cocina" aria-current="page">
             Stock de cocina
           </Link>
+          <Link href="/compras-cocina">Compras de cocina</Link>
         </nav>
         {session && (
           <button className="stock-text-button" onClick={() => void logout()}>
