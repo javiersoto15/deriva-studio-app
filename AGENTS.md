@@ -55,18 +55,9 @@ This applies automatically to ALL feature work in this repo — even when the us
 
 ## Design Research & Inspiration
 
-Before any design exploration — landing redesigns, email layouts, page sections, component variants, marketing surfaces, or visual direction proposals — the **first** reference must be:
+Use the owning Deriva Front Claude Opus session and the shared engineering policy's Refero + Mobbin evidence loop for UX/UI and visual design. Follow the `refero-design` skill for per-component visual candidates, recorded winners and critique against those references. Pause reference-dependent decisions if either source is unavailable unless the user explicitly approves a fallback.
 
-- **https://styles.refero.design/** — primary inspiration index for existing real-world designs. Browse this for direction and reference implementations before opening web search or reaching for generic stock layouts.
-
-Workflow for design research:
-
-1. Start at `styles.refero.design` and pull 3–5 references that align with the requested direction (mood, density, typography, layout pattern). Note the reference URLs in the design brief.
-2. Supplement with targeted web research only when refero doesn't cover the specific pattern (industry-specific layouts, niche interactions, very recent trends).
-3. Cross-check every reference against the Deriva brand voice (warm, architectural, place-led, Spanish-first) before adopting any pattern. Reject anything that pulls toward generic SaaS or "premium" cliché.
-4. When proposing a direction, cite the refero references that informed it so the user can audit the inspiration trail.
-
-This applies to all design work: holding-page iterations, future menu/operations UI, email templates, marketing pages, social card layouts, and Paper exploration sessions.
+Check every candidate against Deriva's warm, architectural, place-led, Spanish-first brand voice. Apply the Paper confirmation and deployment requirements above when applicable.
 
 ## Source Of Truth
 
