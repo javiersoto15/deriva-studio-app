@@ -1,10 +1,7 @@
 /**
  * GENERATED — do not edit by hand.
  * Kitchen purchasing contract subset of deriva-studio-api docs/openapi.yaml
- * pinned at ba5a66396bb88b8f39b0c21a69086b8977f526d7 (sha256 98a823eb971571c6447a37e051db28086ca3e1b48bf519aaaf5742496e7636d4).
- * Source: ba5a663 docs/openapi.yaml + depletion report fields from deriva-studio-api PR #3
- * (9db1158, docs-only; those fields are already served by ba5a663). Regenerate from
- * backend main once that PR merges.
+ * pinned at 6f0bc6e9b7590a50caabb3df5464a122de5552a0 (sha256 98a823eb971571c6447a37e051db28086ca3e1b48bf519aaaf5742496e7636d4).
  * Regenerate: node scripts/kitchen-purchasing-types.mjs <openapi.yaml> <sha>
  */
 export interface paths {
