@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-08T16:20:04.425Z",
+  "log": [
+    {
+      "kind": "REAL",
+      "name": "8 of 9 groups pre-assigned (3 carta dishes incl. a “ - Grande” variation, 2 bar → Excluir, 2 Ejecutivo, Bebidas → Excluir); unknown product left open on top",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "entrada + queque filled on 8 Ejecutivo sales from the published 7/9/10/11 Dec menu",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "8 Dec (fallback_default edition) offers no options and asks for row-by-row review",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "fondo not assumed: proteica rows filled from the SumUp name only; Friday offers bolognesa / pesto / proteica",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "“Quitar sugerencias” returns all 9 groups to unassigned",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "saved review read back: 7 Dec choices exact (pollo ×2, proteica ×1), Friday fondo only on the proteica row, no bebida, fee $324 on $10.990",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "pre-filled review at 1440/430/390/375/320, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "only write was the operator's Guardar revisión PUT; no console errors",
+      "note": ""
+    }
+  ]
+}

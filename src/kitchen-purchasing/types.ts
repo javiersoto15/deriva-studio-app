@@ -45,6 +45,25 @@ export const COURSES: { id: Course; label: string }[] = [
 ];
 
 /** Read-only pickers sourced from existing admin endpoints. */
-export type MenuItemOption = { id: string; name: string; section?: string; price_clp?: number };
+export type MenuItemOption = {
+  id: string;
+  name: string;
+  section?: string;
+  price_clp?: number;
+  /** Carta category id from /admin/menu (e.g. "coffee", "breakfast"). */
+  category?: string;
+};
 export type ExecutiveCourseName = { course: Course; name: string };
 export type Ingredient = { id: string; name: string; unit: string | null };
+
+// Costos de carta (backend PR #4 contract).
+export type CostCoverage = S["KitchenCostCoverage"];
+export type CostNoEffectReason = S["KitchenCostNoEffectReason"];
+export type MenuCostSnapshot = S["KitchenMenuCostSnapshot"];
+export type MenuCostItem = S["KitchenMenuCostItem"];
+export type MenuCostLastChange = S["KitchenMenuCostLastChange"];
+export type CostTimeline = S["KitchenCostTimeline"];
+export type CostTimelineEvent = S["KitchenCostTimelineEvent"];
+export type CostIngredientChange = S["KitchenCostIngredientChange"];
+export type CostInvoiceReference = S["KitchenCostInvoiceReference"];
+export type CostBasis = CostTimeline["basis"];

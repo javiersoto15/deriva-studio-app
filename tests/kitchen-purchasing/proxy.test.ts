@@ -94,3 +94,21 @@ test("purchasing pages and API bypass the service worker; CSP allows blob: frame
     assert.equal(isStockNetworkOnlyRequest(p, "GET", p.startsWith("/api") ? "" : "document"), true, p);
   assert.match(buildCsp("nonce"), /frame-src 'self' blob:/);
 });
+
+test("costos de carta routes are read-only and allow-list their query", () => {
+  const menu = resolvePurchasingRoute("GET", ["costs", "menu"]);
+  assert.equal(menu?.backendPath, "/admin/kitchen-costs/menu");
+  assert.deepEqual(menu?.query, ["service_date", "as_of"]);
+  const tl = resolvePurchasingRoute("GET", ["costs", "menu-items", "lomo_saltado", "timeline"]);
+  assert.equal(tl?.backendPath, "/admin/kitchen-costs/menu-items/lomo_saltado/timeline");
+  assert.deepEqual(tl?.query, ["from", "to", "basis"]);
+  assert.equal(resolvePurchasingRoute("GET", ["costs", "recipes", "r1", "timeline"])?.backendPath, "/admin/kitchen-costs/recipes/r1/timeline");
+  for (const [m, s] of [
+    ["POST", ["costs", "menu"]],
+    ["GET", ["costs"]],
+    ["GET", ["costs", "menu-items", "../x", "timeline"]],
+    ["GET", ["costs", "menu-items", "x"]],
+    ["GET", ["costs", "suppliers", "x", "timeline"]],
+  ] as const)
+    assert.equal(resolvePurchasingRoute(m, [...s]), null, `${m} ${s.join("/")}`);
+});

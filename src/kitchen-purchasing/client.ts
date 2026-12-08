@@ -7,6 +7,9 @@ import { getFirebaseAuth } from "../auth/firebase";
 import { normalizeHistory } from "../kitchen-stock/model";
 import type {
   ContributionInput,
+  CostBasis,
+  CostTimeline,
+  MenuCostSnapshot,
   ContributionReport,
   ExecutiveCourseName,
   Ingredient,
@@ -241,6 +244,18 @@ export const purchasingAPI = {
       { base: "/api/kitchen-stock" },
       (b) => normalizeHistory(b),
     ),
+  // Costos de carta (read-only)
+  costsMenu: (q: { service_date?: string; as_of?: string } = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<MenuCostSnapshot>(`/costs/menu${qs ? `?${qs}` : ""}`, { timeoutMs: 30_000 });
+  },
+  costTimeline: (menuItemId: string, from: string, to: string, basis: CostBasis = "fixed") =>
+    request<CostTimeline>(
+      `/costs/menu-items/${id(menuItemId)}/timeline?${new URLSearchParams({ from, to, basis })}`,
+      { timeoutMs: 30_000 },
+    ),
   // Read-only pickers
   ingredients: () =>
     request("/catalog/ingredients", {}, (b) =>
@@ -258,13 +273,18 @@ export const purchasingAPI = {
             name: x.name as string,
             section: typeof x.section_label === "string" ? x.section_label : undefined,
             price_clp: typeof x.price_clp === "number" ? x.price_clp : undefined,
+            category: typeof x.category_id === "string" ? x.category_id : undefined,
           }),
         ),
     ),
   executiveCourses: (date: string) =>
     request(`/catalog/menu-ejecutivo?date=${date}`, {}, (b) => {
-      const courses = (b as { menu?: { courses?: { id: string; name: string }[] } }).menu
-        ?.courses ?? [];
+      const body = b as { published?: boolean; source?: string; menu?: { courses?: { id: string; name: string }[] } };
+      // Only a published, date-specific edition names that day's dishes. A
+      // feriado is unpublished, and fallback_default reports published:true
+      // while carrying the generic default menu: neither offers options.
+      if (body.published === false || (body.source !== undefined && body.source !== "date_specific")) return [];
+      const courses = body.menu?.courses ?? [];
       const valid = new Set(COURSES.map((c) => c.id as string));
       return courses
         .filter((c) => valid.has(c.id) && typeof c.name === "string")

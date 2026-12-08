@@ -1,7 +1,10 @@
 /**
  * GENERATED — do not edit by hand.
  * Kitchen purchasing contract subset of deriva-studio-api docs/openapi.yaml
- * pinned at 9db1158eb3b102b1d730ffd30bcc47f39a02d23e (sha256 68909f4a1ecf2cfef4b905c558cf18e06092e9423ea494ec89c8d97703bda7b8).
+ * pinned at ba5a66396bb88b8f39b0c21a69086b8977f526d7 (sha256 98a823eb971571c6447a37e051db28086ca3e1b48bf519aaaf5742496e7636d4).
+ * Source: ba5a663 docs/openapi.yaml + depletion report fields from deriva-studio-api PR #3
+ * (9db1158, docs-only; those fields are already served by ba5a663). Regenerate from
+ * backend main once that PR merges.
  * Regenerate: node scripts/kitchen-purchasing-types.mjs <openapi.yaml> <sha>
  */
 export interface paths {
@@ -940,6 +943,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/kitchen-costs/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the kitchen cost snapshot for all active carta items
+         * @description Manager and owner endpoint. Responses are no-store. Includes every active item, even without a recipe or a price. Coffee and beverage items are outside kitchen scope. The service date selects the effective recipe and bounds eligible invoice issue dates. The as-of instant bounds eligible invoice approvals. The most recent eligible issue date determines the price, using approval instant and invoice ID to resolve ties.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Effective service date in Santiago. Defaults to the current Santiago date. */
+                    service_date?: string;
+                    /** @description Knowledge cutoff as a non-future RFC3339 instant. Defaults to now. */
+                    as_of?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cost and coverage snapshot. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenMenuCostSnapshot"];
+                    };
+                };
+                /** @description Invalid service date, knowledge cutoff, date range, basis, or subject identifier. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Authentication required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role lacks permission. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The cost data could not be read or reconciled. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/kitchen-costs/menu-items/{menu_item_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read replacement cost history for a carta dish
+         * @description Manager and owner endpoint. Responses are no-store. Approved invoice events are grouped by Santiago calendar day, with one end-of-day cost point and ordered invoice sources. Pending invoices and missing data appear separately. Fixed basis holds the selected recipe version constant. Historical basis uses the version effective and known at each point.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First Santiago calendar date. The inclusive range may contain up to 366 days. */
+                    from: string;
+                    /** @description Last Santiago calendar date, inclusive. Cannot be after today in Santiago. */
+                    to: string;
+                    basis?: "fixed" | "historical";
+                };
+                header?: never;
+                path: {
+                    menu_item_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cost baseline and ordered history events. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenCostTimeline"];
+                    };
+                };
+                /** @description Invalid service date, knowledge cutoff, date range, basis, or subject identifier. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Authentication required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role lacks permission. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The menu item or saved recipe does not exist. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description The cost data could not be read or reconciled. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/kitchen-costs/recipes/{recipe_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read replacement cost history for a saved recipe subject
+         * @description Manager and owner endpoint. Responses are no-store. Supports dated Menú Ejecutivo options identified by their recipe ID. Fixed basis pins the supplied recipe version; historical basis follows effective versions of the same subject.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First Santiago calendar date. The inclusive range may contain up to 366 days. */
+                    from: string;
+                    /** @description Last Santiago calendar date, inclusive. Cannot be after today in Santiago. */
+                    to: string;
+                    basis?: "fixed" | "historical";
+                };
+                header?: never;
+                path: {
+                    recipe_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cost baseline and ordered history events. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenCostTimeline"];
+                    };
+                };
+                /** @description Invalid service date, knowledge cutoff, date range, basis, or subject identifier. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Authentication required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role lacks permission. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The menu item or saved recipe does not exist. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description The cost data could not be read or reconciled. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/kitchen-reports/contribution": {
         parameters: {
             query?: never;
@@ -1680,6 +1956,108 @@ export interface components {
                 detail?: string;
             }[];
         };
+        /** @enum {string} */
+        KitchenCostCoverage: "costed" | "missing_prices" | "no_recipe" | "outside_kitchen";
+        KitchenCostIngredientChange: {
+            stock_item_id: string;
+            name: string;
+            unit: string;
+            /** @description Unit for the previous unit cost, included when the recipe's stock unit changed. */
+            previous_unit?: string;
+            previous_unit_cost_clp: string | null;
+            new_unit_cost_clp: string | null;
+            portion_delta_clp: string | null;
+        };
+        KitchenCostInvoiceReference: {
+            invoice_id: string;
+            folio: string;
+            supplier_name: string;
+            supplier_rut: string;
+            /** @description Invoice issue date in YYYY-MM-DD, or empty if a pending invoice has not been identified. */
+            issue_date: string;
+            /** Format: date-time */
+            approved_at: string | null;
+            is_credit: boolean;
+        };
+        /** @enum {string} */
+        KitchenCostNoEffectReason: "same_unit_price" | "superseded_by_newer_issue" | "incomplete_coverage" | "offsetting_cost_changes" | "rounded_to_same_cost" | "recipe_not_effective" | "issue_after_service_date";
+        KitchenCostRecipeSummary: {
+            id: string;
+            version: number;
+            /** Format: date */
+            effective_from: string;
+            yield_portions: string;
+        };
+        KitchenCostTimeline: {
+            /** @enum {string} */
+            basis: "fixed" | "historical";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description Recipe version held constant when basis is fixed. */
+            recipe: components["schemas"]["KitchenCostRecipeSummary"] | null;
+            baseline: components["schemas"]["KitchenCostTimelineBaseline"];
+            events: components["schemas"]["KitchenCostTimelineEvent"][];
+        };
+        KitchenCostTimelineBaseline: {
+            /**
+             * Format: date
+             * @description Santiago service date before the start of the requested range.
+             */
+            service_date: string;
+            /** Format: date-time */
+            as_of: string;
+            cost_clp: number | null;
+            coverage: components["schemas"]["KitchenCostCoverage"];
+            /** @enum {string|null} */
+            reason: "no_baseline" | null;
+        };
+        KitchenCostTimelineEvent: {
+            /**
+             * @description A price eligibility event records a previously approved invoice becoming eligible on its issue date.
+             * @enum {string}
+             */
+            type: "invoice_approval" | "recipe_version" | "pending_invoice" | "price_eligibility" | "gap";
+            /**
+             * Format: date
+             * @description Santiago calendar day of invoice approval, when applicable.
+             */
+            approved_on: string | null;
+            /** @enum {string} */
+            reason?: "no_baseline" | "no_recipe" | "missing_price";
+            point: components["schemas"]["KitchenCostTimelinePoint"];
+            sources?: components["schemas"]["KitchenCostTimelineSource"][];
+            invoices?: components["schemas"]["KitchenCostInvoiceReference"][];
+            changed_ingredients?: components["schemas"]["KitchenCostIngredientChange"][];
+            recipe_version?: {
+                from: components["schemas"]["KitchenCostRecipeSummary"] | null;
+                to: components["schemas"]["KitchenCostRecipeSummary"] | null;
+            };
+            previous_cost_clp?: number | null;
+            new_cost_clp?: number | null;
+            change_clp?: number | null;
+            /** @description Authoritative chart value at point.as_of. Use one closing value per day. Earlier same-day events carry intermediate previous and new values for attribution. */
+            closing_cost_clp?: number | null;
+        };
+        KitchenCostTimelinePoint: {
+            /** Format: date */
+            service_date: string;
+            /**
+             * Format: date-time
+             * @description End-of-day cutoff for the Santiago service date, or the current instant for today.
+             */
+            as_of: string;
+        };
+        KitchenCostTimelineSource: {
+            invoice_id: string;
+            /** Format: date-time */
+            approved_at: string;
+            /** @enum {string} */
+            effect: "price_change" | "no_effect";
+            no_effect_reason?: components["schemas"]["KitchenCostNoEffectReason"];
+            changed_ingredients: components["schemas"]["KitchenCostIngredientChange"][];
+        };
         KitchenInvoice: {
             id: string;
             /**
@@ -1803,6 +2181,56 @@ export interface components {
         KitchenInvoiceSettingsUpdate: {
             stock_sync_enabled: boolean;
             expected_revision: number;
+        };
+        KitchenMenuCostItem: {
+            menu_item_id: string;
+            name: string;
+            category_id: string;
+            /** @description Current gross carta selling price in CLP. */
+            price_clp: number;
+            /** @description Gross selling price with IVA removed, rounded to integer CLP. */
+            net_price_clp: number;
+            /** @enum {string} */
+            cost_scope: "kitchen" | "outside_kitchen";
+            recipe: components["schemas"]["KitchenCostRecipeSummary"] | null;
+            coverage: components["schemas"]["KitchenCostCoverage"];
+            /** @description Complete invoice-backed replacement cost per portion. Null if coverage is incomplete. */
+            portion_cost_clp: number | null;
+            food_cost_pct: string | null;
+            missing_stock_item_ids: string[];
+            last_change: components["schemas"]["KitchenMenuCostLastChange"] | null;
+            pending_invoice_ids: string[];
+        };
+        /** @description Effect of the most recent relevant approval, evaluated on the snapshot recipe. Its pricing day is capped at the approval day. */
+        KitchenMenuCostLastChange: {
+            /** Format: date-time */
+            approved_at: string;
+            /** Format: date */
+            issue_date: string;
+            invoice_ids: string[];
+            previous_cost_clp: number | null;
+            new_cost_clp: number | null;
+            change_clp: number | null;
+            /** @description Percentage change, or null when a comparable nonzero baseline is unavailable. */
+            change_pct: string | null;
+            /** @enum {string} */
+            kind: "increase" | "decrease" | "no_effect" | "first_cost";
+            no_effect_reason: components["schemas"]["KitchenCostNoEffectReason"] | null;
+            moved_stock_item_ids: string[];
+        };
+        KitchenMenuCostSnapshot: {
+            /** Format: date */
+            service_date: string;
+            /** Format: date-time */
+            as_of: string;
+            totals: {
+                costed: number;
+                missing_prices: number;
+                no_recipe: number;
+                outside_kitchen: number;
+                active: number;
+            };
+            items: components["schemas"]["KitchenMenuCostItem"][];
         };
         KitchenPortionPreview: {
             recipe_id?: string;
@@ -1930,6 +2358,13 @@ export interface components {
             ingredients?: {
                 stock_item_id?: string;
                 invoice_id?: string;
+                stock_item_name?: string;
+                supplier_name?: string;
+                folio?: string;
+                /** Format: date */
+                issue_date?: string;
+                /** Format: date-time */
+                approved_at?: string;
                 unit_cost_clp?: string;
             }[];
         };
