@@ -1,0 +1,63 @@
+{
+  "run": "mxdve1xc",
+  "invoice": "a98a9b85-6a47-4bb9-aba0-7b6bf15c3df4",
+  "salesImport": "857bdeea-9994-4850-9a41-6865f40aa011",
+  "log": [
+    {
+      "kind": "REAL",
+      "name": "6 screens + line sheet at 1440px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "6 screens + line sheet at 430px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "6 screens + line sheet at 390px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "6 screens + line sheet at 375px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "6 screens + line sheet at 320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "CSV over the 9,000-row pilot gate is stopped in the browser",
+      "note": "no request sent"
+    },
+    {
+      "kind": "REAL",
+      "name": "duplicate CSV → 409 → 'Abrir importación existente' opens the saved import",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "duplicate invoice → 409 → 'Abrir factura'",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "manager toggling stock sync → backend 403 → read-only explanation",
+      "note": ""
+    },
+    {
+      "kind": "MOCK",
+      "name": "review PUT connection reset → ambiguous-save banner, draft kept",
+      "note": ""
+    },
+    {
+      "kind": "MOCK",
+      "name": "BFF 502 on first load → retry banner",
+      "note": ""
+    }
+  ],
+  "errors": []
+}

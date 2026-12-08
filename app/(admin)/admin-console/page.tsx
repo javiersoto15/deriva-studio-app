@@ -15,6 +15,9 @@ export default function AdminHomePage() {
         <Link href="/stock-cocina">Abrir Stock de cocina →</Link>
       </p>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
+        <Link href="/compras-cocina">Abrir Compras de cocina →</Link>
+      </p>
+      <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
         <Link href="/stock-salon">Abrir Stock Salón →</Link>
       </p>
     </main>

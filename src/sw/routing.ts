@@ -11,10 +11,13 @@ export function isStockNetworkOnlyRequest(
 ): boolean {
   const stockApi =
     matchesPrefix(pathname, STOCK_API_PREFIX) || matchesPrefix(pathname, "/api/kitchen-stock") ||
-    matchesPrefix(pathname, "/api/salon-stock");
+    matchesPrefix(pathname, "/api/salon-stock") ||
+    matchesPrefix(pathname, "/api/kitchen-purchasing");
   const stockPage =
     destination === "document" &&
-    (matchesPrefix(pathname, "/stock-salon") ||
+    (matchesPrefix(pathname, "/compras-cocina") ||
+      matchesPrefix(pathname, "/admin/compras-cocina") ||
+      matchesPrefix(pathname, "/stock-salon") ||
       matchesPrefix(pathname, "/admin/stock-salon") ||
       matchesPrefix(pathname, "/stock-cocina") ||
       matchesPrefix(pathname, "/admin/stock-cocina") ||
