@@ -1,0 +1,42 @@
+{
+  "run": "mxf028fg",
+  "log": [
+    {
+      "kind": "REAL",
+      "name": "lista, desglose, falta precio, historial at 1440px — no horizontal overflow"
+    },
+    {
+      "kind": "REAL",
+      "name": "lista, desglose, falta precio, historial at 430px — no horizontal overflow"
+    },
+    {
+      "kind": "REAL",
+      "name": "lista, desglose, falta precio, historial at 390px — no horizontal overflow"
+    },
+    {
+      "kind": "REAL",
+      "name": "lista, desglose, falta precio, historial at 375px — no horizontal overflow"
+    },
+    {
+      "kind": "REAL",
+      "name": "lista, desglose, falta precio, historial at 320px — no horizontal overflow"
+    },
+    {
+      "kind": "REAL",
+      "name": "coverage filter \"Por resolver\" → 39 rows, all missing price / no recipe"
+    },
+    {
+      "kind": "REAL",
+      "name": "basis toggle → Receta de cada fecha timeline renders"
+    },
+    {
+      "kind": "REAL",
+      "name": "range Todo (366 días) accepted"
+    },
+    {
+      "kind": "MOCK",
+      "name": "costs 502 → carta rows read «sin leer» + Reintentar, never «sin dato»"
+    }
+  ],
+  "errors": []
+}
