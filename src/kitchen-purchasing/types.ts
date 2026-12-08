@@ -55,3 +55,15 @@ export type MenuItemOption = {
 };
 export type ExecutiveCourseName = { course: Course; name: string };
 export type Ingredient = { id: string; name: string; unit: string | null };
+
+// Costos de carta (backend PR #4 contract).
+export type CostCoverage = S["KitchenCostCoverage"];
+export type CostNoEffectReason = S["KitchenCostNoEffectReason"];
+export type MenuCostSnapshot = S["KitchenMenuCostSnapshot"];
+export type MenuCostItem = S["KitchenMenuCostItem"];
+export type MenuCostLastChange = S["KitchenMenuCostLastChange"];
+export type CostTimeline = S["KitchenCostTimeline"];
+export type CostTimelineEvent = S["KitchenCostTimelineEvent"];
+export type CostIngredientChange = S["KitchenCostIngredientChange"];
+export type CostInvoiceReference = S["KitchenCostInvoiceReference"];
+export type CostBasis = CostTimeline["basis"];

@@ -89,7 +89,17 @@ export function resolvePurchasingRoute(method: string, segments: string[]): Purc
     if (b === "menu") return route("/admin/menu");
     if (b === "menu-ejecutivo") return route("/admin/menu-ejecutivo", "none", ["date"]);
   }
-  void d;
+  if (a === "costs" && m === "GET") {
+    if (n === 2 && b === "menu")
+      return route("/admin/kitchen-costs/menu", "none", ["service_date", "as_of"], 30_000);
+    if (n === 4 && d === "timeline" && c && SAFE_ID.test(c)) {
+      if (b === "menu-items")
+        return route(`/admin/kitchen-costs/menu-items/${c}/timeline`, "none", ["from", "to", "basis"], 30_000);
+      if (b === "recipes")
+        return route(`/admin/kitchen-costs/recipes/${c}/timeline`, "none", ["from", "to", "basis"], 30_000);
+    }
+    return null;
+  }
   return null;
 }
 

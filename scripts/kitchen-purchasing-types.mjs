@@ -16,7 +16,7 @@ if (!source || !/^[0-9a-f]{40}$/.test(sha ?? ""))
 
 const raw = readFileSync(source, "utf8");
 const doc = yaml.load(raw);
-const PATH = /^\/admin\/kitchen-(invoices|purchasing|ingredients|recipes|reports|sales-imports)(\/|$)/;
+const PATH = /^\/admin\/kitchen-(invoices|purchasing|ingredients|recipes|reports|sales-imports|costs)(\/|$)/;
 const paths = Object.fromEntries(Object.entries(doc.paths).filter(([p]) => PATH.test(p)));
 
 // Keep every schema transitively referenced from the kept paths.

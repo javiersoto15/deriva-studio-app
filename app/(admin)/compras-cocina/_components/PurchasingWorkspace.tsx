@@ -8,6 +8,7 @@ import { PricesView } from "./PricesView";
 import { RecipesView } from "./RecipesView";
 import { SalesView } from "./SalesView";
 import { ContributionView } from "./ContributionView";
+import { CostsView } from "./CostsView";
 import { SettingsView } from "./SettingsView";
 import { Banner, Loading } from "./ui";
 
@@ -15,25 +16,34 @@ export const TABS = [
   { id: "facturas", label: "Facturas" },
   { id: "precios", label: "Precios" },
   { id: "recetas", label: "Recetas y porción" },
+  { id: "costos", label: "Costos de carta" },
   { id: "ventas", label: "Ventas" },
   { id: "contribucion", label: "Contribución" },
   { id: "ajustes", label: "Ajustes" },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
 
-export type Route = { tab: TabId; invoice?: string; salesImport?: string };
+export type Route = { tab: TabId; invoice?: string; salesImport?: string; dish?: string; dishView?: "historial" };
 
 function readRoute(): Route {
   if (typeof window === "undefined") return { tab: "facturas" };
   const q = new URLSearchParams(window.location.search);
   const tab = TABS.find((t) => t.id === q.get("tab"))?.id ?? "facturas";
-  return { tab, invoice: q.get("factura") ?? undefined, salesImport: q.get("importacion") ?? undefined };
+  return {
+    tab,
+    invoice: q.get("factura") ?? undefined,
+    salesImport: q.get("importacion") ?? undefined,
+    dish: q.get("plato") ?? undefined,
+    dishView: q.get("vista") === "historial" ? "historial" : undefined,
+  };
 }
 function writeRoute(r: Route) {
   const q = new URLSearchParams();
   q.set("tab", r.tab);
   if (r.invoice) q.set("factura", r.invoice);
   if (r.salesImport) q.set("importacion", r.salesImport);
+  if (r.dish) q.set("plato", r.dish);
+  if (r.dish && r.dishView) q.set("vista", r.dishView);
   window.history.replaceState(null, "", `${window.location.pathname}?${q}`);
 }
 
@@ -150,6 +160,17 @@ export function PurchasingWorkspace({
         )}
         {route.tab === "precios" && <PricesView api={api} onOpenInvoice={(id) => navigate({ tab: "facturas", invoice: id })} />}
         {route.tab === "recetas" && <RecipesView api={api} onContribution={() => navigate({ tab: "contribucion" })} />}
+        {route.tab === "costos" && (
+          <CostsView
+            api={api}
+            dish={route.dish}
+            dishView={route.dishView}
+            onRoute={(dish, dishView) => navigate({ tab: "costos", dish, dishView })}
+            onOpenInvoice={(id) => navigate({ tab: "facturas", invoice: id })}
+            onRecipes={() => navigate({ tab: "recetas" })}
+            onInvoices={() => navigate({ tab: "facturas" })}
+          />
+        )}
         {route.tab === "ventas" && (
           <SalesView
             api={api}
