@@ -6,6 +6,9 @@
 import { getFirebaseAuth } from "../auth/firebase";
 import type {
   ContributionInput,
+  CostBasis,
+  CostTimeline,
+  MenuCostSnapshot,
   ContributionReport,
   ExecutiveCourseName,
   Ingredient,
@@ -231,6 +234,18 @@ export const purchasingAPI = {
   // Reports
   contribution: (input: ContributionInput) =>
     request<ContributionReport>("/reports/contribution", json("POST", input, 30_000)),
+  // Costos de carta (read-only)
+  costsMenu: (q: { service_date?: string; as_of?: string } = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<MenuCostSnapshot>(`/costs/menu${qs ? `?${qs}` : ""}`, { timeoutMs: 30_000 });
+  },
+  costTimeline: (menuItemId: string, from: string, to: string, basis: CostBasis = "fixed") =>
+    request<CostTimeline>(
+      `/costs/menu-items/${id(menuItemId)}/timeline?${new URLSearchParams({ from, to, basis })}`,
+      { timeoutMs: 30_000 },
+    ),
   // Read-only pickers
   ingredients: () =>
     request("/catalog/ingredients", {}, (b) =>
