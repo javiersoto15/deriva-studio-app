@@ -4,6 +4,7 @@
 // and stock control stays on the backend. This file only transports and
 // classifies outcomes.
 import { getFirebaseAuth } from "../auth/firebase";
+import { normalizeHistory } from "../kitchen-stock/model";
 import type {
   ContributionInput,
   CostBasis,
@@ -88,7 +89,7 @@ function classify(status: number, body: unknown, write: boolean): PurchasingRequ
 
 export async function request<T>(
   path: string,
-  init: RequestInit & { timeoutMs?: number } = {},
+  init: RequestInit & { timeoutMs?: number; base?: string } = {},
   parse: Parse<T> = asIs,
 ): Promise<T> {
   const token = await bearer();
@@ -98,8 +99,10 @@ export async function request<T>(
   const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? 20_000);
   let response: Response;
   try {
-    response = await fetch(API_BASE + path, {
-      ...init,
+    const { base = API_BASE, timeoutMs: _t, ...rest } = init;
+    void _t;
+    response = await fetch(base + path, {
+      ...rest,
       signal: controller.signal,
       cache: "no-store",
       headers: {
@@ -234,6 +237,13 @@ export const purchasingAPI = {
   // Reports
   contribution: (input: ContributionInput) =>
     request<ContributionReport>("/reports/contribution", json("POST", input, 30_000)),
+  // Read-only ledger evidence for depletion (kitchen-stock BFF; never writes).
+  stockHistory: (itemId: string, beforeRevision?: number) =>
+    request(
+      `/items/${id(itemId)}/history?limit=100${beforeRevision ? `&before_revision=${beforeRevision}` : ""}`,
+      { base: "/api/kitchen-stock" },
+      (b) => normalizeHistory(b),
+    ),
   // Costos de carta (read-only)
   costsMenu: (q: { service_date?: string; as_of?: string } = {}) => {
     const params = new URLSearchParams();

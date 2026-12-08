@@ -1,7 +1,10 @@
 /**
  * GENERATED — do not edit by hand.
  * Kitchen purchasing contract subset of deriva-studio-api docs/openapi.yaml
- * pinned at ba5a66396bb88b8f39b0c21a69086b8977f526d7 (sha256 5895399fc6d4dad91d87101bf0bf75d9a415f43347408317b376ca4b40d97fe7).
+ * pinned at ba5a66396bb88b8f39b0c21a69086b8977f526d7 (sha256 98a823eb971571c6447a37e051db28086ca3e1b48bf519aaaf5742496e7636d4).
+ * Source: ba5a663 docs/openapi.yaml + depletion report fields from deriva-studio-api PR #3
+ * (9db1158, docs-only; those fields are already served by ba5a663). Regenerate from
+ * backend main once that PR merges.
  * Regenerate: node scripts/kitchen-purchasing-types.mjs <openapi.yaml> <sha>
  */
 export interface paths {
@@ -1912,6 +1915,7 @@ export interface components {
                 /** @enum {string} */
                 refund_disposition?: "served" | "not_served" | "unknown";
             }[];
+            /** @description Reviewed observations in each ingredient's stock unit. Omit an unknown quantity or pass an empty string. Pass "0" to confirm that a quantity is zero. Each stock item may appear once. */
             stock?: {
                 stock_item_id: string;
                 unit: string;
@@ -1945,7 +1949,7 @@ export interface components {
             after_fixed_costs_clp?: number | null;
             contribution_margin_pct?: string | null;
             items?: Record<string, never>[];
-            depletion?: Record<string, never>[];
+            depletion?: components["schemas"]["KitchenStockDepletion"][];
             gaps?: {
                 source_id?: string;
                 code?: string;
@@ -2469,6 +2473,23 @@ export interface components {
                 refund_disposition?: "unknown" | "served" | "not_served";
                 variable_fees_clp?: number;
             }[];
+        };
+        /** @description Reconciliation for one reviewed ingredient in its stock unit. Unknown results are null. */
+        KitchenStockDepletion: {
+            stock_item_id: string;
+            unit: string;
+            /** @description Opening plus receipts and transfer-in, less closing, transfer-out and supplier returns. */
+            observed: string | null;
+            /** @description Quantity estimated from the available recipes and reviewed sales. */
+            known_recipe_usage: string | null;
+            /** @description Recipe usage plus waste and staff use when coverage is complete. */
+            expected: string | null;
+            /** @description Observed depletion minus expected depletion when both are known. */
+            unexplained: string | null;
+            /** @description Observed depletion divided by the number of service days. */
+            observed_per_service_day: string | null;
+            /** @description Closing quantity divided by positive observed depletion per service day. */
+            days_of_cover: string | null;
         };
     };
     responses: never;

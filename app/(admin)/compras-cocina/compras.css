@@ -1173,6 +1173,250 @@ input.kp-num {
   background: var(--kp-attn-bg);
 }
 
+/* Contribución › Inventario del período (report-only depletion) */
+.kp-stock {
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+}
+.kp-stock-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.kp-stock-head h3,
+.kp-depletion h3 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+.kp-stock-legend {
+  align-self: flex-start;
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  color: var(--kp-body);
+}
+.kp-stock-legend span {
+  border-left: 2px solid var(--kp-copper);
+  padding-left: 6px;
+}
+.kp-stock-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.kp-stock-row {
+  border: 1px solid var(--kp-line);
+  background: var(--kp-field);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.kp-stock-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kp-stock-row-head strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.kp-stock-row-head .stock-text-button {
+  margin-left: auto;
+}
+.kp-stock-fields {
+  display: grid;
+  gap: 10px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 760px) {
+  .kp-stock-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.kp-stock-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  align-content: start;
+}
+.kp-stock-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kp-stock-field--count label::after {
+  content: " · conteo";
+  font-weight: 400;
+  color: var(--kp-muted);
+}
+.kp-stock-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kp-stock-input input {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: 100%;
+}
+.kp-stock-input input[aria-invalid="true"] {
+  border-color: var(--kp-block);
+}
+.kp-stock-input input::placeholder {
+  font-style: italic;
+  color: var(--kp-muted);
+}
+.kp-stock-note {
+  margin: 0;
+  min-height: 1.3em;
+  overflow-wrap: anywhere;
+}
+.kp-error-text {
+  color: var(--kp-block);
+}
+.kp-stock-pick {
+  justify-self: start;
+  min-height: 44px;
+  text-align: left;
+}
+.kp-stock-evidence summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.kp-evidence-body {
+  display: grid;
+  gap: 6px;
+}
+.kp-evidence-body p {
+  margin: 0;
+}
+.kp-evidence-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--kp-line);
+}
+.kp-evidence-list li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 2px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--kp-line);
+  font-size: 13.5px;
+}
+.kp-evidence-list li > :last-child {
+  grid-column: 2;
+}
+.kp-evidence-body > *,
+.kp-evidence-list li > *,
+.kp-stock-row > *,
+.kp-count-list li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.kp-stock-add {
+  display: grid;
+  gap: 6px;
+}
+.kp-chips-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.kp-chip-button {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+.kp-count-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.kp-count {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 56px;
+  background: var(--kp-field);
+  border: 1px solid var(--kp-line);
+  color: var(--kp-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.kp-count:hover,
+.kp-count:focus-visible {
+  border-color: var(--kp-line-strong);
+}
+.kp-count--current {
+  border-color: var(--kp-green);
+  box-shadow: inset 3px 0 0 var(--kp-green);
+}
+.kp-count-value {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.kp-count-value small {
+  font-size: 13px;
+  color: var(--kp-muted);
+}
+.kp-count-meta,
+.kp-count-place {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.kp-depletion {
+  display: grid;
+  gap: 8px;
+}
+.kp-depl-table td.kp-num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kp-depl-gaps {
+  margin: 0;
+  padding-left: 16px;
+}
+@media (max-width: 759px) {
+  .kp-depl-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .kp-depl-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--kp-muted);
+    font-size: 12.5px;
+    flex: 0 0 auto;
+  }
+  .kp-depl-table td.kp-num {
+    white-space: normal;
+    text-align: right;
+  }
+  .kp-depl-table td[data-label="Qué falta"] {
+    display: block;
+  }
+}
+
+.kp-report--stale .kp-facts,
+.kp-report--stale .kp-depl-table { opacity: 0.55; }
 /* SumUp review assists */
 .kp-ok-text {
   color: var(--kp-green);

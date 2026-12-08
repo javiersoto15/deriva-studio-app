@@ -1,0 +1,60 @@
+{
+  "run": "mxe15vwb",
+  "salesImport": "538368a7-963d-4583-bead-bc5c873fd316",
+  "rucula": "kitchen_963628a76f024936abaebc48315b5bac",
+  "tomate": "kitchen_4e28eaf2fce94f03b8a267de075d1e55",
+  "log": [
+    {
+      "kind": "REAL",
+      "name": "inventory → backend depletion results at 1440px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "inventory → backend depletion results at 430px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "inventory → backend depletion results at 390px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "inventory → backend depletion results at 375px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "inventory → backend depletion results at 320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "rendered per-ingredient readback",
+      "note": "Rúcula mxe15vwb en kg 0,9 kg 0,64 kg 0,69 kg 0,21 kg 0,15 kg 5,33 días —"
+    },
+    {
+      "kind": "REAL",
+      "name": "date change → draft mismatch banner + stale result, calculation blocked",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "reconfirm keeps typed totals; picked ledger count still needs re-pick",
+      "note": "vuelve a elegir los conteos del libro"
+    },
+    {
+      "kind": "MOCK",
+      "name": "delayed response after an edit renders as 'Resultado desactualizado', never current",
+      "note": ""
+    },
+    {
+      "kind": "MOCK",
+      "name": "catalog 502 → retry banner, draft kept, no unit-drift claim",
+      "note": ""
+    }
+  ],
+  "errors": [],
+  "ledgerWrites": []
+}
