@@ -45,7 +45,14 @@ export const COURSES: { id: Course; label: string }[] = [
 ];
 
 /** Read-only pickers sourced from existing admin endpoints. */
-export type MenuItemOption = { id: string; name: string; section?: string; price_clp?: number };
+export type MenuItemOption = {
+  id: string;
+  name: string;
+  section?: string;
+  price_clp?: number;
+  /** Carta category id from /admin/menu (e.g. "coffee", "breakfast"). */
+  category?: string;
+};
 export type ExecutiveCourseName = { course: Course; name: string };
 export type Ingredient = { id: string; name: string; unit: string | null };
 

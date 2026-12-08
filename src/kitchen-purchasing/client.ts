@@ -263,13 +263,18 @@ export const purchasingAPI = {
             name: x.name as string,
             section: typeof x.section_label === "string" ? x.section_label : undefined,
             price_clp: typeof x.price_clp === "number" ? x.price_clp : undefined,
+            category: typeof x.category_id === "string" ? x.category_id : undefined,
           }),
         ),
     ),
   executiveCourses: (date: string) =>
     request(`/catalog/menu-ejecutivo?date=${date}`, {}, (b) => {
-      const courses = (b as { menu?: { courses?: { id: string; name: string }[] } }).menu
-        ?.courses ?? [];
+      const body = b as { published?: boolean; source?: string; menu?: { courses?: { id: string; name: string }[] } };
+      // Only a published, date-specific edition names that day's dishes. A
+      // feriado is unpublished, and fallback_default reports published:true
+      // while carrying the generic default menu: neither offers options.
+      if (body.published === false || (body.source !== undefined && body.source !== "date_specific")) return [];
+      const courses = body.menu?.courses ?? [];
       const valid = new Set(COURSES.map((c) => c.id as string));
       return courses
         .filter((c) => valid.has(c.id) && typeof c.name === "string")

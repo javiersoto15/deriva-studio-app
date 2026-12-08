@@ -1,0 +1,146 @@
+{
+  "2026-12-07": {
+    "published": true,
+    "source": "date_specific",
+    "menu": {
+      "courses": [
+        {
+          "id": "bebida",
+          "numeral": "i",
+          "name": "Una bebida"
+        },
+        {
+          "id": "entrada",
+          "numeral": "ii",
+          "name": "Ensalada Nordic"
+        },
+        {
+          "id": "fondo",
+          "numeral": "iii",
+          "name": "Pollo a la plancha a lo pobre",
+          "note": "o Ensalada proteica"
+        },
+        {
+          "id": "queque",
+          "numeral": "iv",
+          "name": "Tutti frutti"
+        }
+      ]
+    }
+  },
+  "2026-12-08": {
+    "published": false,
+    "source": "date_specific",
+    "menu": {
+      "courses": [
+        {
+          "id": "bebida",
+          "numeral": "i",
+          "name": "Feriado"
+        },
+        {
+          "id": "entrada",
+          "numeral": "ii",
+          "name": "Feriado"
+        },
+        {
+          "id": "fondo",
+          "numeral": "iii",
+          "name": "Feriado"
+        },
+        {
+          "id": "queque",
+          "numeral": "iv",
+          "name": "Feriado"
+        }
+      ]
+    }
+  },
+  "2026-12-09": {
+    "published": true,
+    "source": "date_specific",
+    "menu": {
+      "courses": [
+        {
+          "id": "bebida",
+          "numeral": "i",
+          "name": "Una bebida"
+        },
+        {
+          "id": "entrada",
+          "numeral": "ii",
+          "name": "Crema de zapallo y zanahoria"
+        },
+        {
+          "id": "fondo",
+          "numeral": "iii",
+          "name": "Chuleta de cerdo al curry con ensalada surtida",
+          "note": "o Ensalada proteica"
+        },
+        {
+          "id": "queque",
+          "numeral": "iv",
+          "name": "Arroz con leche"
+        }
+      ]
+    }
+  },
+  "2026-12-10": {
+    "published": true,
+    "source": "date_specific",
+    "menu": {
+      "courses": [
+        {
+          "id": "bebida",
+          "numeral": "i",
+          "name": "Una bebida"
+        },
+        {
+          "id": "entrada",
+          "numeral": "ii",
+          "name": "Ensalada surtida"
+        },
+        {
+          "id": "fondo",
+          "numeral": "iii",
+          "name": "Stroganoff con puré de papa",
+          "note": "o Ensalada proteica"
+        },
+        {
+          "id": "queque",
+          "numeral": "iv",
+          "name": "Brownie"
+        }
+      ]
+    }
+  },
+  "2026-12-11": {
+    "published": true,
+    "source": "date_specific",
+    "menu": {
+      "courses": [
+        {
+          "id": "bebida",
+          "numeral": "i",
+          "name": "Una bebida"
+        },
+        {
+          "id": "entrada",
+          "numeral": "ii",
+          "name": "Crema de zapallo y zanahoria"
+        },
+        {
+          "id": "fondo",
+          "numeral": "iii",
+          "name": "Ñoquis con bolognesa o pesto",
+          "note": "o Ensalada proteica"
+        },
+        {
+          "id": "queque",
+          "numeral": "iv",
+          "name": "Brownie"
+        }
+      ]
+    }
+  }
+}
