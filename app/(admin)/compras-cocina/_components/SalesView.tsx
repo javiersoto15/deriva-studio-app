@@ -21,9 +21,20 @@ import {
   type SalesDraft,
   type Scope,
 } from "../../../../src/kitchen-purchasing/sales";
-import type { MenuItemOption, SalesImport, SalesLine } from "../../../../src/kitchen-purchasing/types";
+import {
+  applyChoices,
+  applyFees,
+  executiveSales,
+  linesNeedingFee,
+  suggestChoices,
+  suggestScopes,
+  type DayMenu,
+  type ScopeSuggestion,
+} from "../../../../src/kitchen-purchasing/autoassign";
+import type { ExecutiveChoice, MenuItemOption, SalesImport, SalesLine } from "../../../../src/kitchen-purchasing/types";
 import { Banner, GatedButton, Loading, Value } from "./ui";
 import { SalesRowSheet } from "./SalesRowSheet";
+import { ExecutiveDays, FeeBulk, type DayRow } from "./SalesAssist";
 
 const es = new Intl.NumberFormat("es-CL");
 
@@ -172,6 +183,13 @@ function SalesReviewScreen({
   const [imp, setImp] = useState<SalesImport | null>(null);
   const [draft, setDraft] = useState<SalesDraft | null>(null);
   const [menu, setMenu] = useState<MenuItemOption[]>([]);
+  const [menuState, setMenuState] = useState<"loading" | "ok" | "error">("loading");
+  // Suggestions shown as "sugerido" until saved, changed or removed.
+  const [suggested, setSuggested] = useState<Record<string, ScopeSuggestion>>({});
+  const [autoChoices, setAutoChoices] = useState<Record<string, ExecutiveChoice[]>>({});
+  const [days, setDays] = useState<Record<string, DayMenu | "loading" | "error">>({});
+  const suggestedFor = useRef("");
+  const choicesSeen = useRef(new Set<string>());
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<{ tone: "ok" | "attention" | "blocking"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -193,10 +211,70 @@ function SalesReviewScreen({
       );
     }
   }, [api, importId]);
+  const loadMenu = useCallback(() => {
+    setMenuState("loading");
+    api
+      .menuItems()
+      .then((m) => {
+        setMenu(m);
+        setMenuState("ok");
+      })
+      .catch(() => {
+        setMenu([]);
+        setMenuState("error");
+      });
+  }, [api]);
   useEffect(() => {
     void load();
-    api.menuItems().then(setMenu).catch(() => setMenu([]));
-  }, [api, load]);
+    loadMenu();
+  }, [load, loadMenu]);
+
+  // 1. Pre-assign unassigned groups once per loaded revision of the import.
+  useEffect(() => {
+    if (!imp || !draft || menuState !== "ok") return;
+    const at = `${imp.id}:${imp.revision}`;
+    if (suggestedFor.current === at) return;
+    suggestedFor.current = at;
+    const found = suggestScopes(imp, draft, menu);
+    setSuggested(found);
+    if (Object.keys(found).length)
+      setDraft((d) => (d ? { ...d, scopes: { ...d.scopes, ...Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.scope])) } } : d));
+  }, [imp, draft, menu, menuState]);
+
+  // 2. Read the published Menú Ejecutivo (and saved recipes) of each day with executive sales.
+  const executiveDates = useMemo(
+    () => (imp && draft ? [...new Set(executiveSales(imp, draft).map((l) => l.service_date))].sort() : []),
+    [imp, draft],
+  );
+  const loadDay = useCallback(
+    (date: string) => {
+      setDays((m) => ({ ...m, [date]: "loading" }));
+      Promise.all([api.executiveCourses(date), api.listRecipes(date).then((r) => r.recipes)])
+        .then(([courses, recipes]) => setDays((m) => ({ ...m, [date]: { courses, recipes } })))
+        .catch(() => setDays((m) => ({ ...m, [date]: "error" })));
+    },
+    [api],
+  );
+  useEffect(() => {
+    for (const d of executiveDates) if (!(d in days)) loadDay(d);
+  }, [executiveDates, days, loadDay]);
+
+  // 3. Fill entrada/queque each sale proves; each row is considered once.
+  useEffect(() => {
+    if (!imp || !draft) return;
+    const patch: Record<string, ExecutiveChoice[]> = {};
+    for (const l of executiveSales(imp, draft)) {
+      const day = days[l.service_date];
+      if (typeof day !== "object" || choicesSeen.current.has(l.id)) continue;
+      choicesSeen.current.add(l.id);
+      const have = new Set((draft.evidence[l.id]?.executive_choices ?? []).map((c) => c.course));
+      const add = suggestChoices(l, day).filter((c) => !have.has(c.course));
+      if (add.length) patch[l.id] = add;
+    }
+    if (!Object.keys(patch).length) return;
+    setAutoChoices((a) => ({ ...a, ...patch }));
+    setDraft((d) => (d ? applyChoices(d, patch) : d));
+  }, [imp, draft, days]);
 
   const facts = useMemo(() => (imp && draft ? salesFacts(imp, draft) : null), [imp, draft]);
   if (error)
@@ -220,9 +298,59 @@ function SalesReviewScreen({
         ? "sin cambios"
         : undefined;
   const tips = tipSummary(imp);
+  const suggestedCount = Object.keys(suggested).length;
+  const autoChoiceRows = Object.keys(autoChoices).length;
+  const openCount = groups(imp).filter((p) => !draft.scopes[p.key!]).length;
+  const missingFondo = executiveSales(imp, draft, "fondo");
+  const dayRows: DayRow[] = executiveDates.map((date) => ({
+    date,
+    sales: executiveSales(imp, draft).filter((l) => l.service_date === date).length,
+    missingFondo: missingFondo.filter((l) => l.service_date === date),
+    autoFilled: Object.keys(autoChoices).filter((id) => imp.lines?.find((l) => l.id === id)?.service_date === date).length,
+    menu: days[date] ?? "loading",
+  }));
+  const feePending = linesNeedingFee(imp, draft).length;
 
   function setScope(key: string, scope: Scope | null) {
     setDraft((d) => (d ? { ...d, scopes: { ...d.scopes, [key]: scope }, reselect: d.reselect.filter((k) => k !== key) } : d));
+    if (suggested[key]) setSuggested(({ [key]: _, ...rest }) => rest);
+  }
+  /** Undo every suggestion still untouched; operator choices stay. */
+  function clearSuggestions() {
+    setDraft((d) => {
+      if (!d) return d;
+      const scopes = { ...d.scopes };
+      for (const [k, s] of Object.entries(suggested)) if (JSON.stringify(scopes[k]) === JSON.stringify(s.scope)) scopes[k] = null;
+      const evidence = { ...d.evidence };
+      for (const [id, added] of Object.entries(autoChoices)) {
+        const cur = evidence[id];
+        if (!cur?.executive_choices) continue;
+        const left = cur.executive_choices.filter((c) => !added.some((a) => a.course === c.course && a.option === c.option));
+        const next = { ...cur, executive_choices: left.length ? left : undefined };
+        if (!left.length) delete next.executive_choices;
+        if (Object.keys(next).length) evidence[id] = next;
+        else delete evidence[id];
+      }
+      return { ...d, scopes, evidence };
+    });
+    setSuggested({});
+    setAutoChoices({});
+  }
+  function applyFondo(date: string, option: string) {
+    if (!imp) return;
+    setDraft((d) => {
+      if (!d) return d;
+      const patch = Object.fromEntries(
+        executiveSales(imp, d, "fondo")
+          .filter((l) => l.service_date === date)
+          .map((l) => [l.id, [{ course: "fondo" as const, option }]]),
+      );
+      return applyChoices(d, patch);
+    });
+  }
+  function applyFeeRate(rate: number) {
+    if (!imp) return;
+    setDraft((d) => (d ? applyFees(d, linesNeedingFee(imp, d), rate) : d));
   }
   function setEvidence(lineId: string, e: EvidenceDraft | null) {
     setDraft((d) => {
@@ -243,6 +371,8 @@ function SalesReviewScreen({
       const saved = await api.reviewSalesImport(imp.id, body);
       setImp(saved);
       setDraft(draftFromImport(saved));
+      setSuggested({});
+      setAutoChoices({});
       setNotice({ tone: "ok", text: "Revisión guardada. Ya puedes usarla en Contribución." });
     } catch (e) {
       if (e instanceof PurchasingRequestError && e.code === "sales_import_revision") {
@@ -272,9 +402,8 @@ function SalesReviewScreen({
   }
 
   const visibleGroups = groups(imp).sort((a, b) => {
-    const ua = draft.scopes[a.key!] ? 1 : 0;
-    const ub = draft.scopes[b.key!] ? 1 : 0;
-    return ua - ub || (b.rows ?? 0) - (a.rows ?? 0);
+    const rank = (k: string) => (!draft.scopes[k] ? 0 : suggested[k] ? 1 : 2);
+    return rank(a.key!) - rank(b.key!) || (b.rows ?? 0) - (a.rows ?? 0);
   });
 
   return (
@@ -327,8 +456,33 @@ function SalesReviewScreen({
         <div><dt>Comisión</dt><dd>{facts.feesKnown.known === 0 ? <Value text="sin dato" /> : `${facts.feesKnown.known} de ${facts.feesKnown.total} filas`}</dd></div>
       </dl>
 
+      {menuState === "error" && (
+        <Banner tone="attention" actions={<button className="stock-button stock-button--outline" onClick={loadMenu}>Reintentar</button>}>
+          No pudimos leer la carta, así que no hay sugerencias. Puedes asignar a mano.
+        </Banner>
+      )}
+      {(suggestedCount > 0 || autoChoiceRows > 0) && (
+        <Banner
+          tone="info"
+          title="Prellenamos la revisión desde la carta y el Menú Ejecutivo"
+          actions={<button className="stock-text-button" onClick={clearSuggestions}>Quitar sugerencias</button>}
+        >
+          {[
+            suggestedCount ? `${es.format(suggestedCount)} ${suggestedCount === 1 ? "grupo asignado" : "grupos asignados"}` : "",
+            autoChoiceRows ? `entrada y queque en ${es.format(autoChoiceRows)} ${autoChoiceRows === 1 ? "venta" : "ventas"} del Ejecutivo` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          . Revisa lo marcado “sugerido”; nada se guarda hasta que presiones Guardar revisión.
+        </Banner>
+      )}
+
       <h3 className="kp-section-title">Grupos de producto</h3>
-      <p className="kp-small kp-muted">Asigna cada grupo. Nada se adivina: un grupo sin asignar queda arriba.</p>
+      <p className="kp-small kp-muted">
+        {openCount
+          ? `${es.format(openCount)} ${openCount === 1 ? "grupo queda" : "grupos quedan"} por asignar a mano, arriba. Los demás vienen de la carta: cámbialos si no corresponden.`
+          : "Todos los grupos tienen asignación. Cambia cualquiera que no corresponda."}
+      </p>
       <ul className="kp-groups" aria-label="Grupos de producto">
         {visibleGroups.map((p) => {
           const s = draft.scopes[p.key!];
@@ -340,6 +494,12 @@ function SalesReviewScreen({
                 <div className="kp-group-name">
                   <strong>{p.name}</strong>
                   <span className="kp-small kp-muted">{[p.category, p.sku].filter(Boolean).join(" · ")} · {es.format(p.rows ?? 0)} filas{refundOnly ? " · solo reembolsos" : ""}</span>
+                  {suggested[p.key!] && (
+                    <span className="kp-suggest">
+                      <span className="kp-chip kp-chip--muted">sugerido</span>
+                      <span className="kp-small kp-muted">{suggested[p.key!].reason}</span>
+                    </span>
+                  )}
                 </div>
                 <div className="kp-scope" role="radiogroup" aria-label={`Asignación de ${p.name}`}>
                   {SCOPES.map((o) => (
@@ -388,6 +548,8 @@ function SalesReviewScreen({
           </div>
         </li>
       </ul>
+      {dayRows.length > 0 && <ExecutiveDays rows={dayRows} onApplyFondo={applyFondo} onRetry={loadDay} />}
+      <FeeBulk pending={feePending} onApply={applyFeeRate} />
       <p className="kp-small kp-muted">Nada descuenta stock de cocina ni conecta SumUp en vivo.</p>
 
       {row && (
