@@ -204,6 +204,88 @@ await step("sales: full-replacement review (one product → recipe dish, rest ex
   return `PUT ${put.bytes} B; reopened rev=${reopened.json.revision}; report gaps=[${[...new Set(gaps)].join(",")}]`;
 });
 
+await step("depletion: report-only stock payload → observed/expected/variance/cover readback; blank≠0; units exact; no ledger write", async () => {
+  const mk = async (name, unit, quantity) => {
+    const r = await backend("POST", "/admin/kitchen-stock/items", {
+      name: `${name} ${RUN}`, category: "verduras", unit, quantity, counted_at: new Date(Date.now() - 3600e3).toISOString(), request_id: `kp-dep-${unit}-${RUN}`,
+    });
+    assert.ok(r.status === 200 || r.status === 201, JSON.stringify(r.json));
+    return r.json.item ?? r.json;
+  };
+  const rucula = await mk("Rúcula", "kg", "1.500");
+  const tomate = await mk("Tomate", "unidades", "24");
+  // History through the authorized kitchen-stock BFF: canonical decimals, newest first.
+  const hist = await fetch(`${BASE}/api/kitchen-stock/items/${rucula.id}/history?limit=100`, { headers: { authorization: `Bearer ${MANAGER}` } });
+  assert.equal(hist.status, 200);
+  const page = await hist.json();
+  const created = page.entries.find((e) => e.mode === "create" || e.mode === "set");
+  assert.ok(created, "count entry present");
+  assert.equal(Number(created.after), 1.5, `canonical after=${created.after} must read as 1.5, never 1500`);
+  const revisionBefore = page.entries[0].revision;
+
+  const base = { sales_import_id: salesImport.id, from: salesImport.from, to: salesImport.to, service_days: 1 };
+  const send = (stock) => call("POST", "reports/contribution", { body: { ...base, stock } });
+  const full6 = (o) => ({ received: "0", transfer_in: "0", transfer_out: "0", supplier_returns: "0", staff_use: "0", ...o });
+
+  // A) Recipe effective after the sales → usage incomplete → expected/unexplained stay null (never 0).
+  const a = await send([{ stock_item_id: ingredient.id, unit: "kg", ...full6({ opening: "1.2", closing: "0.8", waste: "0.05" }) }]);
+  assert.equal(a.status, 200, JSON.stringify(a.json));
+  const a0 = a.json.depletion.find((d) => d.stock_item_id === ingredient.id);
+  assert.equal(a0.observed, "0.4");
+  assert.equal(a0.expected, null);
+  assert.equal(a0.unexplained, null);
+
+  // B) Rúcula pilot: backdate a LOCAL recipe version on Rúcula sized so the window's recipe use is 0.32 kg.
+  const items = (await call("GET", "catalog/menu")).json;
+  const dish = (items.items ?? items).find((i) => i.id !== menuItem.id);
+  const save = async (yield_portions, quantity, expected_version) => {
+    const r = await call("POST", "recipes", { body: { menu_item_id: dish.id, yield_portions, effective_from: salesImport.from, lines: [{ stock_item_id: rucula.id, unit: "kg", quantity }], expected_version } });
+    assert.ok(r.status === 200 || r.status === 201, JSON.stringify(r.json));
+    return r.json;
+  };
+  const current = (await call("GET", `sales-imports/${salesImport.id}`)).json;
+  const remap = await call("PUT", `sales-imports/${salesImport.id}/review`, {
+    body: { expected_revision: current.revision, mappings: current.products.map((p, i) => (i === 0 ? { product_key: p.key, scope: "menu_item", menu_item_id: dish.id } : { product_key: p.key, scope: "exclude" })) },
+  });
+  assert.equal(remap.status, 200, JSON.stringify(remap.json));
+  const v2 = await save("1", "1", 0);
+  const sold = Number((await send([{ stock_item_id: rucula.id, unit: "kg" }])).json.depletion[0].known_recipe_usage);
+  assert.ok(sold > 0, `portions sold in window: ${sold}`);
+  await save(String(sold), "0.32", v2.version);
+  const pilot = await send([
+    { stock_item_id: rucula.id, unit: "kg", ...full6({ opening: "1.2", closing: "0.8", waste: "0.05" }) },
+    { stock_item_id: tomate.id, unit: "unidades", ...full6({ opening: "24", closing: "24", waste: "0" }) },
+    { stock_item_id: ingredient.id, unit: "kg", opening: "5" },
+  ]);
+  assert.equal(pilot.status, 200, JSON.stringify(pilot.json));
+  const by = Object.fromEntries(pilot.json.depletion.map((d) => [d.stock_item_id, d]));
+  const m = by[rucula.id];
+  assert.deepEqual(
+    [m.observed, m.known_recipe_usage, m.expected, m.unexplained, m.observed_per_service_day, m.days_of_cover].map(Number),
+    [0.4, 0.32, 0.37, 0.03, 0.4, 2],
+    `pilot readback ${JSON.stringify(m)}`,
+  );
+  assert.equal(by[ingredient.id].observed, null, "blank closing = unknown");
+  assert.equal(by[tomate.id].unit, "unidades", "unit preserved, no conversion");
+  assert.equal(Number(by[tomate.id].observed), 0, "explicit zeros = confirmed none");
+  assert.equal(by[tomate.id].days_of_cover, null, "no daily use → no cover figure");
+  assert.ok((pilot.json.gaps ?? []).some((g) => g.source_id === ingredient.id && g.code === "stock_balance_or_movement_missing"));
+  // C) Unit conflict: counting Rúcula in g while the recipe uses kg is a gap, not a conversion.
+  const conflict = await send([{ stock_item_id: rucula.id, unit: "g", ...full6({ opening: "1200", closing: "800", waste: "50" }) }]);
+  assert.equal(conflict.status, 200, JSON.stringify(conflict.json));
+  const cg = (conflict.json.gaps ?? []).filter((g) => g.source_id === rucula.id).map((g) => g.code);
+  assert.ok(cg.includes("recipe_stock_unit_conflict"), `gaps ${cg}`);
+  assert.equal(conflict.json.depletion[0].expected, null);
+  const dup = await send([{ stock_item_id: rucula.id, unit: "kg" }, { stock_item_id: rucula.id, unit: "kg" }]);
+  assert.equal(dup.status, 400);
+  const bad = await send([{ stock_item_id: rucula.id, unit: "kg", opening: "1000000000" }]);
+  assert.equal(bad.status, 400, "over MaxQuantity rejected by backend too");
+  // Report-only: the stock ledger did not move.
+  const after = await (await fetch(`${BASE}/api/kitchen-stock/items/${rucula.id}/history?limit=1`, { headers: { authorization: `Bearer ${MANAGER}` } })).json();
+  assert.equal(after.entries[0].revision, revisionBefore);
+  return `A observed=${a0.observed} expected=null; pilot observed=${m.observed} usage=${m.known_recipe_usage} expected=${m.expected} unexplained=${m.unexplained} /day=${m.observed_per_service_day} cover=${m.days_of_cover}; unit conflict gap; dup→400 max+1→400; ledger rev unchanged`;
+});
+
 await step("BFF caps a >4 MB CSV at 413 before the backend", async () => {
   const r = await call("POST", "sales-imports", { body: "x".repeat(4 * 1024 * 1024 + 10), type: "text/csv" });
   assert.equal(r.status, 413);

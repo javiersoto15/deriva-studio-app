@@ -137,6 +137,9 @@ export const GAP_LABELS: Record<string, string> = {
   stock_observation_missing: "Falta conteo físico",
   stock_balance_or_movement_missing: "Falta saldo o movimiento de stock",
   internal_use_or_waste_missing: "Falta merma o consumo interno",
+  recipe_stock_unit_conflict: "Receta y stock en distinta unidad",
+  negative_observed_depletion: "Consumo observado negativo",
+  variable_fees_unavailable: "Comisiones variables sin verificar",
 };
 
 export const EXTRACTION_WARNINGS: Record<string, string> = {
