@@ -55,27 +55,18 @@ This applies automatically to ALL feature work in this repo — even when the us
 
 ## Design Research & Inspiration
 
-Before any design exploration — landing redesigns, email layouts, page sections, component variants, marketing surfaces, or visual direction proposals — the **first** reference must be:
+Apply the shared Design quality guidance and `refero-design` in Paper, code and reviews. Reuse applicable evidence for approved patterns. For new directions start with Mobbin for comparable workflows, then Refero for visual language and states. Keep 3–5 relevant style examples for a new art direction and compare 2–4 visual candidates per affected component. Cite sources and record why each choice suits the warm, architectural, place-led, Spanish-first Deriva experience. Supplement with targeted web research only for gaps. If either required provider is unavailable, pause the affected decision pending access or explicit approval of a fallback.
 
-- **https://styles.refero.design/** — primary inspiration index for existing real-world designs. Browse this for direction and reference implementations before opening web search or reaching for generic stock layouts.
-
-Workflow for design research:
-
-1. Start at `styles.refero.design` and pull 3–5 references that align with the requested direction (mood, density, typography, layout pattern). Note the reference URLs in the design brief.
-2. Supplement with targeted web research only when refero doesn't cover the specific pattern (industry-specific layouts, niche interactions, very recent trends).
-3. Cross-check every reference against the Deriva brand voice (warm, architectural, place-led, Spanish-first) before adopting any pattern. Reject anything that pulls toward generic SaaS or "premium" cliché.
-4. When proposing a direction, cite the refero references that informed it so the user can audit the inspiration trail.
-
-This applies to all design work: holding-page iterations, future menu/operations UI, email templates, marketing pages, social card layouts, and Paper exploration sessions.
+For the public carta, preserve the scoped Bricolage Grotesque treatment in `app/(landing)/menu/page.tsx`. Compare visible names, photos, author credits, prices and scroll cost at equal viewport sizes. Keep marketing typography separate from web defaults. For marketing assets follow `09_marketing/MARKETING_DESIGN_SYSTEM.md` in the DerivaStudio workspace, including the lockup, Bricolage Grotesque, IBM Plex Mono, full-bleed art and applicable event details.
 
 ## Source Of Truth
 
-Use these files before changing the visual language:
+Resolve sibling paths from the original DerivaStudio workspace, including when using an isolated worktree. Consult the umbrella AGENTS.md before environment operations. Use these files before changing the visual language:
 
 - `../00_brand/Deriva_Studio_Brand_Foundation.md` — brand mission, voice, pillars, product lines, and service philosophy.
 - `../00_brand/logo_design/` — canonical logo source files.
 - `../00_brand/logo_design_master/brandbook.png` and `../00_brand/logo_design_master/brandbook.pdf` — visual brandbook references.
-- `../08_spatial_design_system/design_runbook.md` — current preferred web/marketing design direction.
+- `../08_spatial_design_system/design_runbook.md` — web direction outside route-specific and marketing rules.
 - `../08_spatial_design_system/reference_research.md` — coffee-site benchmark rationale.
 - `../08_spatial_design_system/landing_page.html` — latest static spatial landing-page mockup.
 - `../07_design_system/design_system.md` — earlier editorial design system. Treat as useful context, not the current preferred web direction when it conflicts with `08_spatial_design_system`.
