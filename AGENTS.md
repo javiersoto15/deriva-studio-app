@@ -32,6 +32,8 @@ If dependencies are missing, run `npm install` from `10_webapp/` only. Do not ru
 - `public/brand/` — app-local copies of logo and font assets.
 - `package.json` — standalone app scripts and dependencies.
 
+Before Paper or review, inspect the matching route, `src/brand/index.ts`, `src/design/tokens.ts`, `src/design/tokens.css` and `src/ui/Button.tsx`. Compare the real lockup, copy and type at the requested size. For carta use the route below. For campaigns use the studio’s `09_marketing/MARKETING_DESIGN_SYSTEM.md` and matching template (e.g. `09_marketing/posts/work/bebida-nueva/story.html`) ahead of general web typography. In isolated worktrees resolve sibling sources from the original DerivaStudio workspace. Flag missing assets before substituting anything.
+
 ## Feature Workflow — Paper-First Design Confirmation
 
 **Every visual feature must be ported to Paper Desktop and confirmed by the user BEFORE shipping to production.** Code-first or deploy-first is not allowed for anything that touches the visual system — landing surfaces, emails, marketing pages, modals, forms, internal screens, anything a user can see.
