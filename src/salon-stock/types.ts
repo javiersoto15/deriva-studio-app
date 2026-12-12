@@ -75,6 +75,18 @@ export type WithdrawalPayload = {
   request_id: string;
   reason: string;
 };
+export const MOVEMENT_KINDS = [
+  "initial_count",
+  "receipt",
+  "count_correction",
+  "withdrawal",
+  "fridge_count",
+  "transfer_in",
+  "transfer_out",
+  "supply_receipt",
+  "observation_correction",
+] as const;
+export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 export type Movement = {
   id: string;
   sequence: number;
@@ -82,7 +94,7 @@ export type Movement = {
   item_name: string;
   location: Location;
   unit: string | null;
-  kind: "initial_count" | "receipt" | "count_correction" | "withdrawal";
+  kind: MovementKind;
   mode: Mode;
   amount: string;
   before: string | null;

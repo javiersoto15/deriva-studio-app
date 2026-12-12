@@ -6,10 +6,22 @@ import {
   type WithdrawalPayload,
 } from "./types";
 import { parseQuantity } from "./model";
+import type {
+  CountPayload,
+  CorrectionPayload,
+  LinkPayload,
+  TransferPayload,
+  ReceiptPayload,
+} from "./operations";
 export type PendingMutation =
   | { kind: "create"; payload: CreatePayload }
   | { kind: "adjust"; id: string; payload: AdjustmentPayload }
-  | { kind: "withdrawal"; payload: WithdrawalPayload };
+  | { kind: "withdrawal"; payload: WithdrawalPayload }
+  | { kind: "count"; payload: CountPayload }
+  | { kind: "correction"; payload: CorrectionPayload }
+  | { kind: "transfer"; payload: TransferPayload }
+  | { kind: "receipt"; payload: ReceiptPayload }
+  | { kind: "link"; payload: LinkPayload };
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const key = (uid: string) => `deriva:salon-stock:pending:${uid}`;
 export function writePending(
@@ -36,6 +48,61 @@ export function readPending(
     if (!p || typeof p.request_id !== "string" || !p.request_id) return null;
     const amount =
       typeof p.amount === "string" ? parseQuantity(p.amount) : null;
+    const qty =
+      typeof p.quantity === "string" ? parseQuantity(p.quantity) : null;
+    const rev = (r: unknown) => Number.isSafeInteger(r) && (r as number) >= 0;
+    if (
+      v.kind === "count" &&
+      Array.isArray(p.rows) &&
+      p.rows.length > 0 &&
+      p.rows.length <= 200 &&
+      p.rows.every(
+        (r: Record<string, unknown>) =>
+          id(r?.item_id) &&
+          typeof r.quantity === "string" &&
+          parseQuantity(r.quantity) !== null &&
+          rev(r.expected_revision),
+      )
+    )
+      return v;
+    if (
+      v.kind === "correction" &&
+      typeof p.observation_id === "string" &&
+      p.observation_id &&
+      qty !== null &&
+      rev(p.expected_revision) &&
+      typeof p.reason === "string" &&
+      p.reason.trim()
+    )
+      return v;
+    if (
+      v.kind === "transfer" &&
+      id(p.source_item_id) &&
+      id(p.destination_item_id) &&
+      p.source_item_id !== p.destination_item_id &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(p.expected_source_revision) &&
+      rev(p.expected_destination_revision)
+    )
+      return v;
+    if (
+      v.kind === "receipt" &&
+      id(p.item_id) &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(p.expected_revision) &&
+      typeof p.document_reference === "string" &&
+      p.document_reference.length <= 160
+    )
+      return v;
+    if (
+      v.kind === "link" &&
+      id(p.source_item_id) &&
+      id(p.destination_item_id) &&
+      p.source_item_id !== p.destination_item_id
+    )
+      return v;
     const revision =
       Number.isSafeInteger(p.expected_revision) && p.expected_revision >= 0;
     if (
@@ -94,9 +161,18 @@ export function recoveryDecision(
     ["revision_conflict", "duplicate_item", "insufficient_stock"].includes(
       failure.code ?? "",
     );
+  // Definite, data-free refusals: nothing was written, so the stored request is released.
+  const definiteRefusal = [
+    "idempotency_mismatch",
+    "link_required",
+    "unit_mismatch",
+    "quantity_unknown",
+    "operation_forbidden",
+  ].includes(failure.code ?? "");
   return {
     keepRequest:
-      failure.ambiguous || (previouslyUnconfirmed && !definiteConflict),
+      failure.ambiguous ||
+      (previouslyUnconfirmed && !definiteConflict && !definiteRefusal),
     reauthenticate: failure.status === 401 || failure.status === 403,
   };
 }

@@ -13,6 +13,15 @@ import type {
   SalonItem,
   WithdrawalLocation,
 } from "./types";
+import {
+  normalizeOperations,
+  normalizeOperationResult,
+  type CountPayload,
+  type CorrectionPayload,
+  type LinkPayload,
+  type TransferPayload,
+  type ReceiptPayload,
+} from "./operations";
 export class SalonRequestError extends Error {
   constructor(
     public status: number | null,
@@ -22,6 +31,22 @@ export class SalonRequestError extends Error {
   ) {
     super(code);
     this.name = "SalonRequestError";
+  }
+  get items(): SalonItem[] {
+    const raw = (this.body as { items?: unknown })?.items;
+    if (!Array.isArray(raw)) return [];
+    const out: SalonItem[] = [];
+    for (const v of raw)
+      try {
+        out.push(normalizeItem(v));
+      } catch {
+        return [];
+      }
+    return out;
+  }
+  detail(key: "available" | "requested" | "source_unit" | "destination_unit") {
+    const v = (this.body as Record<string, unknown> | null)?.[key];
+    return typeof v === "string" ? v : null;
   }
   get item(): SalonItem | null {
     try {
@@ -95,7 +120,7 @@ const post = (payload: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(payload),
 });
-export const salonAPI = {
+const legacyAPI = {
   list: () => request("", { method: "GET" }, normalizeSnapshot),
   create: (payload: CreatePayload) =>
     request("/items", post(payload), normalizeMutation),
@@ -129,7 +154,32 @@ export const salonAPI = {
     );
   },
 };
-export type SalonAPI = typeof salonAPI;
+export const operationsAPI = {
+  snapshot: () =>
+    request("/operations", { method: "GET" }, normalizeOperations),
+  previewCount: (payload: CountPayload) =>
+    request("/counts/preview", post(payload), (v) =>
+      normalizeOperationResult(v, true),
+    ),
+  count: (payload: CountPayload) =>
+    request("/counts", post(payload), (v) => normalizeOperationResult(v)),
+  correct: (payload: CorrectionPayload) =>
+    request("/count-corrections", post(payload), (v) =>
+      normalizeOperationResult(v),
+    ),
+  link: (payload: LinkPayload) =>
+    request("/links", post(payload), (v) => normalizeOperationResult(v)),
+  transfer: (payload: TransferPayload) =>
+    request("/transfers", post(payload), (v) => normalizeOperationResult(v)),
+  receipt: (payload: ReceiptPayload) =>
+    request("/supply-receipts", post(payload), (v) =>
+      normalizeOperationResult(v),
+    ),
+};
+export type OperationsAPI = typeof operationsAPI;
+export const salonAPI = { ...legacyAPI, ...operationsAPI };
+/** Operations are optional so an older backend (or a legacy test double) keeps the legacy views. */
+export type SalonAPI = typeof legacyAPI & Partial<OperationsAPI>;
 export function requestMessage(error: unknown): string {
   if (error instanceof SalonRequestError) {
     if (error.status === 401)
@@ -149,6 +199,13 @@ export function requestMessage(error: unknown): string {
         "No se registran retiros desde Refrigerador.",
       location_mismatch: "El artículo no pertenece a la ubicación elegida.",
       item_not_found: "No encontramos este artículo. Actualiza el inventario.",
+      idempotency_mismatch:
+        "Este envío ya se usó con otros datos. No se guardó nada nuevo; revisa y vuelve a enviar.",
+      link_required:
+        "Falta un vínculo confirmado entre Bodega y el destino. Pídele a un encargado que lo confirme.",
+      unit_mismatch:
+        "Las unidades de origen y destino no coinciden. Un encargado debe revisar el vínculo.",
+      operation_forbidden: "Tu cuenta no puede hacer esta operación.",
       request_conflict:
         "Este identificador ya corresponde a otra operación. Conservamos el cambio pendiente para revisarlo.",
     };
