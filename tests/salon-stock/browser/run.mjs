@@ -234,6 +234,16 @@ assert.equal(n(await qty(SW)), sw1 - 2);
 log(`MOCK lost response: retry resent identical payload; backend replayed, Bodega moved once ${sw1}→${sw1 - 2}`);
 await page.close();
 
+// 9a · Manager sees an enabled, gated link action for an unlinked same-unit candidate (not confirmed here)
+page = await open(390, "as=manager&loc=fridge");
+await button(page, "Reponer desde Bodega").click();
+await page.selectOption("#transfer-source", SC);
+await page.getByRole("button", { name: "Confirmar vínculo" }).waitFor();
+assert.equal(await page.getByRole("button", { name: "Confirmar vínculo" }).isDisabled(), false);
+await shot(page, "05-transfer-candidate-manager-390");
+await page.close();
+log("manager: unlinked Detergente offers enabled Confirmar vínculo (left unconfirmed)");
+
 // 9 · Staff guidance (no link power)
 page = await open(390, "as=staff&loc=fridge");
 await button(page, "Reponer desde Bodega").click();
