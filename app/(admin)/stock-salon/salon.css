@@ -1032,3 +1032,27 @@
     grid-template-columns: minmax(0, 1fr) 84px;
   }
 }
+.salon-observations li > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+.salon-observations li strong {
+  font-size: 18px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.salon-observations li small {
+  font-size: 13px;
+  color: var(--salon-muted);
+}
+.salon-original > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+}
