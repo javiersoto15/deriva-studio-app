@@ -262,6 +262,20 @@ export function normalizeRefillResult(
   return r;
 }
 
+/**
+ * Items to install locally when the post-confirm refresh fails. A refill's
+ * counts[].item is the fridge at the pre-refill observation; installing it
+ * would overwrite the final balance, so refills (and their replays) use only
+ * result.items. Other operations also install their counted items.
+ */
+export function confirmedItems(
+  kind: string,
+  result: OperationResult,
+): SalonItem[] {
+  if (kind === "refill") return result.items;
+  return [...result.items, ...result.counts.map((c) => c.item)];
+}
+
 /* ── Pure helpers used by the views ─────────────────────────────── */
 
 /** Latest observation per item from a latest-first list. */

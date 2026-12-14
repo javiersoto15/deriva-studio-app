@@ -10,6 +10,7 @@ import {
 import {
   buildRefillRows,
   checkRefill,
+  confirmedItems,
   normalizeRefillResult,
   refillLines,
   unlinkedFridgeItems,
@@ -373,4 +374,36 @@ test("refill review: fridge final, Bodega before→after, observed outflow (neve
   );
   assert.ok(noBase.includes(">Sin base<"));
   assert.ok(noBase.includes("Primer conteo"));
+});
+
+test("refresh-failure fallback installs only final refill items, never the pre-refill count", () => {
+  const triple = [
+    move("fridge_count", "salon_fc"),
+    move("transfer_out", "salon_sc"),
+    move("transfer_in", "salon_fc"),
+  ];
+  for (const replayed of [false, true]) {
+    const r = normalizeRefillResult(
+      result(false, { replayed, transfer_ids: ["t-1"], movements: triple }),
+      [row],
+      false,
+    );
+    const installed = confirmedItems("refill", r);
+    assert.deepEqual(
+      installed.map((i) => [i.id, i.quantity]),
+      [
+        ["salon_sc", "18"],
+        ["salon_fc", "9"],
+      ],
+    );
+    // Last write per id wins in install(): the fridge must end at the final 9.
+    const last = new Map(installed.map((i) => [i.id, i.quantity]));
+    assert.equal(last.get("salon_fc"), "9");
+  }
+  // Counts still install their observed item.
+  const counted = confirmedItems("count", {
+    ...normalizeRefillResult(result(true), [row], true),
+    items: [],
+  });
+  assert.deepEqual(counted.map((i) => i.quantity), ["3"]);
 });

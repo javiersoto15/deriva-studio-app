@@ -71,6 +71,7 @@ import {
   buildCountRows,
   buildRefillRows,
   checkTransfer,
+  confirmedItems,
   refillLines,
   unlinkedFridgeItems,
   latestObservations,
@@ -494,7 +495,7 @@ export function SalonWorkspace({
                 : change.kind === "receipt"
                   ? await need(api.receipt)(change.payload)
                   : await need(api.link)(change.payload);
-        return { items: [...r.items, ...r.counts.map((c) => c.item)], result: r };
+        return { items: confirmedItems(change.kind, r), result: r };
       }
     }
   }
