@@ -1477,6 +1477,7 @@ input.kp-num {
 }
 .kp-assist-action .stock-button {
   min-height: 44px;
+}
 /* Costos de carta — read-only cost snapshot, breakdown and history.
    Serif only for the page/dish title and the hero numbers; mono for
    operational facts (recipe version, dates, folios). */
@@ -2065,5 +2066,290 @@ button.kp-costs-cell {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     text-align: left;
+  }
+}
+
+/* ---------- Kitchen receiving: match an invoice to a confirmed delivery ---------- */
+.kp-blocking-text {
+  color: var(--kp-block);
+}
+.kp-receipt-match {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+.kp-receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.kp-receipt-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.kp-receipt-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.kp-match {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kp-match-head {
+  display: none;
+}
+.kp-match-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--kp-line);
+}
+.kp-match-row > .kp-match-cell {
+  grid-column: 2;
+}
+.kp-match-row--blocking {
+  background: var(--kp-block-bg);
+  box-shadow: inset 3px 0 0 var(--kp-block);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.kp-match-num {
+  color: var(--kp-muted);
+  font-size: 13px;
+  padding-top: 2px;
+}
+.kp-match-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kp-match-qty {
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.kp-match-state .kp-chip {
+  align-self: flex-start;
+}
+.kp-match-state .kp-check {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.kp-match-cost {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--kp-field);
+  border: 1px solid var(--kp-line);
+}
+.kp-match-cost strong {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--kp-green);
+  font-variant-numeric: tabular-nums;
+}
+.kp-match-cost--preview strong {
+  color: var(--kp-muted);
+}
+@media (min-width: 900px) {
+  .kp-match-head {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 16px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--kp-line-strong);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kp-muted);
+  }
+  .kp-match-row {
+    grid-template-columns: 24px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 16px;
+  }
+  .kp-match-row > .kp-match-cell {
+    grid-column: auto;
+  }
+}
+.kp-receipt-options {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  border-top: 1px solid var(--kp-line);
+}
+.kp-receipt-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--kp-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kp-receipt-option > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kp-receipt-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Recepciones tab */
+.kp-receipts-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.kp-receipts-bar .kp-filters {
+  margin-bottom: 0;
+}
+.kp-receipt-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kp-receipt-table-head {
+  display: none;
+}
+.kp-receipt-tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "who"
+    "state"
+    "date"
+    "act";
+  gap: 6px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--kp-line);
+  font-size: 14px;
+}
+.kp-receipt-doc,
+.kp-receipt-tr > .kp-small:not(.stock-mono) {
+  display: none;
+}
+.kp-receipt-who {
+  grid-area: who;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kp-receipt-who strong {
+  font-weight: 500;
+  font-size: 15px;
+}
+.kp-receipt-tr > .stock-mono {
+  grid-area: date;
+  color: var(--kp-muted);
+}
+.kp-receipt-state {
+  grid-area: state;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.kp-receipt-act {
+  grid-area: act;
+}
+.kp-receipt-act .stock-button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 14px;
+}
+.kp-receipt-detail {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 0;
+}
+.kp-receipt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kp-receipt-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.kp-receipt-invoices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.kp-receipt-empty {
+  padding: 24px 0;
+  color: var(--kp-muted);
+  font-size: 14px;
+}
+@media (min-width: 900px) {
+  .kp-receipt-table-head,
+  .kp-receipt-tr {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1.3fr) 170px 100px minmax(0, 1.4fr) 170px;
+    grid-template-areas: none;
+    gap: 16px;
+    align-items: start;
+  }
+  .kp-receipt-table-head {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--kp-line-strong);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kp-muted);
+  }
+  .kp-receipt-doc,
+  .kp-receipt-tr > .kp-small:not(.stock-mono) {
+    display: block;
+  }
+  .kp-receipt-who,
+  .kp-receipt-tr > .stock-mono,
+  .kp-receipt-state,
+  .kp-receipt-act {
+    grid-area: auto;
+  }
+  .kp-receipt-act {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .kp-receipt-detail {
+    grid-column: 2 / -1;
   }
 }

@@ -1,5 +1,6 @@
 // Spanish copy keyed by backend codes. The UI switches on `code`, never on
 // the English `error` text.
+import { RECEIPT_ERROR_COPY } from "./receipts";
 import { PurchasingRequestError } from "./client";
 import type { Invoice, ReviewState } from "./types";
 
@@ -110,7 +111,7 @@ export const SALES_ROW_FIELDS: Record<string, string> = {
 export function errorMessage(e: unknown): string {
   if (!(e instanceof PurchasingRequestError))
     return "No pudimos completar la solicitud. Revisa la conexión e inténtalo de nuevo.";
-  const base = ERROR_COPY[e.code];
+  const base = ERROR_COPY[e.code] ?? RECEIPT_ERROR_COPY[e.code];
   if (e.code === "invalid_sales_export_row" && e.problem) {
     const field = e.problem.field ? SALES_ROW_FIELDS[e.problem.field] ?? e.problem.field : null;
     const line = e.problem.line_number;

@@ -5,6 +5,7 @@ import { errorMessage } from "../../../../src/kitchen-purchasing/copy";
 import type { Settings } from "../../../../src/kitchen-purchasing/types";
 import { InvoicesView } from "./InvoicesView";
 import { PricesView } from "./PricesView";
+import { ReceiptsView } from "./ReceiptsView";
 import { RecipesView } from "./RecipesView";
 import { SalesView } from "./SalesView";
 import { ContributionView } from "./ContributionView";
@@ -14,6 +15,7 @@ import { Banner, Loading } from "./ui";
 
 export const TABS = [
   { id: "facturas", label: "Facturas" },
+  { id: "recepciones", label: "Recepciones" },
   { id: "precios", label: "Precios" },
   { id: "recetas", label: "Recetas y porción" },
   { id: "costos", label: "Costos de carta" },
@@ -158,6 +160,7 @@ export function PurchasingWorkspace({
             onSettings={setSettings}
           />
         )}
+        {route.tab === "recepciones" && <ReceiptsView api={api} onOpenInvoice={(id) => navigate({ tab: "facturas", invoice: id })} />}
         {route.tab === "precios" && <PricesView api={api} onOpenInvoice={(id) => navigate({ tab: "facturas", invoice: id })} />}
         {route.tab === "recetas" && <RecipesView api={api} onContribution={() => navigate({ tab: "contribucion" })} />}
         {route.tab === "costos" && (

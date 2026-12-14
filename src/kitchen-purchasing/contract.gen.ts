@@ -1,10 +1,280 @@
 /**
  * GENERATED — do not edit by hand.
  * Kitchen purchasing contract subset of deriva-studio-api docs/openapi.yaml
- * pinned at 6f0bc6e9b7590a50caabb3df5464a122de5552a0 (sha256 98a823eb971571c6447a37e051db28086ca3e1b48bf519aaaf5742496e7636d4).
+ * pinned at af3d05f78ea3d39f43ec280da59962670ff23690 (sha256 c3b4f05c03264bde5c28e0f7f99e2bdfc5a637ad51288b71c507d4e9025541cb).
  * Regenerate: node scripts/kitchen-purchasing-types.mjs <openapi.yaml> <sha>
  */
 export interface paths {
+    "/admin/kitchen-stock/items/{item_id}/receipt-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List existing delivery movements or physical counts
+         * @description Kitchen stock roles. Returns inventory evidence with actor_name blank. Receipt confirmation revalidates the selected movement and revision.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    received_at?: string;
+                    /** @description Positive decimal stock quantity. Filters delivery movements only. */
+                    quantity?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    item_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Qualified and unclaimed delivery movements and physical count candidates. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenReceiptCandidates"];
+                    };
+                };
+                /** @description Invalid date, quantity, or limit. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Authentication required. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Role lacks permission. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Ingredient does not exist. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/kitchen-stock/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List confirmed kitchen deliveries
+         * @description Kitchen_stock, staff, manager, and owner endpoint. Returns deliveries newest first with receipt-line matching status. Responses are no-store.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Receipt ID from the last row on the previous page. */
+                    before?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Confirmed deliveries. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenReceiptList"];
+                    };
+                };
+                /** @description Invalid pagination. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Confirm a kitchen delivery
+         * @description Kitchen_stock, staff, manager, and owner endpoint. Records actual quantities in existing stock units. Records the receipt and all its stock changes in one transaction. A line already recorded in stock can reference its existing movement or a physical count. Exact retries by the same actor return the existing receipt. Responses are no-store.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KitchenReceiptCreate"];
+                };
+            };
+            responses: {
+                /** @description Existing delivery with replayed set to true and current receipt-line matching status. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenReceipt"];
+                    };
+                };
+                /** @description Confirmed delivery. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenReceipt"];
+                    };
+                };
+                /** @description Invalid delivery, quantity, stock unit, or evidence. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Conflicting retry, stale stock revision, or stock movement or count requires review. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/kitchen-stock/receipts/{receipt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a confirmed kitchen delivery
+         * @description Kitchen_stock, staff, manager, and owner endpoint. Responses are no-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    receipt_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Confirmed delivery. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenReceipt"];
+                    };
+                };
+                /** @description Invalid receipt ID. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Receipt was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenPurchasingProblem"];
+                    };
+                };
+                /** @description Postgres storage is required. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/kitchen-invoices": {
         parameters: {
             query?: never;
@@ -237,7 +507,7 @@ export interface paths {
         head?: never;
         /**
          * Review kitchen invoice lines
-         * @description Manager and owner endpoint. Responses are no-store. Replaces the reviewed draft snapshot. Confirm, modify, or exclude every extracted XML line. An explicit save_mapping stores a revision-checked supplier mapping. PDF suggestions can be corrected or excluded, and overlooked lines can be added.
+         * @description Manager and owner endpoint. Responses are no-store. Replaces the reviewed draft snapshot. Confirm, modify, or exclude every extracted XML line. An explicit save_mapping stores a revision-checked supplier mapping. PDF suggestions can be corrected or excluded, and overlooked lines can be added. When matching a receipt, use its line IDs for all included lines. All matches must refer to the same receipt. If the receipt includes a supplier RUT, it must match the invoice's supplier RUT. Replacing a matched review cannot silently drop all links while retaining included lines.
          */
         patch: {
             parameters: {
@@ -409,7 +679,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a reviewed kitchen invoice
-         * @description Manager and owner endpoint. Responses are no-store. Sync mode and per-line receiving decisions are checked inside the transaction. Exact retries return the stored result. Price-only DTE credits link an approved purchase and never move stock.
+         * @description Manager and owner endpoint. Responses are no-store. Sync mode and per-line receiving decisions are checked inside the transaction. Exact retries return the stored result. Price-only DTE credits link an approved purchase and never move stock. Receipt-linked approval requires delivery confirmation and matching quantities for comparable measures, including kg/g and L/ml. It publishes costs without writing stock movements.
          */
         post: {
             parameters: {
@@ -1878,6 +2148,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ErrorResponse: {
+            error: string;
+        };
         KitchenContributionInput: {
             /**
              * Format: uuid
@@ -2150,8 +2423,20 @@ export interface components {
             pack?: string;
             stock_item_id?: string;
             stock_unit?: string;
+            /**
+             * Format: uuid
+             * @description ID of the confirmed receipt line associated with this invoice line.
+             */
+            receipt_line_id?: string;
+            /** @description Positive original quantity in the purchase unit for a receipt-linked line. */
+            billed_quantity?: string;
+            /** @description The operator confirms the receipt line represents the full purchase quantity billed on this line. */
+            delivery_confirmed?: boolean;
+            /** @description Invoiced quantity expressed in the stock unit. Derived from the receipt if linked. */
             invoiced_quantity?: string;
+            /** @description Actual received quantity in the stock unit. Derived from the receipt if linked. */
             received_quantity?: string;
+            /** @description Fixed purchase-to-stock conversion. Omit when matching a receipt. */
             conversion?: string;
             movement_id?: string;
             evidence?: string;
@@ -2161,8 +2446,11 @@ export interface components {
             decision: "confirm" | "modify" | "exclude";
             /** @enum {string} */
             cost_basis?: "net" | "gross_nonrecoverable";
-            /** @enum {string} */
-            stock_action?: "add" | "link_existing" | "included_in_count";
+            /**
+             * @description Omit when matching a receipt. Reviewed lines linked to a receipt return an empty value.
+             * @enum {string}
+             */
+            stock_action?: "add" | "link_existing" | "included_in_count" | "";
             /** Format: date-time */
             received_at?: string;
             distinct_receipt_movement_ids?: string[];
@@ -2288,7 +2576,12 @@ export interface components {
             invoiced_quantity?: string;
             received_quantity?: string;
             cost_basis?: string;
+            /** @description CLP per stock unit. */
             unit_cost_clp?: string;
+            /** @description Original quantity in the billed purchase unit. Present for receipt-linked original purchases. */
+            billed_quantity?: string;
+            /** @description Decimal CLP per billed purchase unit using the selected cost basis. Present for receipt-linked original purchases. */
+            billed_unit_cost_clp?: string;
             change_clp?: string;
             change_percent?: string;
             admitted_cost_clp?: string;
@@ -2312,6 +2605,19 @@ export interface components {
             latest?: components["schemas"]["KitchenInvoice"];
             latest_settings?: components["schemas"]["KitchenInvoiceSettings"];
         };
+        KitchenReceipt: {
+            /** Format: uuid */
+            id: string;
+            supplier_name: string;
+            supplier_rut?: string;
+            reference?: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            created_at: string;
+            replayed: boolean;
+            lines: components["schemas"]["KitchenReceiptLine"][];
+        };
         KitchenReceiptCandidates: {
             stock_revision: number;
             stock_unit: string | null;
@@ -2329,6 +2635,56 @@ export interface components {
                 actor_name?: string;
             }[];
         };
+        KitchenReceiptCreate: {
+            request_id: string;
+            supplier_name: string;
+            /** @description Chilean supplier RUT, when known. */
+            supplier_rut?: string;
+            /** @description Optional delivery guide or other supplier reference. A reference can be used once per supplier RUT. */
+            reference?: string;
+            /**
+             * Format: date-time
+             * @description When the delivery arrived. Must be at or before the current time.
+             */
+            received_at: string;
+            /** @description Each stock item may appear once on a receipt. */
+            lines: components["schemas"]["KitchenReceiptCreateLine"][];
+        };
+        KitchenReceiptCreateLine: {
+            stock_item_id: string;
+            /** @description Positive quantity actually delivered in the existing stock unit. */
+            quantity: components["schemas"]["KitchenStockQuantity"];
+            expected_revision: number;
+            stock_action: components["schemas"]["KitchenReceiptStockAction"];
+            /** @description Required for link_existing and included_in_count. */
+            movement_id?: string;
+            /** @description Evidence for the selected stock action. Required for link_existing and included_in_count. */
+            evidence?: string;
+            /** @description Similar stock additions the operator confirmed were for other deliveries. */
+            distinct_receipt_movement_ids?: string[];
+        };
+        KitchenReceiptLine: {
+            /** Format: uuid */
+            id: string;
+            stock_item_id: string;
+            stock_unit: string;
+            quantity: components["schemas"]["KitchenStockQuantity"];
+            movement_id: string;
+            stock_action: components["schemas"]["KitchenReceiptStockAction"];
+            /**
+             * @description Waiting for an invoice match, linked to an invoice draft, or linked to an approved invoice.
+             * @enum {string}
+             */
+            status: "pending" | "linked" | "costed";
+        };
+        KitchenReceiptList: {
+            receipts: components["schemas"]["KitchenReceipt"][];
+        };
+        /**
+         * @description Add the delivered quantity, reuse an existing addition, or reference a count that already includes it.
+         * @enum {string}
+         */
+        KitchenReceiptStockAction: "add" | "link_existing" | "included_in_count";
         KitchenRecipe: {
             menu_item_id?: string;
             option?: string;
@@ -2488,8 +2844,32 @@ export interface components {
             /** @description Closing quantity divided by positive observed depletion per service day. */
             days_of_cover: string | null;
         };
+        /**
+         * @description Nonnegative exact decimal, at most 999999999.999. Canonical responses omit trailing fractional zeros; no unit conversion.
+         * @example 1.5
+         */
+        KitchenStockQuantity: string;
     };
-    responses: never;
+    responses: {
+        /** @description Authenticated identity does not have the Deriva-controlled role required for this endpoint. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Missing or invalid bearer token. */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;

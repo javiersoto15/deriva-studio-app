@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>Recepciones cocina v1 · revisión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Mirrors kitchen.css + compras.css (.kp) tokens. Flex + padding/gap only, so frames port 1:1 to Paper. */
+:root{--paper:#f8f4ed;--field:#fffdf9;--ink:#201812;--body:#3e342b;--muted:#67594d;--line:rgba(94,35,15,.16);--line2:rgba(94,35,15,.32);--brown:#5e230f;--green:#00311f;--copper:#b87333;--attn:#7a4a12;--attnbg:#fbf3e8;--block:#8e2a1c;--blockbg:#f8ebe7;--inset:#f1e9dd}
+*{box-sizing:border-box;margin:0}
+body{background:#e9e1d4;font-family:Poppins,sans-serif;color:var(--ink);display:flex;flex-wrap:wrap;gap:60px;padding:60px;align-items:flex-start}
+.frame{background:var(--paper);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.m{width:390px;min-height:844px}.d{width:1440px;min-height:900px}
+.top{display:flex;align-items:center;gap:18px;padding:0 16px;min-height:60px;border-bottom:1px solid var(--line);font-size:13px}
+.top b{font-weight:600}.top .on{border-bottom:2px solid var(--brown);padding:20px 0 18px}.top .sp{flex:1}.top u{color:var(--brown)}
+.d .top{padding:0 48px;min-height:76px;gap:24px;font-size:14px}
+.main{display:flex;flex-direction:column;gap:16px;padding:20px 16px 24px}
+.d .main{padding:28px 48px 40px;gap:20px}
+.kick{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:34px;line-height:1.05}
+.d h1{font-size:44px}
+h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;line-height:1.15}
+h3{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.meta{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+.help{font-size:13px;line-height:1.55;color:var(--muted)}
+.seg{display:flex;border-bottom:1px solid var(--line)}
+.seg span{padding:10px 14px;font-size:14px;color:var(--muted)}
+.seg .on{color:var(--ink);font-weight:500;border-bottom:2px solid var(--brown)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;background:var(--brown);color:#faf5ec;font-weight:600;font-size:15px;letter-spacing:.02em;border:1px solid var(--brown)}
+.btn.o{background:transparent;color:var(--brown)}
+.btn.s{min-height:40px;font-size:13px;padding:0 14px}
+.btn.dis{background:rgba(94,35,15,.25);border-color:transparent}
+.tb{color:var(--brown);text-decoration:underline;text-underline-offset:3px;font-size:14px;font-weight:500}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-left:3px solid var(--line2);font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.chip.at{color:var(--attn);border-left-color:var(--copper);background:var(--attnbg)}
+.chip.bl{color:var(--block);border-left-color:var(--block);background:var(--blockbg)}
+.chip.ok{color:var(--green);border-left-color:var(--green)}
+.row{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.name{font-size:15px;font-weight:500}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600}
+.input{display:flex;align-items:center;min-height:48px;padding:0 14px;background:var(--field);border:1px solid var(--line2);font-size:15px}
+.input.ph{color:#9a8c7f}
+.qty{display:flex;align-items:center;gap:6px;width:116px;flex-shrink:0}
+.qty .input{width:76px;justify-content:flex-end;font-size:18px;font-variant-numeric:tabular-nums;border-color:var(--brown)}
+.qty span{font-size:13px;color:var(--muted);width:26px}
+.notice{padding:12px 14px;background:#e7eee6;color:#173b22;font-size:13px;line-height:1.5}
+.callout{display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--attnbg);border-left:3px solid var(--copper);font-size:13px;line-height:1.5;color:var(--attn)}
+.callout.bl{background:var(--blockbg);border-left-color:var(--block);color:var(--block)}
+.radio{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--field);border:1px solid var(--line2);color:var(--ink);font-size:13px}
+.radio.on{border-color:var(--brown);box-shadow:inset 0 0 0 1px var(--brown)}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--brown);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.radio.on .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--brown)}
+.box{width:18px;height:18px;border:1.5px solid var(--brown);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#faf5ec}
+.box.on{background:var(--brown)}
+.foot{display:flex;flex-direction:column;gap:8px;padding:12px 16px 24px;border-top:1px solid var(--line);background:var(--paper);margin-top:auto}
+.ledger{display:flex;flex-direction:column}
+.lg{display:flex;gap:10px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.strike{text-decoration:line-through;color:var(--muted)}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);font-size:15px}
+.tabs span{padding:10px 12px;color:var(--muted)}
+.tabs .on{color:var(--ink);font-weight:500;border-bottom:2px solid var(--brown)}
+.filters{display:flex;gap:8px}
+.pill{padding:8px 12px;border:1px solid var(--line2);font-size:13px;background:var(--field)}
+.pill.on{background:var(--brown);color:#faf5ec;border-color:var(--brown)}
+.th{display:flex;gap:16px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tr{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:flex-start;font-size:14px}
+.c1{width:130px;flex-shrink:0}.c2{flex:1;min-width:0}.c3{width:200px;flex-shrink:0}.c4{width:120px;flex-shrink:0}.c5{width:260px;flex-shrink:0}.c6{width:200px;flex-shrink:0;display:flex;justify-content:flex-end}
+.pair{display:flex;gap:0;border-bottom:1px solid var(--line)}
+.pair>div{padding:16px 16px 16px 0}
+.pc1{width:40px;flex-shrink:0;font-family:'IBM Plex Mono',monospace;color:var(--muted);font-size:13px}
+.pc2{width:360px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+.pc3{width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+.pc4{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.big{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--muted)}
+.cost{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--field);border:1px solid var(--line)}
+.cost strong{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--green)}
+.hdrpill{padding:8px 12px;background:var(--field);border-left:2px solid var(--brown);font-size:13px}
+.card{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--field);border:1px solid var(--line)}
+.vs{display:flex;gap:10px}
+.vs>div{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px;border:1px solid var(--line);background:var(--paper)}
+.cap{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- K1 · Stock de cocina · Recepciones -->
+<section class="frame m" id="k1">
+  <div class="top"><b>Admin</b><span>Stock de barra</span><span class="on">Stock de cocina</span><span class="sp"></span><u>Salir</u></div>
+  <div class="main">
+    <div style="display:flex;flex-direction:column;gap:6px"><h1>Stock de cocina</h1><span class="meta">73 ingredientes · 0 sin contar</span></div>
+    <div class="seg"><span>Stock</span><span class="on">Recepciones</span></div>
+    <div class="notice">Recepción registrada: Frutícola del Valle · 4 artículos. Queda por vincular a la factura.</div>
+    <div class="btn">Nueva recepción</div>
+    <p class="help">Anota lo que llegó en las unidades del stock. Compras lo cruza con la factura; eso no vuelve a sumar.</p>
+    <div style="display:flex;flex-direction:column">
+      <h3 style="padding-bottom:8px;border-bottom:1px solid var(--line)">Esta semana</h3>
+      <div class="row"><div class="grow"><span class="name">Frutícola del Valle</span><span class="meta">Guía 48213 · hoy 09:40 · 4 artículos</span></div><span class="chip at">0 de 4 vinculadas</span></div>
+      <div class="row"><div class="grow"><span class="name">Carnes Sur</span><span class="meta">Sin guía · ayer 10:15 · 2 artículos</span></div><span class="chip ok">Costeada</span></div>
+      <div class="row"><div class="grow"><span class="name">Lácteos Andinos</span><span class="meta">Guía 9931 · 12 dic · 3 artículos</span></div><span class="chip">2 de 3 vinculadas</span></div>
+      <div class="row"><div class="grow"><span class="name">Panadería Magnere</span><span class="meta">Sin guía · 11 dic · 2 artículos</span></div><span class="chip ok">Costeada</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- K2 · Nueva recepción · entrada -->
+<section class="frame m" id="k2">
+  <div class="main" style="gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><span class="kick">Cocina</span><h2>Nueva recepción</h2></div><div class="input" style="width:44px;justify-content:center;min-height:44px">×</div></div>
+    <div class="field"><label>Proveedor</label><div class="input">Frutícola del Valle</div><span class="sub">Sugerido de recepciones anteriores · RUT 76.123.456-7 (opcional)</span></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>N° de guía <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><div class="input">48213</div></div>
+      <div class="field" style="width:132px"><label>Llegó</label><div class="input">Hoy 09:40</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;padding-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Qué llegó</h3><span class="sub">4 artículos</span></div>
+      <div class="input ph">Buscar ingrediente para agregar…</div>
+    </div>
+    <div style="display:flex;flex-direction:column">
+      <div class="row" style="align-items:center"><div class="grow"><span class="name">Palta Hass</span><span class="sub">Stock en un · hay 4 un</span></div><div class="qty"><div class="input">20</div><span>un</span></div></div>
+      <div class="row" style="align-items:center"><div class="grow"><span class="name">Cebolla morada</span><span class="sub">Stock en kg · hay 0,5 kg</span></div><div class="qty"><div class="input">8</div><span>kg</span></div></div>
+      <div class="row" style="align-items:center"><div class="grow"><span class="name">Tomate</span><span class="sub">Stock en kg · hay 6,2 kg</span></div><div class="qty"><div class="input">5</div><span>kg</span></div></div>
+      <div class="row" style="align-items:center"><div class="grow"><span class="name">Limón</span><span class="sub">Stock en kg · hay 3,4 kg</span></div><div class="qty"><div class="input">3</div><span>kg</span></div></div>
+    </div>
+    <p class="help">Anota lo que contaste o pesaste, en la unidad del stock. Si la factura viene en kg y tú cuentas unidades, anota unidades.</p>
+  </div>
+  <div class="foot"><div class="btn">Revisar 4 artículos</div><p class="help">Al revisar aún no se guarda nada.</p></div>
+</section>
+
+<!-- K3 · Ya registrado: elegir para no sumar dos veces -->
+<section class="frame m" id="k3">
+  <div class="main" style="gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><span class="kick">Cocina · Frutícola del Valle</span><h2>Nueva recepción</h2></div><div class="input" style="width:44px;justify-content:center;min-height:44px">×</div></div>
+    <div class="callout"><strong>2 artículos ya tienen una entrada de hoy</strong>Elige qué pasó para no sumar dos veces.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:12px"><div class="grow"><span class="name">Tomate</span><span class="sub">Stock en kg</span></div><div class="qty"><div class="input">5</div><span>kg</span></div></div>
+      <p class="help" style="color:var(--ink)">Después de que llegó se sumaron <strong>+5 kg</strong> (hoy 09:52).</p>
+      <div class="radio on"><span class="dot"></span><span><strong>Es esta misma entrega</strong><br><span class="sub">Vincula esa entrada. No suma de nuevo.</span></span></div>
+      <div class="radio"><span class="dot"></span><span><strong>Es otra entrega</strong><br><span class="sub">Suma 5 kg más.</span></span></div>
+      <div class="field"><label>Cómo lo sabes</label><div class="input" style="font-size:14px">La anoté yo al llegar el camión</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:12px"><div class="grow"><span class="name">Limón</span><span class="sub">Stock en kg</span></div><div class="qty"><div class="input">3</div><span>kg</span></div></div>
+      <p class="help" style="color:var(--ink)">Se contó después de que llegó: <strong>3,4 kg</strong> (hoy 10:05). Ese conteo ya la incluye, así que no se puede sumar.</p>
+      <div class="radio"><span class="dot"></span><span><strong>Ya está en ese conteo</strong><br><span class="sub">Vincula el conteo. No suma.</span></span></div>
+      <div class="field"><label>Cómo lo sabes</label><div class="input ph" style="font-size:14px">Ej.: la contamos al guardarla</div></div>
+      <p class="sub">¿Llegó después de contar? Corrige la hora de llegada arriba.</p>
+    </div>
+  </div>
+  <div class="foot"><div class="btn dis">Revisar 4 artículos</div><p class="help" style="color:var(--attn)">Limón: marca el conteo y anota cómo lo sabes.</p></div>
+</section>
+
+<!-- K4 · Revisar y confirmar una vez -->
+<section class="frame m" id="k4">
+  <div class="main" style="gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><span class="kick">Cocina</span><h2>Revisar recepción</h2></div><div class="input" style="width:44px;justify-content:center;min-height:44px">×</div></div>
+    <div style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--field);border:1px solid var(--line)"><span class="name">Frutícola del Valle</span><span class="meta">Guía 48213 · llegó hoy 09:40</span></div>
+    <h3>Qué pasa al confirmar</h3>
+    <div class="ledger">
+      <div class="lg"><div class="grow"><span class="name">Palta Hass</span><span class="sub">Suma al stock</span></div><span class="num"><span class="strike">4</span> → <strong>24 un</strong></span></div>
+      <div class="lg"><div class="grow"><span class="name">Cebolla morada</span><span class="sub">Suma al stock</span></div><span class="num"><span class="strike">0,5</span> → <strong>8,5 kg</strong></span></div>
+      <div class="lg"><div class="grow"><span class="name">Tomate · 5 kg</span><span class="sub">Vincula la entrada de 09:52 · no suma<br>“La anoté yo al llegar el camión”</span></div><span class="num" style="color:var(--muted)">6,2 kg</span></div>
+      <div class="lg"><div class="grow"><span class="name">Limón · 3 kg</span><span class="sub">Ya está en el conteo de 10:05 · no suma<br>“La contamos al guardarla”</span></div><span class="num" style="color:var(--muted)">3,4 kg</span></div>
+    </div>
+    <p class="help">Se confirma una sola vez. Compras la cruzará con la factura; eso no vuelve a mover el stock.</p>
+  </div>
+  <div class="foot"><div class="btn">Confirmar recepción</div><span class="tb" style="padding:6px 0">Volver a editar</span></div>
+</section>
+
+<!-- K5 · Sin confirmar: reintentar la misma -->
+<section class="frame m" id="k5">
+  <div class="main" style="gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><span class="kick">Cocina</span><h2>Revisar recepción</h2></div><div class="input" style="width:44px;justify-content:center;min-height:44px;color:var(--line2)">×</div></div>
+    <div class="callout bl"><strong>Recepción sin confirmar</strong>No supimos si se guardó. Se conservan los mismos datos para no registrarla dos veces.<div class="btn s" style="align-self:flex-start">Reintentar la misma recepción</div></div>
+    <div style="display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--field);border:1px solid var(--line)"><span class="name">Frutícola del Valle</span><span class="meta">Guía 48213 · llegó hoy 09:40</span></div>
+    <div class="ledger" style="opacity:.6">
+      <div class="lg"><div class="grow"><span class="name">Palta Hass</span><span class="sub">Suma al stock</span></div><span class="num">+20 un</span></div>
+      <div class="lg"><div class="grow"><span class="name">Cebolla morada</span><span class="sub">Suma al stock</span></div><span class="num">+8 kg</span></div>
+      <div class="lg"><div class="grow"><span class="name">Tomate · 5 kg</span><span class="sub">Vincula la entrada de 09:52</span></div><span class="num">0</span></div>
+      <div class="lg"><div class="grow"><span class="name">Limón · 3 kg</span><span class="sub">Ya está en el conteo de 10:05</span></div><span class="num">0</span></div>
+    </div>
+    <p class="help">Si sales, al volver verás esta misma recepción para reintentar.</p>
+  </div>
+  <div class="foot"><div class="btn dis">Confirmar recepción</div></div>
+</section>
+
+<!-- C1 · Compras · Recepciones (por vincular) -->
+<section class="frame d" id="c1">
+  <div class="top"><b>Admin</b><span>Stock de barra</span><span>Stock de cocina</span><span class="on">Compras de cocina</span><span class="sp"></span><u>Salir</u></div>
+  <div class="main">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="kick">Admin · Cocina · Compras</span><h1>Compras de cocina</h1></div><span class="hdrpill">Aprobar no mueve stock</span></div>
+    <div class="tabs"><span>Facturas</span><span class="on">Recepciones</span><span>Precios</span><span>Recetas y porción</span><span>Costos de carta</span><span>Ventas</span><span>Contribución</span><span>Ajustes</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="filters"><span class="pill on">Por vincular · 3</span><span class="pill">Facturas con diferencia · 1</span><span class="pill">Vinculadas</span><span class="pill">Todas</span></div><span class="help">Cocina registra lo que llegó; aquí la cruzas con su factura. Nada se vincula solo.</span></div>
+    <div style="display:flex;flex-direction:column">
+      <div class="th"><span class="c1">Documento</span><span class="c2">Proveedor</span><span class="c3">Fecha</span><span class="c4">Líneas</span><span class="c5">Estado</span><span class="c6"></span></div>
+      <div class="tr"><span class="c1">Recepción</span><div class="c2" style="display:flex;flex-direction:column;gap:3px"><span class="name">Frutícola del Valle</span><span class="meta">Guía 48213</span></div><span class="c3 meta">Llegó hoy 09:40</span><span class="c4 num">4 artículos</span><div class="c5" style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="chip at">Por vincular · falta factura</span><span class="sub">Hay 1 factura sin vincular de este proveedor</span></div><div class="c6"><span class="btn s">Elegir factura</span></div></div>
+      <div class="tr"><span class="c1">Factura</span><div class="c2" style="display:flex;flex-direction:column;gap:3px"><span class="name">Verduras Sur SpA</span><span class="meta">Factura № 31877</span></div><span class="c3 meta">Emitida 13 dic</span><span class="c4 num">3 líneas</span><div class="c5" style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="chip at">Por vincular · falta recepción</span><span class="sub">Espera que cocina registre lo que llegó</span></div><div class="c6"><span class="tb">Ver factura</span></div></div>
+      <div class="tr"><span class="c1">Recepción</span><div class="c2" style="display:flex;flex-direction:column;gap:3px"><span class="name">Carnes Sur</span><span class="meta">Sin guía</span></div><span class="c3 meta">Llegó ayer 10:15</span><span class="c4 num">2 artículos</span><div class="c5" style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="chip at">Por vincular · falta factura</span><span class="sub">Ninguna factura de este proveedor todavía</span></div><div class="c6"><span class="btn s o">Elegir factura</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- C2 · Vincular factura ↔ recepción -->
+<section class="frame d" id="c2">
+  <div class="top"><b>Admin</b><span>Stock de barra</span><span>Stock de cocina</span><span class="on">Compras de cocina</span><span class="sp"></span><u>Salir</u></div>
+  <div class="main" style="gap:18px">
+    <span class="tb">← Recepciones</span>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:6px"><h1 style="font-size:38px">Frutícola del Valle</h1><span class="meta">Factura № 77120 · 13 dic · $54.382 neto  ↔  Recepción guía 48213 · llegó 14 dic 09:40</span></div><span class="chip at">3 de 4 confirmadas · 1 bloquea</span></div>
+    <div style="display:flex;flex-direction:column">
+      <div class="pair th" style="gap:0"><div class="pc1"></div><div class="pc2">Factura · facturado</div><div class="pc3">Cocina · llegó</div><div class="pc4">Costo para esta recepción</div></div>
+      <div class="pair"><div class="pc1">1</div><div class="pc2"><span class="name">Palta Hass granel</span><span class="big">6,78 kg</span><span class="sub">$33.832 neto · $4.990/kg</span></div><div class="pc3"><span class="name">Palta Hass</span><span class="big">20 un</span><span class="sub">Stock en un</span></div><div class="pc4"><div class="callout" style="color:var(--ink)"><span style="color:var(--attn)"><strong>Unidades distintas:</strong> la factura cobra kg y cocina contó unidades.</span><div style="display:flex;gap:10px;align-items:flex-start"><span class="box on">✓</span><span>Confirmo que las <strong>20 un</strong> son la entrega completa de los <strong>6,78 kg</strong> facturados.</span></div></div><div class="cost"><span class="sub">$33.832 ÷ 20 un</span><strong>$1.691,60 / un</strong><span class="sub">Solo para esta recepción. No cambia la conversión del proveedor.</span></div></div></div>
+      <div class="pair"><div class="pc1">2</div><div class="pc2"><span class="name">Tomate larga vida</span><span class="big">5 kg</span><span class="sub">$6.450 neto</span></div><div class="pc3"><span class="name">Tomate</span><span class="big">5 kg</span><span class="sub">Vinculó entrada de 09:52</span></div><div class="pc4" style="flex-direction:row;align-items:center;gap:14px"><span class="box on">✓</span><span style="font-size:13px">Entrega completa</span><span class="num" style="font-size:16px;font-weight:600;margin-left:auto">$1.290 / kg</span></div></div>
+      <div class="pair" style="background:var(--blockbg)"><div class="pc1" style="padding-left:12px">3</div><div class="pc2"><span class="name">Cebolla morada</span><span class="big">10 kg</span><span class="sub">$9.900 neto</span></div><div class="pc3"><span class="name">Cebolla morada</span><span class="big">8 kg</span><span class="sub">Stock en kg</span></div><div class="pc4"><span class="chip bl" style="align-self:flex-start">Diferencia · faltan 2 kg</span><div style="display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink)"><span class="box"></span>Entrega completa</div><span class="help" style="color:var(--block)">Queda vinculada pero sin confirmar: bloquea aprobar la factura hasta resolverla con el proveedor (nota de crédito o reenvío).</span></div></div>
+      <div class="pair"><div class="pc1">4</div><div class="pc2"><span class="name">Limón sutil</span><span class="big">3 kg</span><span class="sub">$4.200 neto</span></div><div class="pc3"><span class="name">Limón</span><span class="big">3 kg</span><span class="sub">Ya está en el conteo de 10:05</span></div><div class="pc4" style="flex-direction:row;align-items:center;gap:14px"><span class="box on">✓</span><span style="font-size:13px">Entrega completa</span><span class="num" style="font-size:16px;font-weight:600;margin-left:auto">$1.400 / kg</span></div></div>
+    </div>
+    <div style="display:flex;gap:20px;align-items:center;padding-top:6px"><span class="btn">Guardar vinculación</span><div style="display:flex;flex-direction:column;gap:2px"><span class="help" style="color:var(--ink)">Aprobar queda bloqueado: <strong>Cebolla morada</strong> sin entrega confirmada.</span><span class="help">Ni vincular ni aprobar esta factura modifica el stock.</span></div><span class="sp" style="flex:1"></span><span class="tb">Ver factura original</span></div>
+  </div>
+</section>
+
+<!-- C3 · Vincular en móvil · palta sin confirmar -->
+<section class="frame m" id="c3">
+  <div class="main" style="gap:14px">
+    <span class="tb">← Recepciones</span>
+    <div style="display:flex;flex-direction:column;gap:4px"><h2>Frutícola del Valle</h2><span class="meta">Factura № 77120 ↔ Guía 48213</span></div>
+    <span class="chip at" style="align-self:flex-start">2 de 4 confirmadas</span>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><span class="name">1 · Palta Hass</span><span class="chip at">Confirmar entrega</span></div>
+      <div class="vs"><div><span class="cap">Facturado</span><span class="big">6,78 kg</span><span class="sub">$33.832 neto</span></div><div><span class="cap">Llegó</span><span class="big">20 un</span><span class="sub">Stock en un</span></div></div>
+      <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5"><span class="box"></span><span>Confirmo que las <strong>20 un</strong> son la entrega completa de los <strong>6,78 kg</strong> facturados.</span></div>
+      <span class="sub">Al confirmar: $33.832 ÷ 20 un = $1.691,60 / un, solo para esta recepción.</span>
+    </div>
+    <div class="card"><div style="display:flex;justify-content:space-between"><span class="name">2 · Tomate</span><span class="chip ok">Entrega completa</span></div><div class="vs"><div><span class="cap">Facturado</span><span class="big">5 kg</span></div><div><span class="cap">Llegó</span><span class="big">5 kg</span></div></div></div>
+    <div class="card" style="border-color:var(--block)"><div style="display:flex;justify-content:space-between"><span class="name">3 · Cebolla morada</span><span class="chip bl">Faltan 2 kg</span></div><div class="vs"><div><span class="cap">Facturado</span><span class="big">10 kg</span></div><div><span class="cap">Llegó</span><span class="big">8 kg</span></div></div><span class="help" style="color:var(--block)">Sin confirmar: bloquea aprobar la factura.</span></div>
+    <div class="card"><div style="display:flex;justify-content:space-between"><span class="name">4 · Limón</span><span class="chip ok">Entrega completa</span></div><div class="vs"><div><span class="cap">Facturado</span><span class="big">3 kg</span></div><div><span class="cap">Llegó</span><span class="big">3 kg</span></div></div></div>
+    <p class="help">Ni vincular ni aprobar esta factura modifica el stock.</p>
+  </div>
+  <div class="foot"><div class="btn">Guardar vinculación</div><p class="help" style="color:var(--attn)">Puedes guardar ahora; aprobar sigue bloqueado por Palta Hass y Cebolla morada.</p></div>
+</section>
+
+</body>
+</html>
