@@ -67,3 +67,12 @@ export type CostTimelineEvent = S["KitchenCostTimelineEvent"];
 export type CostIngredientChange = S["KitchenCostIngredientChange"];
 export type CostInvoiceReference = S["KitchenCostInvoiceReference"];
 export type CostBasis = CostTimeline["basis"];
+
+// Kitchen receiving (backend feat/kitchen-receiving contract).
+export type Receipt = S["KitchenReceipt"];
+export type ReceiptLine = S["KitchenReceiptLine"];
+export type ReceiptLineStatus = ReceiptLine["status"];
+export type ReceiptList = S["KitchenReceiptList"];
+export type ReceiptCreate = S["KitchenReceiptCreate"];
+export type ReceiptCreateLine = S["KitchenReceiptCreateLine"];
+export type ReceiptStockAction = S["KitchenReceiptStockAction"];

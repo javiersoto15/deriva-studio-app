@@ -34,6 +34,7 @@ import {
   whatsappUrl,
 } from "../../../../src/kitchen-stock/model";
 import { IngredientSuggestions } from "./IngredientSuggestions";
+import { ReceivingView } from "./ReceivingView";
 
 type Panel =
   | { kind: "create" }
@@ -76,6 +77,7 @@ export function KitchenWorkspace({
   initialSnapshot = null,
   api = kitchenAPI,
   initialPanel = null,
+  initialView = "stock",
 }: {
   accountEmail?: string;
   accountId?: string;
@@ -84,7 +86,10 @@ export function KitchenWorkspace({
   initialSnapshot?: Snapshot | null;
   api?: KitchenAPI;
   initialPanel?: Panel | null;
+  initialView?: "stock" | "recepciones";
 }) {
+  const [view, setView] = useState<"stock" | "recepciones">(initialView);
+  const [receivingBlocked, setReceivingBlocked] = useState(false);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(initialSnapshot);
   const [load, setLoad] = useState<"loading" | "ready" | "error">(
     initialSnapshot ? "ready" : "loading",
@@ -187,7 +192,7 @@ export function KitchenWorkspace({
     );
   }, [accountId]);
   useEffect(() => {
-    const blocked = pending !== null || busy;
+    const blocked = pending !== null || busy || receivingBlocked;
     onBlockingChange?.(blocked || panel !== null);
     const preventLeave = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -198,7 +203,7 @@ export function KitchenWorkspace({
       window.removeEventListener("beforeunload", preventLeave);
       onBlockingChange?.(false);
     };
-  }, [pending, busy, panel, onBlockingChange]);
+  }, [pending, busy, panel, onBlockingChange, receivingBlocked]);
   useEffect(() => {
     if (panel) {
       const el = panelRef.current;
@@ -500,7 +505,7 @@ export function KitchenWorkspace({
                 : "Inventario de cocina"}
             </p>
           </div>
-          <div className="kitchen-heading-actions">
+          {view === "stock" && <div className="kitchen-heading-actions">
             <button
               className="stock-button stock-button--outline"
               disabled={!snapshot || load !== "ready" || locked}
@@ -515,7 +520,7 @@ export function KitchenWorkspace({
             >
               + Añadir ingrediente
             </button>
-          </div>
+          </div>}
         </div>
         <p className="kitchen-context">
           Conteos de cocina · ingredientes y cantidades guardadas
@@ -543,7 +548,30 @@ export function KitchenWorkspace({
             </button>
           </div>
         )}
-        {snapshot && (
+        <nav className="kitchen-segments" aria-label="Stock de cocina">
+          {(["stock", "recepciones"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-current={view === v ? "page" : undefined}
+              disabled={view !== v && (locked || receivingBlocked)}
+              onClick={() => setView(v)}
+            >
+              {v === "stock" ? "Stock" : "Recepciones"}
+            </button>
+          ))}
+        </nav>
+        {snapshot && view === "recepciones" && (
+          <ReceivingView
+            api={api}
+            accountId={accountId}
+            items={items}
+            onStockChanged={() => void refresh()}
+            onBlockingChange={setReceivingBlocked}
+            onReauthenticate={onReauthenticate}
+          />
+        )}
+        {snapshot && view === "stock" && (
           <>
             <div className="kitchen-controls">
               <label className="stock-visually-hidden" htmlFor="kitchen-search">

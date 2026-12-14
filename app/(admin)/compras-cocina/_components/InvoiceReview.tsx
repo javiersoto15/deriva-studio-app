@@ -17,6 +17,7 @@ import {
   headerDraft,
   lineIssues,
   mergeAfterConflict,
+  receiptMode,
   reconcile,
   uniqueIssues,
   type HeaderDraft,
@@ -27,6 +28,7 @@ import { ApprovalSheet } from "./ApprovalSheet";
 import { CostImpact } from "./CostImpact";
 import { LineEditor } from "./LineEditor";
 import { OriginalPane } from "./OriginalPane";
+import { ReceiptMatch } from "./ReceiptMatch";
 import { Banner, Chip, Field, GatedButton, Loading, Sheet, sessionStore } from "./ui";
 
 type Stored = { revision: number; header: HeaderDraft; lines: LineDraft[] };
@@ -108,12 +110,17 @@ export function InvoiceReview({
 
   const approved = Boolean(invoice?.approved_at);
   const sync = settings.stock_sync_enabled;
+  const matching = receiptMode(lines);
+  const savedMatching = Boolean(invoice?.lines.some((l) => l.review?.receipt_line_id));
   const issuesByLine = useMemo(
     () =>
       new Map(
-        lines.map((l) => [l.number, uniqueIssues(lineIssues(l, invoice?.lines.find((x) => x.number === l.number)?.extracted, sync))]),
+        lines.map((l) => [
+          l.number,
+          uniqueIssues(lineIssues(l, invoice?.lines.find((x) => x.number === l.number)?.extracted, sync, matching)),
+        ]),
       ),
-    [lines, invoice, sync],
+    [lines, invoice, sync, matching],
   );
   const pendingLines = [...issuesByLine.values()].filter((i) => i.length).length;
   const rec = header ? reconcile(header, lines) : null;
@@ -154,7 +161,9 @@ export function InvoiceReview({
       ? "guarda la revisión primero"
       : invoice.review_state !== "ready"
         ? invoice.lines_blocking
-          ? `faltan ${invoice.lines_blocking} ${invoice.lines_blocking === 1 ? "línea" : "líneas"}`
+          ? savedMatching
+            ? `${invoice.lines_blocking} ${invoice.lines_blocking === 1 ? "entrega sin confirmar" : "entregas sin confirmar"}`
+            : `faltan ${invoice.lines_blocking} ${invoice.lines_blocking === 1 ? "línea" : "líneas"}`
           : "revisión incompleta"
         : undefined;
 
@@ -285,6 +294,21 @@ export function InvoiceReview({
         <div className="kp-split-main">
           <HeaderCard header={header} invoice={invoice} uncertain={uncertainHeader} readOnly={approved} onChange={updateHeader} />
 
+          {header.document_type !== "61" && (!approved || savedMatching) && (
+            <ReceiptMatch
+              api={api}
+              invoice={invoice}
+              header={header}
+              lines={lines}
+              ingredients={ingredients}
+              readOnly={approved}
+              onLines={(update) => {
+                setLines(update);
+                setDirty(true);
+              }}
+            />
+          )}
+
           <div className="kp-lines-head">
             <h3 className="kp-section-title">Líneas</h3>
             <span className="kp-small kp-muted">
@@ -315,7 +339,9 @@ export function InvoiceReview({
                     <span className="kp-line-qty kp-small">
                       {l.decision === "exclude"
                         ? "—"
-                        : l.invoiced_quantity && l.stock_unit
+                        : l.receipt_line_id
+                          ? `Facturado ${quantity(l.billed_quantity)} ${l.purchase_unit ?? ""} · llegó ${quantity(l.received_quantity)} ${l.stock_unit ?? ""}`
+                          : l.invoiced_quantity && l.stock_unit
                           ? l.received_quantity
                             ? `${quantity(l.received_quantity)} de ${quantity(l.invoiced_quantity)} ${l.stock_unit}`
                             : `${quantity(l.invoiced_quantity)} ${l.stock_unit} · falta recibido`
@@ -329,6 +355,8 @@ export function InvoiceReview({
                         <span className="kp-chip kp-chip--attention">Decidir</span>
                       ) : issues.length ? (
                         <span className="kp-chip kp-chip--attention">{issues[0].message}</span>
+                      ) : l.receipt_line_id && !l.delivery_confirmed ? (
+                        <span className="kp-chip kp-chip--attention">Entrega sin confirmar</span>
                       ) : (
                         <span className="kp-chip kp-chip--ok">{l.decision === "confirm" ? "Confirmada" : l.decision === "modify" ? "Modificada" : "Excluida"}</span>
                       )}
@@ -353,7 +381,7 @@ export function InvoiceReview({
 
           {!approved && (
             <div className="kp-actions-bar">
-              <GatedButton label="Guardar revisión" reason={saveReason} busy={saving} onClick={() => void save()} variant="outline" />
+              <GatedButton label={matching ? "Guardar vinculación" : "Guardar revisión"} reason={saveReason} busy={saving} onClick={() => void save()} variant="outline" />
               <GatedButton label="Aprobar factura" reason={approveReason} onClick={() => setApproving(true)} />
             </div>
           )}
@@ -381,6 +409,7 @@ export function InvoiceReview({
           source={sourceFor(editingLine.number)}
           ingredients={ingredients}
           syncEnabled={sync}
+          receiptMode={matching}
           supplierRut={header.supplier_rut}
           focusField={editing.field}
           onClose={() => setEditing(null)}

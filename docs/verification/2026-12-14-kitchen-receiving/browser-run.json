@@ -1,0 +1,108 @@
+{
+  "run": "noygs",
+  "receipt": "20669259-a129-436f-9457-1e37f5dafd24",
+  "invoice": "f97d0c22-a8fb-47cd-bd41-f083da4073e6",
+  "log": [
+    {
+      "kind": "REAL",
+      "name": "k1-recepciones at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k2-entrada at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k3-decisiones at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "same-delivery tomato add offered for linking; counted lemon cannot be added; uncounted cilantro blocked",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k4-revisar at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k4-reintento at 390/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "MOCK",
+      "name": "POST connection reset → 'Reintentar la misma recepción' with the same request",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k5-registrada at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "retry after ambiguous send posts once",
+      "note": "receipt 20669259-a129-436f-9457-1e37f5dafd24; palta 24, cebolla 8.5, tomate 11.2 (not doubled), limón 3.4"
+    },
+    {
+      "kind": "REAL",
+      "name": "k5-detalle at 1440/390/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "kitchen_stock → Compras invoices 403",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "c1-recepciones at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "c2-elegir-recepcion at 1440/390/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "choosing a receipt matches nothing automatically",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "c2-vinculacion at 1440/430/390/375/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "onion 10 kg billed vs 8 kg received → 'faltan 2 kg' blocks; palta 6,78 kg ↔ 20 un confirmed explicitly with unit cost",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "c2-reabierta at 1440/390px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "save → reopen keeps all four matches; 1 entrega sin confirmar blocks approval",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "k1-progreso at 1440/390/320px, no horizontal overflow",
+      "note": ""
+    },
+    {
+      "kind": "REAL",
+      "name": "kitchen history shows link progress for the receipt",
+      "note": ""
+    }
+  ],
+  "errors": []
+}

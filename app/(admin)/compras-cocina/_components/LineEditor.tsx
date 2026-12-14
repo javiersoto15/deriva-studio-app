@@ -7,6 +7,7 @@ import {
   lineIssues,
   multiplyDecimal,
   uniqueIssues,
+  unlinkLine,
   type LineDraft,
 } from "../../../../src/kitchen-purchasing/invoice";
 import type {
@@ -40,6 +41,7 @@ export function LineEditor({
   syncEnabled,
   supplierRut,
   focusField,
+  receiptMode = false,
   onApply,
   onClose,
 }: {
@@ -50,6 +52,8 @@ export function LineEditor({
   syncEnabled: boolean;
   supplierRut: string;
   focusField?: string;
+  /** Invoice is matched to a kitchen receipt: stock fields come from the receipt. */
+  receiptMode?: boolean;
   onApply: (line: LineDraft) => void;
   onClose: () => void;
 }) {
@@ -104,7 +108,9 @@ export function LineEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const issues = uniqueIssues(lineIssues(draft, extracted, syncEnabled));
+  const issues = uniqueIssues(lineIssues(draft, extracted, syncEnabled, receiptMode));
+  const linked = Boolean(draft.receipt_line_id);
+  const [billedText, setBilledText] = useState(line.billed_quantity ?? "");
   const issueFor = (field: string) => (tried ? issues.find((i) => i.field === field)?.message : undefined);
   const editable = draft.decision === "modify" || draft.added;
   const ingredient = ingredients.find((i) => i.id === draft.stock_item_id);
@@ -174,7 +180,14 @@ export function LineEditor({
                 type="radio"
                 name={`decision-${draft.number}`}
                 checked={draft.decision === d.id}
-                onChange={() => set({ decision: d.id, save_mapping: d.id === "exclude" ? false : draft.save_mapping })}
+                onChange={() =>
+                  // An excluded line never keeps a receipt link.
+                  setDraft((cur) =>
+                    d.id === "exclude"
+                      ? { ...unlinkLine(cur), decision: d.id, save_mapping: false }
+                      : { ...cur, decision: d.id },
+                  )
+                }
               />
               <span>
                 <strong>{d.label}</strong>
@@ -213,124 +226,167 @@ export function LineEditor({
             </div>
           )}
 
-          <IngredientPicker
-            id={`kp-ing-${draft.number}`}
-            ingredients={ingredients}
-            value={draft.stock_item_id}
-            onChange={(i) => set({ stock_item_id: i.id, stock_unit: i.unit ?? undefined, stock_revision: undefined, movement_id: undefined })}
-          />
-          {issueFor("stock_item_id") && <p className="kp-error">{issueFor("stock_item_id")}</p>}
-          {siblings.length > 0 && (
-            <p className="kp-small kp-muted">
-              También facturada como:{" "}
-              {siblings.slice(0, 3).map((m, i) => (
-                <span key={i}>
-                  {i ? " · " : ""}
-                  {m.source_label} ({m.supplier_name ?? m.supplier_rut}{m.pack ? `, ${m.pack}` : ""})
-                </span>
-              ))}
-            </p>
-          )}
-
-          <fieldset className="kp-fieldset">
-            <legend>Recordar</legend>
-            <label className="kp-check">
-              <input type="radio" name={`map-${draft.number}`} checked={!draft.save_mapping} onChange={() => set({ save_mapping: false })} />
-              Solo esta factura
-            </label>
-            <label className="kp-check">
-              <input
-                type="radio"
-                name={`map-${draft.number}`}
-                checked={Boolean(draft.save_mapping)}
-                onChange={() => set({ save_mapping: true, mapping_revision: draft.mapping_revision ?? source?.suggested_mapping?.revision ?? 0 })}
-              />
-              Recordar para este proveedor
-            </label>
-            {draft.save_mapping && (
+          {linked ? (
+            <fieldset className="kp-fieldset">
+              <legend>Facturado · vinculado a la recepción</legend>
+              <p className="kp-small kp-muted">
+                Ingrediente {ingredient?.name ?? "de la recepción"} · llegó {quantity(draft.received_quantity)} {draft.stock_unit}. Lo que llegó, la conversión y el stock
+                vienen de la recepción; cambia el artículo en la tabla de vinculación.
+              </p>
               <div className="kp-grid-2">
-                <Field label="Unidad de compra" htmlFor="kp-pu" error={issueFor("purchase_unit")} hint="Como viene en la factura: caja, saco, kg…">
-                  <input id="kp-pu" className="kitchen-input" value={draft.purchase_unit ?? ""} onChange={(e) => set({ purchase_unit: e.target.value })} />
+                <Field
+                  label="Cantidad facturada"
+                  htmlFor="kp-billed"
+                  error={issueFor("billed_quantity")}
+                  hint={draft.decision === "modify" ? "Tal como la cobra el proveedor" : "Para corregirla, marca Modificar"}
+                >
+                  <input
+                    id="kp-billed"
+                    className="kitchen-input"
+                    inputMode="decimal"
+                    maxLength={32}
+                    readOnly={draft.decision !== "modify"}
+                    value={billedText}
+                    onChange={(e) => {
+                      setBilledText(e.target.value);
+                      const v = e.target.value.trim().replace(",", ".");
+                      set({ billed_quantity: /^\d+(\.\d+)?$/.test(v) ? v : "", delivery_confirmed: false });
+                    }}
+                  />
                 </Field>
-                <Field label="Formato (opcional)" htmlFor="kp-pack" hint="Ej.: caja 12 un">
-                  <input id="kp-pack" className="kitchen-input" value={draft.pack ?? ""} onChange={(e) => set({ pack: e.target.value })} />
+                <Field label="Unidad facturada" htmlFor="kp-billed-unit" hint="kg, caja, un…">
+                  <input
+                    id="kp-billed-unit"
+                    className="kitchen-input"
+                    readOnly={draft.decision !== "modify"}
+                    value={draft.purchase_unit ?? ""}
+                    onChange={(e) => set({ purchase_unit: e.target.value, delivery_confirmed: false })}
+                  />
                 </Field>
               </div>
+            </fieldset>
+          ) : (
+            <>
+          <IngredientPicker
+              id={`kp-ing-${draft.number}`}
+              ingredients={ingredients}
+              value={draft.stock_item_id}
+              onChange={(i) => set({ stock_item_id: i.id, stock_unit: i.unit ?? undefined, stock_revision: undefined, movement_id: undefined })}
+            />
+            {issueFor("stock_item_id") && <p className="kp-error">{issueFor("stock_item_id")}</p>}
+            {siblings.length > 0 && (
+              <p className="kp-small kp-muted">
+                También facturada como:{" "}
+                {siblings.slice(0, 3).map((m, i) => (
+                  <span key={i}>
+                    {i ? " · " : ""}
+                    {m.source_label} ({m.supplier_name ?? m.supplier_rut}{m.pack ? `, ${m.pack}` : ""})
+                  </span>
+                ))}
+              </p>
             )}
-          </fieldset>
-
-          <fieldset className="kp-fieldset">
-            <legend>Cantidad en unidad de stock{draft.stock_unit ? ` (${draft.stock_unit})` : ""}</legend>
-            <label className="kp-check">
-              <input
-                type="radio"
-                name={`conv-${draft.number}`}
-                checked={draft.conversionMode === "fixed"}
-                onChange={() => set({ conversionMode: "fixed" })}
-              />
-              Conversión fija · 1 {extracted?.unit ?? "unidad de compra"} = N {draft.stock_unit ?? "unidad de stock"}
-            </label>
-            <label className="kp-check">
-              <input
-                type="radio"
-                name={`conv-${draft.number}`}
-                checked={draft.conversionMode === "measured"}
-                onChange={() => set({ conversionMode: "measured", conversion: undefined })}
-              />
-              Peso o medida de esta entrega
-            </label>
-            {draft.conversionMode === "fixed" ? (
-              <Field label={`N ${draft.stock_unit ?? ""} por ${extracted?.unit ?? "unidad"}`} htmlFor="kp-conv" error={issueFor("conversion")}>
+  
+            <fieldset className="kp-fieldset">
+              <legend>Recordar</legend>
+              <label className="kp-check">
+                <input type="radio" name={`map-${draft.number}`} checked={!draft.save_mapping} onChange={() => set({ save_mapping: false })} />
+                Solo esta factura
+              </label>
+              <label className="kp-check">
                 <input
-                  id="kp-conv"
-                  className="kitchen-input"
-                  inputMode="decimal"
-                  value={convText}
-                  onChange={(e) => {
-                    setConvText(e.target.value);
-                    const c = parseDecimal(e.target.value);
-                    const invoiced = c && extracted?.quantity ? multiplyDecimal(extracted.quantity, c) : null;
-                    set({ conversion: c ?? undefined, invoiced_quantity: invoiced ?? draft.invoiced_quantity });
-                    if (invoiced) setInvText(invoiced);
-                  }}
+                  type="radio"
+                  name={`map-${draft.number}`}
+                  checked={Boolean(draft.save_mapping)}
+                  onChange={() => set({ save_mapping: true, mapping_revision: draft.mapping_revision ?? source?.suggested_mapping?.revision ?? 0 })}
                 />
-              </Field>
-            ) : null}
-            <div className="kp-grid-2">
-              <Field
-                label={`Facturado (${draft.stock_unit ?? "unidad de stock"})`}
-                htmlFor="kp-inv"
-                error={issueFor("invoiced_quantity")}
-                hint={draft.conversionMode === "fixed" ? "Calculado con la conversión" : "Lo que dice la factura, en unidad de stock"}
-              >
+                Recordar para este proveedor
+              </label>
+              {draft.save_mapping && (
+                <div className="kp-grid-2">
+                  <Field label="Unidad de compra" htmlFor="kp-pu" error={issueFor("purchase_unit")} hint="Como viene en la factura: caja, saco, kg…">
+                    <input id="kp-pu" className="kitchen-input" value={draft.purchase_unit ?? ""} onChange={(e) => set({ purchase_unit: e.target.value })} />
+                  </Field>
+                  <Field label="Formato (opcional)" htmlFor="kp-pack" hint="Ej.: caja 12 un">
+                    <input id="kp-pack" className="kitchen-input" value={draft.pack ?? ""} onChange={(e) => set({ pack: e.target.value })} />
+                  </Field>
+                </div>
+              )}
+            </fieldset>
+  
+            <fieldset className="kp-fieldset">
+              <legend>Cantidad en unidad de stock{draft.stock_unit ? ` (${draft.stock_unit})` : ""}</legend>
+              <label className="kp-check">
                 <input
-                  id="kp-inv"
-                  className="kitchen-input"
-                  inputMode="decimal"
-                  readOnly={draft.conversionMode === "fixed"}
-                  value={invText}
-                  onChange={(e) => {
-                    setInvText(e.target.value);
-                    set({ invoiced_quantity: parseDecimal(e.target.value) ?? "" });
-                  }}
+                  type="radio"
+                  name={`conv-${draft.number}`}
+                  checked={draft.conversionMode === "fixed"}
+                  onChange={() => set({ conversionMode: "fixed" })}
                 />
-              </Field>
-              <Field label={`Recibido (${draft.stock_unit ?? "unidad de stock"})`} htmlFor="kp-rec" error={issueFor("received_quantity")} hint="Siempre lo ingresa quien recibe. 0 si no llegó.">
+                Conversión fija · 1 {extracted?.unit ?? "unidad de compra"} = N {draft.stock_unit ?? "unidad de stock"}
+              </label>
+              <label className="kp-check">
                 <input
-                  id="kp-rec"
-                  className="kitchen-input"
-                  inputMode="decimal"
-                  data-autofocus={focusField === "received_quantity" ? true : undefined}
-                  value={recText}
-                  onChange={(e) => {
-                    setRecText(e.target.value);
-                    set({ received_quantity: parseDecimal(e.target.value) ?? (e.target.value.trim() === "0" ? "0" : "") });
-                  }}
+                  type="radio"
+                  name={`conv-${draft.number}`}
+                  checked={draft.conversionMode === "measured"}
+                  onChange={() => set({ conversionMode: "measured", conversion: undefined })}
                 />
-              </Field>
-            </div>
-            {shortage > 0 && <p className="kp-small kp-attention-text">Faltante en disputa: {money(shortage)} no recibido. El costo usa lo facturado; el stock, lo recibido.</p>}
-          </fieldset>
+                Peso o medida de esta entrega
+              </label>
+              {draft.conversionMode === "fixed" ? (
+                <Field label={`N ${draft.stock_unit ?? ""} por ${extracted?.unit ?? "unidad"}`} htmlFor="kp-conv" error={issueFor("conversion")}>
+                  <input
+                    id="kp-conv"
+                    className="kitchen-input"
+                    inputMode="decimal"
+                    value={convText}
+                    onChange={(e) => {
+                      setConvText(e.target.value);
+                      const c = parseDecimal(e.target.value);
+                      const invoiced = c && extracted?.quantity ? multiplyDecimal(extracted.quantity, c) : null;
+                      set({ conversion: c ?? undefined, invoiced_quantity: invoiced ?? draft.invoiced_quantity });
+                      if (invoiced) setInvText(invoiced);
+                    }}
+                  />
+                </Field>
+              ) : null}
+              <div className="kp-grid-2">
+                <Field
+                  label={`Facturado (${draft.stock_unit ?? "unidad de stock"})`}
+                  htmlFor="kp-inv"
+                  error={issueFor("invoiced_quantity")}
+                  hint={draft.conversionMode === "fixed" ? "Calculado con la conversión" : "Lo que dice la factura, en unidad de stock"}
+                >
+                  <input
+                    id="kp-inv"
+                    className="kitchen-input"
+                    inputMode="decimal"
+                    readOnly={draft.conversionMode === "fixed"}
+                    value={invText}
+                    onChange={(e) => {
+                      setInvText(e.target.value);
+                      set({ invoiced_quantity: parseDecimal(e.target.value) ?? "" });
+                    }}
+                  />
+                </Field>
+                <Field label={`Recibido (${draft.stock_unit ?? "unidad de stock"})`} htmlFor="kp-rec" error={issueFor("received_quantity")} hint="Siempre lo ingresa quien recibe. 0 si no llegó.">
+                  <input
+                    id="kp-rec"
+                    className="kitchen-input"
+                    inputMode="decimal"
+                    data-autofocus={focusField === "received_quantity" ? true : undefined}
+                    value={recText}
+                    onChange={(e) => {
+                      setRecText(e.target.value);
+                      set({ received_quantity: parseDecimal(e.target.value) ?? (e.target.value.trim() === "0" ? "0" : "") });
+                    }}
+                  />
+                </Field>
+              </div>
+              {shortage > 0 && <p className="kp-small kp-attention-text">Faltante en disputa: {money(shortage)} no recibido. El costo usa lo facturado; el stock, lo recibido.</p>}
+            </fieldset>
+            </>
+          )}
 
           <div className="kp-grid-2">
             <Field label="Base de costo" htmlFor="kp-basis">
@@ -358,7 +414,7 @@ export function LineEditor({
             <textarea id="kp-evidence" className="kitchen-input" rows={2} value={draft.evidence ?? ""} onChange={(e) => set({ evidence: e.target.value })} />
           </Field>
 
-          {syncEnabled && receivedPositive && (
+          {syncEnabled && receivedPositive && !linked && (
             <fieldset className="kp-fieldset">
               <legend>Entrada al stock</legend>
               <Field label="Llegó el" htmlFor="kp-received-at" error={issueFor("received_at")}>

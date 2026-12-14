@@ -22,7 +22,9 @@ import type {
   Problem,
   PurchaseMapping,
   PurchasePrice,
+  Receipt,
   ReceiptCandidates,
+  ReceiptList,
   Recipe,
   RecipeImpact,
   RecipeInput,
@@ -215,6 +217,10 @@ export const purchasingAPI = {
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") params.set(k, String(v));
     return request<ReceiptCandidates>(`/ingredients/${id(itemId)}/receipt-candidates?${params}`);
   },
+  // Kitchen deliveries (read-only here; kitchen records them in Stock de cocina).
+  receipts: (before?: string, limit = 50) =>
+    request<ReceiptList>(`/receipts?limit=${limit}${before ? "&before=" + id(before) : ""}`, { base: "/api/kitchen-stock" }),
+  receipt: (receiptId: string) => request<Receipt>(`/receipts/${id(receiptId)}`, { base: "/api/kitchen-stock" }),
   // Recipes and portions
   listRecipes: (serviceDate: string) =>
     request<{ recipes: Recipe[] }>(`/recipes?service_date=${serviceDate}`),
