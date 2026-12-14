@@ -348,11 +348,12 @@ test("legacy backend (no operations) keeps the legacy views untouched", () => {
     assert.ok(!html.includes("Contar refrigerador"));
     assert.ok(!html.includes("Ingreso de proveedor"));
     assert.ok(!html.includes("Reponer desde Bodega"));
+    assert.ok(!html.includes("Reponer refrigerador"));
     assert.ok(html.includes(">Conteo<"));
   }
 });
 
-test("storage with operations offers supplier receipt and refill beside withdrawal", () => {
+test("storage with operations offers supplier receipt, fridge refill and cleaning transfer beside withdrawal", () => {
   const html = renderToStaticMarkup(
     createElement(SalonWorkspace, {
       initialSnapshot: snapshot,
@@ -362,7 +363,8 @@ test("storage with operations offers supplier receipt and refill beside withdraw
   );
   assert.equal((html.match(/>Registrar retiro</g) ?? []).length, 1);
   assert.ok(html.includes(">Ingreso de proveedor<"));
-  assert.ok(html.includes(">Reponer desde Bodega<"));
+  assert.ok(html.includes(">Reponer refrigerador<"));
+  assert.ok(html.includes(">Reponer Limpieza<"));
 });
 
 test("count review shows lanes, chips and the discrepancy exception", () => {
@@ -400,40 +402,47 @@ test("count review shows lanes, chips and the discrepancy exception", () => {
   assert.ok(html.includes("Guardar 2 conteos"));
 });
 
-test("refill: staff get static guidance, managers a gated link button disabled on unit mismatch", () => {
-  const render = (canConfirm: boolean, sourceId: string) =>
+test("cleaning transfer: staff get static guidance, managers a gated link button disabled on unit mismatch", () => {
+  const storeClean = item("salon_sc", "storage", "Detergente Lavaloza", "12", "litros");
+  const cleanClean = item("salon_cc", "cleaning", "Detergente Lavaloza", "2", "litros");
+  const storeBleach = item("salon_sb", "storage", "Cloro Tradicional", "4", "bidones");
+  const cleanBleach = item("salon_cb", "cleaning", "Cloro Tradicional", "1", "litros");
+  const all = [...items, storeClean, cleanClean, storeBleach, cleanBleach];
+  const render = (
+    canConfirm: boolean,
+    sourceId: string,
+    links: OperationsSnapshot["links"] = [],
+    quantity = "",
+  ) =>
     renderToStaticMarkup(
       createElement(TransferEditor, {
-        draft: { sourceId, destinationId: "", quantity: "" },
-        items,
-        operations: ops({ can_confirm_links: canConfirm }),
+        draft: { sourceId, destinationId: "", quantity },
+        items: all,
+        operations: ops({ items: all, can_confirm_links: canConfirm, links }),
         locked: false,
         onChange: () => {},
         onSubmit: () => {},
         onConfirmLink: () => {},
       }),
     );
-  assert.ok(render(true, "salon_sg").includes("No se pueden vincular: Bodega lo cuenta en cajas"));
-  assert.ok(!render(true, "salon_sg").includes("Confirma el vínculo"));
-  const staff = render(false, "salon_sw");
+  assert.ok(render(true, "salon_sb").includes("No se pueden vincular: Bodega lo cuenta en bidones"));
+  assert.ok(render(true, "salon_sb").includes("Unidades distintas: no se puede vincular"));
+  const staff = render(false, "salon_sc");
   assert.ok(staff.includes("Pídele a un encargado"));
   assert.ok(!staff.includes("Confirmar vínculo"));
-  assert.ok(render(true, "salon_sw").includes(">Confirmar vínculo<"));
-  assert.ok(
-    render(true, "salon_sg").includes("Unidades distintas: no se puede vincular"),
+  assert.ok(render(true, "salon_sc").includes(">Confirmar vínculo<"));
+  const linked = render(
+    false,
+    "salon_sc",
+    [{ source_item_id: "salon_sc", destination_item_id: "salon_cc" }],
+    "30",
   );
-  const linked = renderToStaticMarkup(
-    createElement(TransferEditor, {
-      draft: { sourceId: "salon_sw", destinationId: "", quantity: "30" },
-      items,
-      operations: ops({
-        links: [{ source_item_id: "salon_sw", destination_item_id: "salon_fw" }],
-      }),
-      locked: false,
-      onChange: () => {},
-      onSubmit: () => {},
-      onConfirmLink: () => {},
-    }),
-  );
-  assert.ok(linked.includes("Usar 24"));
+  assert.ok(linked.includes("Usar 12"));
+  // A fridge product never moves through /transfers: it points to the refill flow.
+  const fridge = render(true, "salon_sw", [
+    { source_item_id: "salon_sw", destination_item_id: "salon_fw" },
+  ]);
+  assert.ok(fridge.includes("Este artículo va al refrigerador"));
+  assert.ok(!fridge.includes("transfer-quantity"));
+  assert.ok(!render(true, "salon_sw").includes("salon_fw"));
 });

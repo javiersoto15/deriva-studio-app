@@ -12,6 +12,7 @@ import type {
   LinkPayload,
   TransferPayload,
   ReceiptPayload,
+  RefillPayload,
 } from "./operations";
 export type PendingMutation =
   | { kind: "create"; payload: CreatePayload }
@@ -20,6 +21,7 @@ export type PendingMutation =
   | { kind: "count"; payload: CountPayload }
   | { kind: "correction"; payload: CorrectionPayload }
   | { kind: "transfer"; payload: TransferPayload }
+  | { kind: "refill"; payload: RefillPayload }
   | { kind: "receipt"; payload: ReceiptPayload }
   | { kind: "link"; payload: LinkPayload };
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -36,6 +38,30 @@ export function clearPending(storage: StorageLike, uid: string) {
 }
 const id = (v: unknown) =>
   typeof v === "string" && /^salon_[A-Za-z0-9_-]{1,100}$/.test(v);
+const rev = (r: unknown) => Number.isSafeInteger(r) && (r as number) >= 0;
+/** 1..50 rows, no item repeated anywhere, before ≥ 0, quantity > 0. */
+function validRefillRows(rows: unknown): boolean {
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 50)
+    return false;
+  const seen = new Set<string>();
+  return rows.every((r: Record<string, unknown>) => {
+    if (!r || !id(r.source_item_id) || !id(r.destination_item_id)) return false;
+    for (const k of [r.source_item_id, r.destination_item_id] as string[]) {
+      if (seen.has(k)) return false;
+      seen.add(k);
+    }
+    const before =
+      typeof r.before_quantity === "string" ? parseQuantity(r.before_quantity) : null;
+    const qty = typeof r.quantity === "string" ? parseQuantity(r.quantity) : null;
+    return (
+      before !== null &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(r.expected_source_revision) &&
+      rev(r.expected_destination_revision)
+    );
+  });
+}
 export function readPending(
   storage: StorageLike,
   uid: string,
@@ -50,7 +76,6 @@ export function readPending(
       typeof p.amount === "string" ? parseQuantity(p.amount) : null;
     const qty =
       typeof p.quantity === "string" ? parseQuantity(p.quantity) : null;
-    const rev = (r: unknown) => Number.isSafeInteger(r) && (r as number) >= 0;
     if (
       v.kind === "count" &&
       Array.isArray(p.rows) &&
@@ -65,6 +90,7 @@ export function readPending(
       )
     )
       return v;
+    if (v.kind === "refill" && validRefillRows(p.rows)) return v;
     if (
       v.kind === "correction" &&
       typeof p.observation_id === "string" &&

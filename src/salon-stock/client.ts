@@ -16,7 +16,9 @@ import type {
 import {
   normalizeOperations,
   normalizeOperationResult,
+  normalizeRefillResult,
   type CountPayload,
+  type RefillPayload,
   type CorrectionPayload,
   type LinkPayload,
   type TransferPayload,
@@ -169,6 +171,14 @@ export const operationsAPI = {
     ),
   link: (payload: LinkPayload) =>
     request("/links", post(payload), (v) => normalizeOperationResult(v)),
+  previewRefill: (payload: RefillPayload) =>
+    request("/refills/preview", post(payload), (v) =>
+      normalizeRefillResult(v, payload.rows, true),
+    ),
+  refill: (payload: RefillPayload) =>
+    request("/refills", post(payload), (v) =>
+      normalizeRefillResult(v, payload.rows, false),
+    ),
   transfer: (payload: TransferPayload) =>
     request("/transfers", post(payload), (v) => normalizeOperationResult(v)),
   receipt: (payload: ReceiptPayload) =>
