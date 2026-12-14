@@ -502,6 +502,404 @@
     font-size: 23px;
   }
 }
+/* ---------- Recepciones (kitchen receiving) ---------- */
+.kitchen-segments {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--kitchen-line);
+  margin: 8px 0 20px;
+}
+.kitchen-segments button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--kitchen-muted);
+  cursor: pointer;
+}
+.kitchen-segments button[aria-current="page"] {
+  color: inherit;
+  font-weight: 500;
+  border-bottom-color: var(--kitchen-brown);
+}
+.kitchen-segments button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.kitchen-receiving {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+  min-width: 0;
+}
+.kitchen-receiving > .kitchen-notice,
+.kitchen-receiving > .kitchen-callout {
+  margin: 0;
+}
+.kitchen-receiving h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1.1;
+  margin: 2px 0 0;
+}
+.kitchen-receiving h2:focus {
+  outline: none;
+}
+.kitchen-kicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--kitchen-muted);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kitchen-receiving .kitchen-help {
+  margin: 0;
+}
+.kitchen-receiving-new {
+  min-height: 52px;
+}
+.kitchen-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kitchen-muted);
+  margin: 6px 0 0;
+}
+.kitchen-section-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.kitchen-receipts,
+.kitchen-receipt-lines,
+.kitchen-receiving-lines,
+.kitchen-ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kitchen-receipts {
+  border-top: 1px solid var(--kitchen-line);
+}
+.kitchen-receipts > li {
+  border-bottom: 1px solid var(--kitchen-line);
+}
+.kitchen-receipt-row {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 0;
+  min-height: 64px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kitchen-receipt-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.kitchen-receipt-name strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+.kitchen-receipt-name .stock-mono,
+.kitchen-receipt-name small {
+  font-size: 12px;
+  color: var(--kitchen-muted);
+  line-height: 1.4;
+}
+.kitchen-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-left: 3px solid rgba(94, 35, 15, 0.32);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kitchen-muted);
+  white-space: nowrap;
+}
+.kitchen-chip--attention {
+  color: #7a4a12;
+  border-left-color: #b87333;
+  background: #fbf3e8;
+}
+.kitchen-chip--ok,
+.kitchen-chip--done {
+  color: #00311f;
+  border-left-color: #00311f;
+}
+.kitchen-receipt-lines {
+  padding: 0 0 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kitchen-receipt-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.kitchen-receipt-lines li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kitchen-receipt-lines small {
+  color: var(--kitchen-muted);
+  font-size: 12px;
+}
+.kitchen-receiving-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.kitchen-receiving-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.kitchen-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kitchen-field > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.kitchen-field em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--kitchen-muted);
+}
+.kitchen-field small {
+  font-size: 12px;
+  color: var(--kitchen-muted);
+}
+.kitchen-field--wide {
+  grid-column: 1 / -1;
+}
+.kitchen-receiving-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kitchen-receiving .kitchen-matches {
+  margin: 0;
+}
+.kitchen-receiving .kitchen-matches button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.kitchen-receiving .kitchen-matches button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.kitchen-receiving .kitchen-matches small {
+  border: 0;
+  margin-top: 2px;
+}
+.kitchen-receiving-lines > li {
+  border-bottom: 1px solid var(--kitchen-line);
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kitchen-receiving-lines > li.is-flagged {
+  background: #f8ebe7;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.kitchen-receiving-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+.kitchen-qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kitchen-qty .kitchen-input {
+  width: 84px;
+  text-align: right;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  border-color: var(--kitchen-brown);
+}
+.kitchen-qty > span {
+  font-size: 13px;
+  color: var(--kitchen-muted);
+  min-width: 28px;
+}
+.kitchen-remove {
+  font-size: 12px;
+  min-height: 44px;
+}
+.kitchen-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kitchen-decision-fact {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+.kitchen-radio {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  min-height: 52px;
+  background: var(--kitchen-field);
+  border: 1px solid rgba(94, 35, 15, 0.32);
+  cursor: pointer;
+}
+.kitchen-radio.is-on {
+  border-color: var(--kitchen-brown);
+  box-shadow: inset 0 0 0 1px var(--kitchen-brown);
+}
+.kitchen-radio input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--kitchen-brown);
+  flex-shrink: 0;
+}
+.kitchen-radio span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.kitchen-radio small {
+  font-size: 13px;
+  color: var(--kitchen-muted);
+}
+.kitchen-attention {
+  color: #7a4a12;
+}
+.kitchen-muted {
+  color: var(--kitchen-muted);
+}
+.kitchen-receiving-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--kitchen-line);
+}
+.kitchen-receiving-foot .stock-button {
+  min-height: 52px;
+}
+.kitchen-receipt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--kitchen-field);
+  border: 1px solid var(--kitchen-line);
+  overflow-wrap: anywhere;
+}
+.kitchen-receipt-card .stock-mono {
+  font-size: 12px;
+  color: var(--kitchen-muted);
+}
+.kitchen-ledger li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--kitchen-line);
+  font-size: 14px;
+}
+.kitchen-ledger li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kitchen-ledger strong {
+  font-weight: 500;
+}
+.kitchen-ledger small {
+  font-size: 12px;
+  color: var(--kitchen-muted);
+}
+.kitchen-ledger-qty {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kitchen-ledger-qty s {
+  color: var(--kitchen-muted);
+}
+.kitchen-ledger.is-muted {
+  opacity: 0.6;
+}
+.kitchen-callout--blocking {
+  background: #f8ebe7;
+  border-color: #8e2a1c;
+  color: #8e2a1c;
+}
+.kitchen-callout--blocking .stock-button {
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .kitchen-receiving-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kitchen-receiving-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kitchen-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 32px;
+    padding: 0;
+  }
+  .kitchen-receiving h2 {
+    font-size: 28px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .kitchen-shell * {
     transition: none !important;

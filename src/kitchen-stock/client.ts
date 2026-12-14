@@ -2,6 +2,12 @@
 import { getFirebaseAuth } from "../auth/firebase";
 import { normalizeHistory, normalizeItem, normalizeSnapshot } from "./model";
 import type { AdjustmentPayload, CreatePayload, KitchenItem } from "./types";
+import type {
+  Receipt,
+  ReceiptCandidates,
+  ReceiptCreate,
+  ReceiptList,
+} from "../kitchen-purchasing/types";
 export class KitchenRequestError extends Error {
   constructor(
     public status: number | null,
@@ -104,11 +110,59 @@ export const getKitchenHistory = (id: string, beforeRevision?: number) =>
     { method: "GET" },
     normalizeHistory,
   );
+const asReceipt = (b: unknown): Receipt => {
+  const r = b as Receipt;
+  if (!r || typeof r.id !== "string" || !Array.isArray(r.lines)) throw new Error("invalid receipt");
+  return r;
+};
+export const listReceipts = (before?: string) =>
+  request(
+    `/receipts?limit=50${before ? "&before=" + encodeURIComponent(before) : ""}`,
+    { method: "GET" },
+    (b): ReceiptList => {
+      const list = (b as ReceiptList)?.receipts;
+      if (!Array.isArray(list)) throw new Error("invalid receipts");
+      return { receipts: list.map(asReceipt) };
+    },
+  );
+export const getReceipt = (id: string) =>
+  request(`/receipts/${encodeURIComponent(id)}`, { method: "GET" }, asReceipt);
+/** 201 = recorded; 200 = exact retry, replayed with its current status. */
+export const createReceipt = (payload: ReceiptCreate) =>
+  request(
+    "/receipts",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    asReceipt,
+  );
+export const getReceiptCandidates = (
+  itemId: string,
+  q: { received_at: string; quantity?: string; limit?: number },
+) => {
+  const params = new URLSearchParams({ received_at: q.received_at, limit: String(q.limit ?? 100) });
+  if (q.quantity) params.set("quantity", q.quantity);
+  return request(
+    `/items/${encodeURIComponent(itemId)}/receipt-candidates?${params}`,
+    { method: "GET" },
+    (b): ReceiptCandidates => {
+      const c = b as ReceiptCandidates;
+      if (!c || !Number.isSafeInteger(c.stock_revision) || !Array.isArray(c.candidates)) throw new Error("invalid candidates");
+      return c;
+    },
+  );
+};
 export const kitchenAPI = {
   list: getKitchenStock,
   create: createIngredient,
   adjust: adjustIngredient,
   history: getKitchenHistory,
+  receipts: listReceipts,
+  receipt: getReceipt,
+  createReceipt,
+  receiptCandidates: getReceiptCandidates,
 };
 export type KitchenAPI = typeof kitchenAPI;
 export function requestMessage(e: unknown): string {

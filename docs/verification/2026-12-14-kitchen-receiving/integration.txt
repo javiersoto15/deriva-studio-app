@@ -1,0 +1,13 @@
+✔ setup: synthetic ingredients with physical counts (kitchen_stock via BFF) — arrival 2026-12-14T19:21:00.000Z, RUT 76316120-K
+✔ roles: no bearer 401; member 403; kitchen_stock lists receipts; kitchen_stock cannot open Compras
+✔ candidates: tomato add after arrival is offered as 'same delivery'; lemon count after arrival blocks adding — tomato movement 0ca3a4bc-0d5c-432d-b765-28578ef6c583, lemon count 325e634d-535a-4a44-a2d5-af74fe13b965
+✔ refusals are definite and apply nothing: count overlap, duplicate add, uncounted item — receipt_count_overlap · possible_existing_receipt · physical_count_required
+✔ confirm once: add palta (un) + cebolla, link tomato entry, lemon already in count — receipt ead2fe8d-b60f-499f-a7fe-8a0dd2f33388 · palta 4→24 · cebolla 0.5→8.5 · tomate 11.2 (not doubled) · limón 3.4
+✔ retry safety: exact retry replays (200, no double posting); changed body with same id → idempotency_mismatch; reused guía → duplicate_receipt_reference — stock unchanged after replay and refusals
+✔ invoice-first is allowed: manager uploads the XML; it waits for a match — invoice a777e293-372a-4463-acf1-ab5be2f8713f · needs_review
+✔ match: palta 6,78 kg ↔ 20 un confirmed, cebolla 10 kg vs 8 kg stays unconfirmed and blocks — lines_blocking=1 · kitchen sees 4 de 4 vinculadas
+✔ guards: comparable mismatch cannot be confirmed; dropping all links → receipt_link_required; billed change needs modify + evidence — receipt_quantity_mismatch · receipt_link_required · billed_quantity_mismatch
+✔ second invoice cannot claim a receipt line held by the first → receipt_line_already_linked
+✔ resolve the onion (credit note for 2 kg: billed 8 kg, modify + evidence), approve WITH legacy sync on → no stock posted — stock unchanged {"palta":"24","cebolla":"8.5","tomate":"11.2","limon":"3.4"} · receipt Costeada · palta price {"unit":"1691.6000","billed":"6.78","billed_unit_cost":"4989.9705"} · sync restored off
+
+11/11 passed

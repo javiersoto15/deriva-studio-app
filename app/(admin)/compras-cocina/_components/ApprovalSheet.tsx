@@ -13,6 +13,8 @@ import type { Invoice, Settings } from "../../../../src/kitchen-purchasing/types
 import { Banner, Loading, Sheet, newRequestId, sessionStore } from "./ui";
 
 const LINE_CODES = new Set(["stock_revision_changed", "receipt_count_overlap", "physical_count_required", "possible_existing_receipt", "movement_already_linked", "receipt_evidence_required", "receiving_evidence_required"]);
+/** Receipt-linked problems are about the match, not about stock posting. */
+const RECEIPT_LINE_CODES = new Set(["delivery_confirmation_required", "receipt_quantity_mismatch", "billed_quantity_mismatch", "receipt_line_required", "receipt_line_already_linked", "receipt_item_mismatch"]);
 
 export function ApprovalSheet({
   api,
@@ -33,7 +35,7 @@ export function ApprovalSheet({
   onOpenInvoice: (id: string) => void;
 }) {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [error, setError] = useState<{ text: string; ambiguous?: boolean; reused?: boolean; line?: number; existing?: string } | null>(null);
+  const [error, setError] = useState<{ text: string; ambiguous?: boolean; reused?: boolean; line?: number; field?: string; existing?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [settingsChanged, setSettingsChanged] = useState(false);
 
@@ -52,7 +54,9 @@ export function ApprovalSheet({
   }, [readSettings]);
 
   const saved = draftsFromInvoice(invoice);
-  const sync = settings?.stock_sync_enabled ?? false;
+  const linked = saved.some((l) => Boolean(l.receipt_line_id));
+  // A receipt-linked invoice never moves stock, whatever the legacy setting says.
+  const sync = (settings?.stock_sync_enabled ?? false) && !linked;
   const ledger = approvalLedger(saved, sync);
   const excluded = saved.filter((l) => l.decision === "exclude");
 
@@ -83,8 +87,8 @@ export function ApprovalSheet({
       if (e.code === "request_reused") return setError({ text: errorMessage(e), reused: true });
       if (e.code === "invoice_revision") return setError({ text: "Alguien guardó esta factura. Cierra y revisa la versión nueva antes de aprobar." });
       if (e.problem?.existing_invoice_id) return setError({ text: errorMessage(e), existing: e.problem.existing_invoice_id });
-      if (LINE_CODES.has(e.code) && e.problem?.line_number)
-        return setError({ text: errorMessage(e), line: e.problem.line_number });
+      if ((LINE_CODES.has(e.code) || RECEIPT_LINE_CODES.has(e.code)) && e.problem?.line_number)
+        return setError({ text: errorMessage(e), line: e.problem.line_number, field: RECEIPT_LINE_CODES.has(e.code) ? undefined : "stock_action" });
       if (e.ambiguous)
         return setError({
           text: "No sabemos si se aprobó. Reintenta: usamos la misma solicitud, así que no se duplica.",
@@ -125,7 +129,7 @@ export function ApprovalSheet({
           ) : error?.reused ? (
             <button className="stock-button" disabled={busy} onClick={() => void approve(true)}>Confirmar de nuevo</button>
           ) : error?.line ? (
-            <button className="stock-button" onClick={() => onLineProblem(error.line!, "stock_action")}>Ir a la línea {error.line}</button>
+            <button className="stock-button" onClick={() => onLineProblem(error.line!, error.field)}>Ir a la línea {error.line}</button>
           ) : (
             <button className="stock-button" data-autofocus disabled={!settings || busy} onClick={() => void approve()}>
               {busy ? "Aprobando…" : sync ? "Aprobar y sumar al stock" : "Aprobar sin mover stock"}
@@ -139,7 +143,11 @@ export function ApprovalSheet({
       ) : (
         <>
           <p className={`kp-sync ${sync ? "kp-sync--on" : ""}`}>
-            {sync ? "Stock activado: lo recibido se suma al stock de cocina." : "Stock desactivado: se registran precios y costos; el stock no se mueve."}
+            {linked
+              ? "Ni vincular ni aprobar esta factura modifica el stock: cocina ya lo registró en la recepción. Se publican los costos."
+              : sync
+                ? "Stock activado: lo recibido se suma al stock de cocina."
+                : "Stock desactivado: se registran precios y costos; el stock no se mueve."}
           </p>
           {settingsChanged && <Banner tone="attention">El modo de stock cambió. Este resumen ya refleja el modo nuevo.</Banner>}
           <h3 className="kp-section-title">Qué pasa al aprobar</h3>

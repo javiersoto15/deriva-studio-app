@@ -1,7 +1,8 @@
 // Invoice line-review model (handoff §4–§5). Pure functions only.
 // The client mirrors backend validation to explain what is missing BEFORE a
 // PATCH; the backend stays authoritative and its codes win on conflict.
-import type { Invoice, InvoiceHeader, InvoiceLine, InvoiceReview, ReviewLine } from "./types";
+import { compareDelivery, normalizeUnit, receiptUnitCost } from "./receipts";
+import type { Invoice, InvoiceHeader, InvoiceLine, InvoiceReview, ReceiptLine, ReviewLine } from "./types";
 
 export type Decision = NonNullable<ReviewLine["decision"]>;
 export type StockAction = NonNullable<ReviewLine["stock_action"]>;
@@ -129,7 +130,13 @@ export function withConversion(line: LineDraft, extractedQuantity: string | unde
 // ---------- validation mirror ----------
 export type LineIssue = { field: string; message: string };
 
-export function lineIssues(line: LineDraft, extracted: InvoiceLine["extracted"] | undefined, syncEnabled: boolean): LineIssue[] {
+export function lineIssues(
+  line: LineDraft,
+  extracted: InvoiceLine["extracted"] | undefined,
+  syncEnabled: boolean,
+  /** True when any line of the invoice is matched to a kitchen receipt. */
+  receiptMode = false,
+): LineIssue[] {
   const out: LineIssue[] = [];
   const evidence = (line.evidence ?? "").trim();
   if (!line.decision) return [{ field: "decision", message: "Decide: confirmar, modificar o excluir" }];
@@ -140,6 +147,20 @@ export function lineIssues(line: LineDraft, extracted: InvoiceLine["extracted"] 
   }
   if (extracted?.uncertain_fields?.length && !line.verified)
     out.push({ field: "verified", message: "Verifica los valores dudosos" });
+  if (line.receipt_line_id) {
+    // Matched to a delivery: quantities, conversion and stock come from the receipt.
+    if (!positive(line.billed_quantity) || !line.purchase_unit?.trim())
+      out.push({ field: "billed_quantity", message: "Falta lo facturado (cantidad y unidad)" });
+    else if (extracted && !billedMatchesDocument(line, extracted) && (line.decision !== "modify" || !evidence))
+      out.push({ field: "evidence", message: "Lo facturado difiere del documento: modifica y anota el motivo" });
+    if ((line.cost_clp ?? 0) !== line.amount_clp && !evidence)
+      out.push({ field: "evidence", message: "El costo difiere del monto: anota el motivo" });
+    return out;
+  }
+  if (receiptMode) {
+    out.push({ field: "receipt_line_id", message: "Elige qué llegó de la recepción" });
+    return out;
+  }
   if (!line.stock_item_id || !line.stock_unit?.trim())
     out.push({ field: "stock_item_id", message: "Elige el ingrediente" });
   if (line.conversionMode === "fixed" && !positive(line.conversion))
@@ -225,6 +246,14 @@ export function buildInvoiceReview(revision: number, header: HeaderDraft, lines:
           credit_line_number: out.credit_line_number,
         };
       }
+      if (out.receipt_line_id) {
+        // The server derives conversion, stock quantities, timing and movement from the receipt.
+        for (const k of RECEIPT_DERIVED) delete out[k];
+        out.delivery_confirmed = Boolean(l.delivery_confirmed);
+        return stripEmpty(out);
+      }
+      delete out.billed_quantity;
+      delete out.delivery_confirmed;
       if (!out.save_mapping) delete out.save_mapping;
       for (const k of Object.keys(out) as (keyof ReviewLine)[])
         if (out[k] === undefined || out[k] === "") delete out[k];
@@ -234,6 +263,77 @@ export function buildInvoiceReview(revision: number, header: HeaderDraft, lines:
     }),
   };
 }
+
+const RECEIPT_DERIVED = [
+  "conversion",
+  "stock_action",
+  "movement_id",
+  "stock_revision",
+  "distinct_receipt_movement_ids",
+  "invoiced_quantity",
+  "received_quantity",
+  "received_at",
+  "save_mapping",
+  "mapping_revision",
+] as const;
+
+function stripEmpty(out: ReviewLine): ReviewLine {
+  for (const k of Object.keys(out) as (keyof ReviewLine)[]) if (out[k] === undefined || out[k] === "") delete out[k];
+  return out;
+}
+
+// ---------- receipt matching ----------
+export const receiptMode = (lines: LineDraft[]) => lines.some((l) => Boolean(l.receipt_line_id));
+
+/** Billed quantity/unit as the document reads them (exact decimal, normalized unit). */
+export function billedMatchesDocument(
+  line: Pick<LineDraft, "billed_quantity" | "purchase_unit">,
+  extracted: NonNullable<InvoiceLine["extracted"]>,
+): boolean {
+  return sameQuantity(line.billed_quantity, extracted.quantity) && normalizeUnit(line.purchase_unit) === normalizeUnit(extracted.unit);
+}
+
+/**
+ * Point an invoice line at one delivered item. Billed quantity defaults to what
+ * the document reads (kept exactly as the supplier wrote it); no stock fields.
+ */
+export function linkLine(line: LineDraft, item: ReceiptLine, extracted: InvoiceLine["extracted"] | undefined): LineDraft {
+  const next: LineDraft = {
+    ...line,
+    receipt_line_id: item.id,
+    stock_item_id: item.stock_item_id,
+    stock_unit: item.stock_unit,
+    billed_quantity: line.billed_quantity || extracted?.quantity || "",
+    purchase_unit: line.purchase_unit || extracted?.unit || "",
+    delivery_confirmed: false,
+    decision: line.decision ?? "confirm",
+    conversionMode: "measured",
+    save_mapping: false,
+    invoiced_quantity: item.quantity,
+    received_quantity: item.quantity,
+  };
+  for (const k of ["conversion", "stock_action", "movement_id", "stock_revision", "distinct_receipt_movement_ids", "received_at", "mapping_revision"] as const)
+    delete next[k];
+  return next;
+}
+
+export function unlinkLine(line: LineDraft): LineDraft {
+  const next = { ...line };
+  for (const k of ["receipt_line_id", "billed_quantity", "delivery_confirmed"] as const) delete next[k];
+  return next;
+}
+
+/** Whether "Entrega completa" may be ticked, and why not. */
+export function confirmability(line: Pick<LineDraft, "billed_quantity" | "purchase_unit">, received: ReceiptLine | undefined) {
+  const comparison = compareDelivery(line.billed_quantity, line.purchase_unit, received?.quantity, received?.stock_unit);
+  if (!received || !comparison) return { allowed: false, comparison, reason: "Falta lo facturado o lo recibido" };
+  if (comparison.comparable && !comparison.equal)
+    return { allowed: false, comparison, reason: "Lo facturado y lo recibido no coinciden" };
+  return { allowed: true, comparison, reason: "" };
+}
+
+export const lineReceiptUnitCost = (line: Pick<LineDraft, "cost_clp" | "amount_clp">, received: ReceiptLine | undefined) =>
+  receiptUnitCost(line.cost_clp ?? line.amount_clp, received?.quantity);
 
 /** Lines whose saved version differs from the operator's unsaved draft (stale revision). */
 export function differingLines(mine: LineDraft[], latest: Invoice): number[] {
@@ -260,6 +360,17 @@ export function approvalLedger(lines: LineDraft[], syncEnabled: boolean): Ledger
     .filter((l) => l.decision && l.decision !== "exclude")
     .map((l) => {
       const qty = `${l.received_quantity ?? "?"} ${l.stock_unit ?? ""}`.trim();
+      if (l.receipt_line_id) {
+        const cost = receiptUnitCost(l.cost_clp ?? l.amount_clp, l.received_quantity);
+        return {
+          number: l.number,
+          description: l.description,
+          text: l.delivery_confirmed
+            ? `Costo de esta recepción${cost ? ` · $${cost.replace(".", ",")} / ${l.stock_unit ?? ""}` : ""} · no mueve stock`
+            : "Entrega sin confirmar · bloquea aprobar",
+          tone: "none" as const,
+        };
+      }
       if (!syncEnabled) return { number: l.number, description: l.description, text: `Registra costo · stock no se mueve`, tone: "none" as const };
       if (l.received_quantity === "0") return { number: l.number, description: l.description, text: "No llegó · stock no se mueve", tone: "none" as const };
       if (l.stock_action === "add") return { number: l.number, description: l.description, text: `Suma ${qty}`, tone: "add" as const };
