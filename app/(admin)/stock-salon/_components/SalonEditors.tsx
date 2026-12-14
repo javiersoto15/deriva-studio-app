@@ -241,7 +241,7 @@ export function CreateEditor({
             disabled={locked}
             onSelect={onExisting}
           />
-        ) : draft.name.trim() && !matches.length ? (
+        ) : draft.name.trim() && !matches.length && !shared ? (
           <p className="salon-help" role="status">
             Sin coincidencias en {locationLabel(draft.location)}.
           </p>
@@ -289,6 +289,8 @@ export function CreateEditor({
                     name: i.name,
                     unit: i.unit ?? "",
                     packageNote: i.package_note,
+                    category: i.category,
+                    categoryLabel: i.category_label,
                   })
                 }
               >
@@ -337,7 +339,7 @@ export function CreateEditor({
           placeholder="Ej. unidades, cajas o pack"
           onChange={(e) => onChange({ unit: e.target.value })}
         />
-        <p className="salon-help">Déjala vacía si no está indicada.</p>
+        {!shared && <p className="salon-help">Déjala vacía si no está indicada.</p>}
         <label htmlFor="salon-create-package">
           Presentación o condición (opcional)
         </label>

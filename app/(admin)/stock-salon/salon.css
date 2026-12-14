@@ -1211,3 +1211,8 @@
 .salon-product-pick small {
   color: var(--salon-muted);
 }
+.salon-input[readonly] {
+  background: var(--salon-paper);
+  border-style: dashed;
+  color: var(--salon-muted);
+}
