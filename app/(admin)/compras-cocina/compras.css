@@ -1477,6 +1477,7 @@ input.kp-num {
 }
 .kp-assist-action .stock-button {
   min-height: 44px;
+}
 /* Costos de carta — read-only cost snapshot, breakdown and history.
    Serif only for the page/dish title and the hero numbers; mono for
    operational facts (recipe version, dates, folios). */
