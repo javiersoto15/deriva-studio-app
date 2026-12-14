@@ -25,6 +25,11 @@ import {
   previewCount,
   whatsappUrl,
 } from "../../../../src/salon-stock/model";
+import {
+  compatibleLocations,
+  productInLocation,
+  productMatches,
+} from "../../../../src/salon-stock/operations";
 export type CreateDraft = {
   name: string;
   location: Location;
@@ -33,6 +38,8 @@ export type CreateDraft = {
   unit: string;
   packageNote: string;
   quantity: string;
+  /** Item id whose product this new item shares; "" for a new product. */
+  productFrom: string;
 };
 export type CountDraft = { mode: Mode; amount: string; reason: string };
 export type WithdrawalDraft = {
@@ -170,13 +177,37 @@ export function CreateEditor({
   const categories = Array.from(
     new Map(scoped.map((i) => [i.category, i.category_label])).entries(),
   );
+  const shared = draft.productFrom
+    ? items.find((i) => i.id === draft.productFrom && i.product_id)
+    : undefined;
+  const allowedLocations = shared
+    ? compatibleLocations(shared.location).filter(
+        (l) => !productInLocation(items, shared.product_id!, l),
+      )
+    : LOCATIONS.map((l) => l.id);
+  const duplicate = shared
+    ? productInLocation(items, shared.product_id!, draft.location)
+    : null;
+  const sameProduct = shared ? [] : productMatches(items, draft.location, draft.name);
   return (
     <form onSubmit={onSubmit}>
       <fieldset disabled={locked}>
-        <p className="salon-help">
-          Ubicación: <strong>{locationLabel(draft.location)}</strong>. Cada
-          ubicación conserva su propio saldo.
-        </p>
+        <label htmlFor="salon-create-location">Ubicación</label>
+        <select
+          id="salon-create-location"
+          className="salon-input"
+          value={draft.location}
+          onChange={(e) => onChange({ location: e.target.value as Location })}
+        >
+          {LOCATIONS.filter((l) => (allowedLocations as readonly string[]).includes(l.id)).map(
+            (l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ),
+          )}
+        </select>
+        <p className="salon-help">Cada ubicación conserva su propio saldo.</p>
         <label htmlFor="salon-create-name">Nombre del artículo</label>
         <input
           id="salon-create-name"
@@ -193,6 +224,7 @@ export function CreateEditor({
           value={draft.name}
           maxLength={120}
           autoComplete="off"
+          readOnly={!!shared}
           required
           onKeyDown={options.keyDown}
           onFocus={options.reset}
@@ -214,6 +246,58 @@ export function CreateEditor({
             Sin coincidencias en {locationLabel(draft.location)}.
           </p>
         ) : null}
+        {shared && (
+          <div className="salon-product-pick" role="status">
+            <strong>
+              Mismo producto que {shared.name} en {locationLabel(shared.location)}
+            </strong>
+            <small>
+              Nombre, unidad y presentación se copian tal cual. Elige categoría,
+              ubicación y conteo inicial.
+            </small>
+            <button
+              type="button"
+              className="stock-text-button"
+              onClick={() => onChange({ productFrom: "" })}
+            >
+              No es el mismo producto
+            </button>
+          </div>
+        )}
+        {duplicate && (
+          <p className="salon-source-note" role="alert">
+            Este producto ya existe en {locationLabel(draft.location)} como «
+            {duplicate.name}». Usa ese registro.
+          </p>
+        )}
+        {!shared && sameProduct.length > 0 && (
+          <div className="salon-candidate" role="group" aria-label="Mismo producto en otra ubicación">
+            <span className="salon-kicker">¿Ya existe en otra ubicación?</span>
+            <p>
+              Si es el mismo producto, elígelo para que Bodega y{" "}
+              {draft.location === "storage" ? "su destino" : locationLabel(draft.location)}{" "}
+              compartan la misma identidad.
+            </p>
+            {sameProduct.map((i) => (
+              <button
+                key={i.id}
+                type="button"
+                className="stock-button stock-button--outline"
+                onClick={() =>
+                  onChange({
+                    productFrom: i.id,
+                    name: i.name,
+                    unit: i.unit ?? "",
+                    packageNote: i.package_note,
+                  })
+                }
+              >
+                Usar {i.name} · {locationLabel(i.location)}
+                {i.unit ? ` · ${i.unit}` : ""}
+              </button>
+            ))}
+          </div>
+        )}
         {exact && (
           <p className="salon-source-note">
             Ya existe este artículo en esta ubicación. Selecciónalo para ver o
@@ -248,6 +332,7 @@ export function CreateEditor({
           id="salon-create-unit"
           className="salon-input"
           value={draft.unit}
+          readOnly={!!shared}
           maxLength={40}
           placeholder="Ej. unidades, cajas o pack"
           onChange={(e) => onChange({ unit: e.target.value })}
@@ -260,6 +345,7 @@ export function CreateEditor({
           id="salon-create-package"
           className="salon-input"
           value={draft.packageNote}
+          readOnly={!!shared}
           maxLength={500}
           placeholder="Ej. 100 unidades por pack"
           onChange={(e) => onChange({ packageNote: e.target.value })}
@@ -275,7 +361,7 @@ export function CreateEditor({
         <p className="salon-help">Vacío: sin contar. Cero: no queda stock.</p>
         <button
           className="stock-button salon-submit"
-          disabled={exact || !draft.name.trim()}
+          disabled={exact || !!duplicate || !draft.name.trim()}
         >
           Crear artículo
         </button>

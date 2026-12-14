@@ -43,6 +43,8 @@ export type SalonItem = {
   quantity: string | null;
   revision: number;
   updated_at: string;
+  /** Opaque shared identity across locations; absent on old records/replays. */
+  product_id?: string;
 };
 export type Snapshot = {
   items: SalonItem[];
@@ -58,6 +60,8 @@ export type CreatePayload = {
   package_note: string;
   quantity: string | null;
   request_id: string;
+  /** Same product as an item in a compatible location (storage↔fridge, storage↔cleaning). */
+  product_id?: string;
 };
 export type AdjustmentPayload = {
   mode: Mode;

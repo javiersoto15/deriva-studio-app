@@ -163,6 +163,8 @@ export function readPending(
       p.category_label &&
       (p.unit === null || typeof p.unit === "string") &&
       typeof p.package_note === "string" &&
+      (p.product_id === undefined ||
+        (typeof p.product_id === "string" && p.product_id.length > 0)) &&
       (p.quantity === null ||
         (typeof p.quantity === "string" && parseQuantity(p.quantity) !== null))
     )

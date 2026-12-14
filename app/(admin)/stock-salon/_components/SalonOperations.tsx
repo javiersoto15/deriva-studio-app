@@ -15,11 +15,12 @@ import {
   checkTransfer,
   MAX_REFILL_ROWS,
   formatSigned,
-  linkCandidates,
   linkedDestinations,
+  linkSources,
   refillTotal,
   type CountResult,
   type OperationsSnapshot,
+  type ProductLink,
   type RefillDraft,
   type RefillDraftMap,
   type RefillLine,
@@ -282,7 +283,6 @@ export function TransferEditor({
   locked,
   onChange,
   onSubmit,
-  onConfirmLink,
 }: {
   draft: TransferDraft;
   items: SalonItem[];
@@ -290,7 +290,6 @@ export function TransferEditor({
   locked: boolean;
   onChange: (p: Partial<TransferDraft>) => void;
   onSubmit: (e: FormEvent) => void;
-  onConfirmLink: (source: SalonItem, destination: SalonItem) => void;
 }) {
   const sources = items
     .filter((i) => i.location === "storage")
@@ -306,12 +305,6 @@ export function TransferEditor({
     destinations.length === 1
       ? destinations[0]
       : destinations.find((i) => i.id === draft.destinationId);
-  const candidates =
-    source && destinations.length === 0 && !fridgeOnly
-      ? linkCandidates(source, items, operations.links).filter(
-          (c) => c.item.location === "cleaning",
-        )
-      : [];
   const check =
     source && destination && draft.quantity.trim()
       ? checkTransfer(source, destination, draft.quantity)
@@ -395,46 +388,11 @@ export function TransferEditor({
           </p>
         )}
         {source && destinations.length === 0 && !fridgeOnly && (
-          <div className="salon-candidate" role="note">
-            {candidates.length ? (
-              candidates.map(({ item, unitsMatch }) => (
-                <div key={item.id} className="salon-candidate-item">
-                  <span className="salon-kicker">Posible mismo producto</span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    En {locationLabel(item.location)}
-                    {item.unit ? ` · ${item.unit}` : ""}
-                  </small>
-                  <p>
-                    {unitsMatch
-                      ? `Un nombre parecido no basta. ${
-                          operations.can_confirm_links
-                            ? "Confirma el vínculo solo si es el mismo producto."
-                            : "Pídele a un encargado que confirme el vínculo en Stock Salón."
-                        }`
-                      : `No se pueden vincular: Bodega lo cuenta en ${source.unit ?? "sin unidad"} y ${locationLabel(item.location)} en ${item.unit ?? "sin unidad"}. Pídele a un encargado que unifique la unidad.`}
-                  </p>
-                  {operations.can_confirm_links && (
-                    <button
-                      type="button"
-                      className="stock-button stock-button--outline"
-                      disabled={!unitsMatch}
-                      onClick={() => onConfirmLink(source, item)}
-                    >
-                      {unitsMatch
-                        ? "Confirmar vínculo"
-                        : "Unidades distintas: no se puede vincular"}
-                    </button>
-                  )}
-                </div>
-              ))
-            ) : (
-              <p>
-                Este artículo solo existe en Bodega. Para reponerlo, un
-                encargado debe vincularlo con su artículo de destino.
-              </p>
-            )}
-          </div>
+          <p className="salon-help" role="note">
+            {operations.can_confirm_links
+              ? "Este artículo de Bodega no tiene destino confirmado en Limpieza. Vincúlalo desde «Vínculos pendientes»."
+              : "Este artículo de Bodega no tiene destino confirmado en Limpieza. Pídele a un encargado que lo vincule."}
+          </p>
         )}
         {destination && (
           <>
@@ -525,7 +483,6 @@ const REFILL_ISSUE: Record<string, string> = {
 export function RefillEditor({
   lines,
   unlinked,
-  sourceOptions,
   drafts,
   query,
   locked,
@@ -533,12 +490,9 @@ export function RefillEditor({
   onQuery,
   onChange,
   onReview,
-  onConfirmLink,
 }: {
   lines: RefillLine[];
   unlinked: SalonItem[];
-  /** Bodega items a manager may link to an unlinked fridge item (same unit). */
-  sourceOptions: (destination: SalonItem) => SalonItem[];
   drafts: RefillDraftMap;
   query: string;
   locked: boolean;
@@ -546,7 +500,6 @@ export function RefillEditor({
   onQuery: (q: string) => void;
   onChange: (id: string, patch: Partial<RefillDraft>) => void;
   onReview: (e: FormEvent) => void;
-  onConfirmLink: (source: SalonItem, destination: SalonItem) => void;
 }) {
   const { rows, issues, overLimit } = buildRefillRows(drafts, lines);
   const usedSource = new Map(rows.map((r) => [r.source_item_id, r.destination_item_id]));
@@ -695,37 +648,18 @@ export function RefillEditor({
           </summary>
           <p className="salon-help">
             {canConfirmLinks
-              ? "Confirma el vínculo solo si es el mismo producto y la misma unidad."
-              : "Para reponerlos, un encargado debe vincularlos con su artículo de Bodega."}
+              ? "No se reponen hasta tener su artículo de Bodega confirmado. Vincúlalos desde «Vínculos pendientes», fuera de la reposición."
+              : "No se reponen hasta tener su artículo de Bodega confirmado. Pídele a un encargado que los vincule."}
           </p>
           <ul>
-            {unlinked.map((d) => {
-              const options = canConfirmLinks ? sourceOptions(d) : [];
-              return (
-                <li key={d.id}>
-                  <div>
-                    <strong>{d.name}</strong>
-                    <small>{d.unit ?? "Unidad sin indicar"}</small>
-                  </div>
-                  {canConfirmLinks && options.length === 0 && (
-                    <small>
-                      No hay un artículo de Bodega con el mismo nombre y unidad.
-                    </small>
-                  )}
-                  {options.map((src) => (
-                    <button
-                      key={src.id}
-                      type="button"
-                      className="stock-button stock-button--outline"
-                      disabled={locked}
-                      onClick={() => onConfirmLink(src, d)}
-                    >
-                      Vincular con {src.name} (Bodega)
-                    </button>
-                  ))}
-                </li>
-              );
-            })}
+            {unlinked.map((d) => (
+              <li key={d.id}>
+                <div>
+                  <strong>{d.name}</strong>
+                  <small>{d.unit ?? "Unidad sin indicar"}</small>
+                </div>
+              </li>
+            ))}
           </ul>
         </details>
       )}
@@ -875,6 +809,176 @@ export function RefillReview({
           refrigerador.
         </p>
       </div>
+    </div>
+  );
+}
+
+/* ── Manager exception flow: link a destination to its Bodega item ── */
+
+export type LinkDraft = { destinationId: string; sourceId: string; query: string };
+
+export function LinkExceptions({
+  exceptions,
+  items,
+  links,
+  draft,
+  locked,
+  onChange,
+  onConfirm,
+}: {
+  exceptions: SalonItem[];
+  items: SalonItem[];
+  links: ProductLink[];
+  draft: LinkDraft;
+  locked: boolean;
+  onChange: (p: Partial<LinkDraft>) => void;
+  onConfirm: (source: SalonItem, destination: SalonItem) => void;
+}) {
+  const destination = exceptions.find((i) => i.id === draft.destinationId);
+  if (!destination) {
+    if (exceptions.length === 0)
+      return (
+        <p className="salon-help salon-help--ok" role="status">
+          Todos los productos del refrigerador y de limpieza tienen su artículo
+          de Bodega confirmado.
+        </p>
+      );
+    const groups = (["fridge", "cleaning"] as const)
+      .map((loc) => [loc, exceptions.filter((i) => i.location === loc)] as const)
+      .filter(([, list]) => list.length > 0);
+    return (
+      <div className="salon-links">
+        <p className="salon-help salon-count-lede">
+          Estos productos no se pueden reponer porque no tienen su artículo de
+          Bodega confirmado. Los productos con el mismo nombre y unidad se
+          vinculan solos; aquí quedan los que necesitan tu revisión.
+        </p>
+        {groups.map(([loc, list]) => (
+          <section className="salon-count-group" key={loc}>
+            <h3>
+              <span>{locationLabel(loc)}</span>
+              <span>{list.length}</span>
+            </h3>
+            <ul className="salon-link-list">
+              {list.map((d) => (
+                <li key={d.id}>
+                  <div>
+                    <strong>{d.name}</strong>
+                    <small>{d.unit ?? "Unidad sin indicar"}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="stock-button stock-button--outline"
+                    disabled={locked}
+                    onClick={() => onChange({ destinationId: d.id, sourceId: "", query: "" })}
+                  >
+                    Buscar en Bodega
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
+  const { compatible, matches } = linkSources(destination, items, links, draft.query);
+  const source = compatible.find((i) => i.id === draft.sourceId);
+  const unit = destination.unit ?? "sin unidad";
+  if (source)
+    return (
+      <div className="salon-links">
+        <p className="salon-help">
+          Confirma solo si es el mismo producto. Desde ahora, «Reponer desde
+          Bodega» descontará este artículo de Bodega.
+        </p>
+        <div className="salon-fromto">
+          <div>
+            <span>Bodega</span>
+            <strong>{source.name}</strong>
+            <small>
+              {source.unit ?? "Sin unidad"} · hay {formatAmount(source.quantity)}
+            </small>
+          </div>
+          <span aria-hidden="true">→</span>
+          <div className="is-target">
+            <span>{locationLabel(destination.location)}</span>
+            <strong>{destination.name}</strong>
+            <small>{destination.unit ?? "Sin unidad"}</small>
+          </div>
+        </div>
+        <div className="salon-sticky-foot">
+          <button
+            type="button"
+            className="stock-button salon-submit"
+            disabled={locked}
+            onClick={() => onConfirm(source, destination)}
+          >
+            Confirmar vínculo
+          </button>
+          <button
+            type="button"
+            className="stock-text-button"
+            disabled={locked}
+            onClick={() => onChange({ sourceId: "" })}
+          >
+            Elegir otro artículo
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="salon-links">
+      <button
+        type="button"
+        className="stock-text-button"
+        disabled={locked}
+        onClick={() => onChange({ destinationId: "", sourceId: "", query: "" })}
+      >
+        ← Volver a vínculos pendientes
+      </button>
+      <p className="salon-current">
+        {locationLabel(destination.location)} · <strong>{destination.name}</strong> ·{" "}
+        {unit}
+      </p>
+      <label htmlFor="salon-link-search">Buscar en Bodega</label>
+      <input
+        id="salon-link-search"
+        className="salon-input"
+        type="search"
+        autoComplete="off"
+        placeholder="Nombre del artículo en Bodega…"
+        value={draft.query}
+        disabled={locked}
+        onChange={(e) => onChange({ query: e.target.value })}
+      />
+      <p className="salon-help" aria-live="polite">
+        {!(destination.unit ?? "").trim()
+          ? "Este producto no tiene unidad de conteo. Registra su unidad antes de vincularlo."
+          : compatible.length === 0
+          ? `No hay artículos de Bodega disponibles contados en ${unit}. Créalo en Bodega con «Añadir artículo», eligiendo este mismo producto.`
+          : `${matches.length} de ${compatible.length} artículos de Bodega contados en ${unit}.`}
+      </p>
+      <ul className="salon-link-list" aria-label="Artículos de Bodega compatibles">
+        {matches.map((i) => (
+          <li key={i.id}>
+            <div>
+              <strong>{i.name}</strong>
+              <small>
+                {i.unit ?? "Sin unidad"} · hay {formatAmount(i.quantity)}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="stock-button stock-button--outline"
+              disabled={locked}
+              onClick={() => onChange({ sourceId: i.id })}
+            >
+              Elegir
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

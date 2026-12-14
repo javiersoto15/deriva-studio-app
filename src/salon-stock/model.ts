@@ -224,9 +224,13 @@ export function normalizeItem(v: unknown): SalonItem {
     (x.quantity !== null && !quantity(x.quantity)) ||
     !Number.isSafeInteger(x.revision) ||
     (x.revision as number) < 0 ||
-    !dateTime(x.updated_at)
+    !dateTime(x.updated_at) ||
+    (x.product_id !== undefined &&
+      x.product_id !== null &&
+      (typeof x.product_id !== "string" || !x.product_id))
   )
     throw Error("Invalid salon item");
+  if (x.product_id === null) delete x.product_id;
   normalizeObservation(x.observation);
   return x as SalonItem;
 }

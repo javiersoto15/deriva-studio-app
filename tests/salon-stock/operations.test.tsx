@@ -12,7 +12,6 @@ import {
   buildCountRows,
   checkTransfer,
   latestObservations,
-  linkCandidates,
   normalizeOperationResult,
   normalizeOperations,
   type OperationsSnapshot,
@@ -192,21 +191,6 @@ test("refill pre-check: insufficient shows availability, unknown source blocks, 
     destinationAfter: "14",
   });
   assert.equal(checkTransfer(storeWater, fridgeWater, "0").ok, false);
-});
-
-test("link candidates are display-only and flag unit mismatch like the backend", () => {
-  const water = linkCandidates(storeWater, items, []);
-  assert.equal(water[0].item.id, "salon_fw");
-  assert.equal(water[0].unitsMatch, true);
-  const ginger = linkCandidates(storeGinger, items, []);
-  assert.equal(ginger[0].item.id, "salon_fg");
-  assert.equal(ginger[0].unitsMatch, false);
-  assert.deepEqual(
-    linkCandidates(storeWater, items, [
-      { source_item_id: "salon_sw", destination_item_id: "salon_fw" },
-    ]),
-    [],
-  );
 });
 
 test("latest observation per item wins regardless of list order", () => {
@@ -402,12 +386,10 @@ test("count review shows lanes, chips and the discrepancy exception", () => {
   assert.ok(html.includes("Guardar 2 conteos"));
 });
 
-test("cleaning transfer: staff get static guidance, managers a gated link button disabled on unit mismatch", () => {
+test("cleaning transfer never links: staff and managers get guidance only", () => {
   const storeClean = item("salon_sc", "storage", "Detergente Lavaloza", "12", "litros");
   const cleanClean = item("salon_cc", "cleaning", "Detergente Lavaloza", "2", "litros");
-  const storeBleach = item("salon_sb", "storage", "Cloro Tradicional", "4", "bidones");
-  const cleanBleach = item("salon_cb", "cleaning", "Cloro Tradicional", "1", "litros");
-  const all = [...items, storeClean, cleanClean, storeBleach, cleanBleach];
+  const all = [...items, storeClean, cleanClean];
   const render = (
     canConfirm: boolean,
     sourceId: string,
@@ -422,15 +404,16 @@ test("cleaning transfer: staff get static guidance, managers a gated link button
         locked: false,
         onChange: () => {},
         onSubmit: () => {},
-        onConfirmLink: () => {},
       }),
     );
-  assert.ok(render(true, "salon_sb").includes("No se pueden vincular: Bodega lo cuenta en bidones"));
-  assert.ok(render(true, "salon_sb").includes("Unidades distintas: no se puede vincular"));
-  const staff = render(false, "salon_sc");
-  assert.ok(staff.includes("Pídele a un encargado"));
-  assert.ok(!staff.includes("Confirmar vínculo"));
-  assert.ok(render(true, "salon_sc").includes(">Confirmar vínculo<"));
+  for (const manager of [true, false]) {
+    const html = render(manager, "salon_sc");
+    assert.ok(!html.includes("Confirmar vínculo"));
+    assert.ok(!html.includes("Posible mismo producto"));
+    assert.ok(
+      html.includes(manager ? "Vincúlalo desde «Vínculos pendientes»" : "Pídele a un encargado"),
+    );
+  }
   const linked = render(
     false,
     "salon_sc",
@@ -438,11 +421,8 @@ test("cleaning transfer: staff get static guidance, managers a gated link button
     "30",
   );
   assert.ok(linked.includes("Usar 12"));
-  // A fridge product never moves through /transfers: it points to the refill flow.
   const fridge = render(true, "salon_sw", [
     { source_item_id: "salon_sw", destination_item_id: "salon_fw" },
   ]);
   assert.ok(fridge.includes("Este artículo va al refrigerador"));
-  assert.ok(!fridge.includes("transfer-quantity"));
-  assert.ok(!render(true, "salon_sw").includes("salon_fw"));
 });

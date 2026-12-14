@@ -308,7 +308,6 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
       createElement(RefillEditor, {
         lines,
         unlinked: unlinkedFridgeItems(items, links),
-        sourceOptions: () => [],
         drafts,
         query: "",
         locked: false,
@@ -316,7 +315,6 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
         onQuery: () => {},
         onChange: () => {},
         onReview: () => {},
-        onConfirmLink: () => {},
       }),
     );
   const blank = render();
@@ -326,7 +324,11 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
   assert.ok(!/value="\d/.test(blank), "fields start blank");
   assert.ok(blank.includes("Anota al menos un producto"));
   assert.ok(blank.includes("1 producto sin vínculo con Bodega"));
-  assert.ok(blank.includes("un encargado debe vincularlos"));
+  assert.ok(blank.includes("Pídele a un encargado que los vincule"));
+  assert.ok(!blank.includes("Vincular con"));
+  const manager = render({}, true);
+  assert.ok(manager.includes("Vincúlalos desde «Vínculos pendientes»"));
+  assert.ok(!manager.includes("Vincular con") && !manager.includes("Confirmar vínculo"));
   const filled = render({ salon_fc: { before: "3", quantity: "6" } });
   assert.ok(filled.includes(">9<"));
   assert.ok(filled.includes("Revisar reposición"));

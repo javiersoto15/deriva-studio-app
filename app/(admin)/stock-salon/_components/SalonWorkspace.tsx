@@ -58,6 +58,8 @@ import {
   CountReview,
   RefillEditor,
   RefillReview,
+  LinkExceptions,
+  type LinkDraft,
   TransferEditor,
   ReceiptEditor,
   FridgeDetail,
@@ -74,6 +76,9 @@ import {
   confirmedItems,
   refillLines,
   unlinkedFridgeItems,
+  linkExceptions,
+  compatibleLocations,
+  productInLocation,
   latestObservations,
   linkedDestinations,
   type CountResult,
@@ -110,6 +115,7 @@ export type SalonPanel =
       sourcesBefore: Record<string, string | null>;
       stale?: boolean;
     }
+  | { kind: "links"; draft: LinkDraft }
   | { kind: "receipt"; draft: ReceiptDraft }
   | { kind: "fridge"; id: string }
   | { kind: "pending" }
@@ -276,6 +282,7 @@ export function SalonWorkspace({
           unit: saved.payload.unit ?? "",
           packageNote: saved.payload.package_note,
           quantity: saved.payload.quantity ?? "",
+          productFrom: "",
         },
       });
     } else if (saved.kind === "adjust") {
@@ -427,6 +434,7 @@ export function SalonWorkspace({
         unit: "",
         packageNote: "",
         quantity: "",
+        productFrom: "",
       },
     });
   }
@@ -577,7 +585,11 @@ export function SalonWorkspace({
       clearConfirmed();
       if (change.kind === "link") {
         setPanel((p) =>
-          p?.kind === "transfer" || p?.kind === "refill" ? p : null,
+          p?.kind === "transfer" || p?.kind === "refill"
+            ? p
+            : p?.kind === "links"
+              ? { kind: "links", draft: { destinationId: "", sourceId: "", query: "" } }
+              : null,
         );
         setNotice("Vínculo confirmado. Ya puedes reponer este artículo.");
       } else {
@@ -647,17 +659,38 @@ export function SalonWorkspace({
       setFieldError("Usa una cantidad desde cero con hasta tres decimales.");
       return;
     }
+    const shared = draft.productFrom
+      ? items.find((i) => i.id === draft.productFrom && i.product_id)
+      : undefined;
+    if (draft.productFrom && !shared) {
+      setFieldError("El producto elegido ya no está disponible. Vuelve a elegirlo.");
+      return;
+    }
+    if (shared) {
+      if (!(compatibleLocations(shared.location) as readonly string[]).includes(draft.location)) {
+        setFieldError("Un producto se comparte solo entre Bodega y Refrigerador, o Bodega y Limpieza.");
+        return;
+      }
+      const dup = productInLocation(items, shared.product_id!, draft.location);
+      if (dup) {
+        setConflictItem(dup);
+        setFieldError("Este producto ya existe en esta ubicación. Usa el registro existente.");
+        return;
+      }
+    }
     void mutate({
       kind: "create",
       payload: {
-        name: draft.name.trim(),
+        // A shared product copies name, unit and presentation exactly.
+        name: shared ? shared.name : draft.name.trim(),
         location: draft.location,
         category: draft.category.trim() || "otros",
         category_label: draft.categoryLabel.trim() || "Otros",
-        unit: draft.unit.trim() || null,
-        package_note: draft.packageNote.trim(),
+        unit: shared ? shared.unit : draft.unit.trim() || null,
+        package_note: shared ? shared.package_note : draft.packageNote.trim(),
         quantity: amount,
         request_id: crypto.randomUUID(),
+        ...(shared ? { product_id: shared.product_id } : {}),
       },
     });
   }
@@ -837,21 +870,8 @@ export function SalonWorkspace({
       payload: { request_id: crypto.randomUUID(), rows: panel.rows },
     });
   }
-  /** Bodega items a manager may link to an unlinked fridge item: same unit, unlinked to the fridge. */
-  function refillSourceOptions(destination: SalonItem): SalonItem[] {
-    if (!operations) return [];
-    const unit = (i: SalonItem) => (i.unit ?? "").trim().toLowerCase();
-    const tokens = (v: string) =>
-      new Set(normalizeName(v).split(/\s+/).filter((t) => t.length >= 4));
-    const mine = tokens(destination.name);
-    return items
-      .filter(
-        (i) =>
-          i.location === "storage" &&
-          unit(i) === unit(destination) &&
-          [...tokens(i.name)].some((t) => mine.has(t)),
-      )
-      .slice(0, 2);
+  function openLinks() {
+    open({ kind: "links", draft: { destinationId: "", sourceId: "", query: "" } });
   }
   function openTransfer() {
     open({ kind: "transfer", draft: { sourceId: "", destinationId: "", quantity: "" } });
@@ -1103,6 +1123,8 @@ export function SalonWorkspace({
                   ? panel.stage === "review"
                     ? "Revisar reposición"
                     : "Reponer desde Bodega"
+                : panel?.kind === "links"
+                  ? "Vínculos pendientes"
                 : panel?.kind === "transfer"
                   ? "Reponer Limpieza desde Bodega"
                   : panel?.kind === "receipt"
@@ -1113,6 +1135,10 @@ export function SalonWorkspace({
                         ? "Operación pendiente"
                         : (selected?.name ?? "Conteo de stock");
   const fridgeOps = operations !== null && location === "fridge";
+  const exceptions = useMemo(
+    () => (operations ? linkExceptions(items, operations.links) : []),
+    [operations, items],
+  );
   const lastCount = useMemo(
     () => (operations ? latestObservations(operations.observations) : null),
     [operations],
@@ -1121,6 +1147,7 @@ export function SalonWorkspace({
     panel?.kind === "count" ||
     panel?.kind === "transfer" ||
     panel?.kind === "refill" ||
+    panel?.kind === "links" ||
     panel?.kind === "receipt" ||
     panel?.kind === "correction";
   return (
@@ -1171,6 +1198,15 @@ export function SalonWorkspace({
               onClick={openTransfer}
             >
               Reponer Limpieza
+            </button>
+          )}
+          {operations?.can_confirm_links && exceptions.length > 0 && (
+            <button
+              className="stock-button stock-button--outline"
+              disabled={!snapshot || readOnly}
+              onClick={openLinks}
+            >
+              Vínculos pendientes ({exceptions.length})
             </button>
           )}
           {location !== "fridge" && (
@@ -1730,7 +1766,6 @@ export function SalonWorkspace({
                   <RefillEditor
                     lines={refillLines(items, operations.links)}
                     unlinked={unlinkedFridgeItems(items, operations.links)}
-                    sourceOptions={refillSourceOptions}
                     drafts={panel.drafts}
                     query={panel.query}
                     locked={readOnly}
@@ -1756,7 +1791,6 @@ export function SalonWorkspace({
                       )
                     }
                     onReview={(e) => void reviewRefill(e)}
-                    onConfirmLink={confirmLink}
                   />
                 </>
               ) : (
@@ -1777,6 +1811,21 @@ export function SalonWorkspace({
                   onConfirm={confirmRefill}
                 />
               ))}
+            {panel.kind === "links" && operations?.can_confirm_links && (
+              <LinkExceptions
+                exceptions={exceptions}
+                items={items}
+                links={operations.links}
+                draft={panel.draft}
+                locked={readOnly}
+                onChange={(patch) =>
+                  setPanel((p) =>
+                    p?.kind === "links" ? { ...p, draft: { ...p.draft, ...patch } } : p,
+                  )
+                }
+                onConfirm={confirmLink}
+              />
+            )}
             {panel.kind === "transfer" && operations && (
               <TransferEditor
                 draft={panel.draft}
@@ -1791,7 +1840,6 @@ export function SalonWorkspace({
                   )
                 }
                 onSubmit={submitTransfer}
-                onConfirmLink={confirmLink}
               />
             )}
             {panel.kind === "receipt" && (
