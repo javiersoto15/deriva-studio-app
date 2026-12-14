@@ -1,0 +1,561 @@
+import {
+  normalizeItem,
+  normalizeMovement,
+  normalizeName,
+  parseQuantity,
+} from "./model";
+import type { Movement, SalonItem } from "./types";
+
+/* Typed DTOs for /admin/salon-stock operations (backend internal/salonstock/operations.go). */
+
+export type StockObservation = {
+  id: string;
+  item_id: string;
+  quantity: string;
+  observed_at: string;
+  revision: number;
+  can_correct: boolean;
+};
+export type ProductLink = {
+  source_item_id: string;
+  destination_item_id: string;
+};
+export type OperationsSnapshot = {
+  items: SalonItem[];
+  links: ProductLink[];
+  observations: StockObservation[];
+  can_confirm_links: boolean;
+};
+export type CountStatus = "ok" | "no_baseline" | "discrepancy";
+export type CountResult = {
+  item: SalonItem;
+  observation: StockObservation;
+  previous_observation: StockObservation | null;
+  movements: Movement[];
+  net_out: string | null;
+  status: CountStatus;
+};
+export type OperationResult = {
+  replayed: boolean;
+  transfer_id: string | null;
+  /** Refill commits: one transfer UUID per row, in input order. */
+  transfer_ids: string[];
+  counts: CountResult[];
+  items: SalonItem[];
+  movements: Movement[];
+  link: ProductLink | null;
+};
+
+export type CountRow = {
+  item_id: string;
+  quantity: string;
+  expected_revision: number;
+};
+export type CountPayload = { request_id: string; rows: CountRow[] };
+export type CorrectionPayload = {
+  request_id: string;
+  observation_id: string;
+  quantity: string;
+  expected_revision: number;
+  reason: string;
+};
+export type LinkPayload = {
+  request_id: string;
+  source_item_id: string;
+  destination_item_id: string;
+};
+export type TransferPayload = {
+  request_id: string;
+  source_item_id: string;
+  destination_item_id: string;
+  quantity: string;
+  expected_source_revision: number;
+  expected_destination_revision: number;
+};
+/** One fridge refill: count what is left, then move `quantity` from Bodega. */
+export type RefillRow = {
+  source_item_id: string;
+  destination_item_id: string;
+  expected_source_revision: number;
+  expected_destination_revision: number;
+  before_quantity: string;
+  quantity: string;
+};
+export type RefillPayload = { request_id: string; rows: RefillRow[] };
+export const MAX_REFILL_ROWS = 50;
+export type ReceiptPayload = {
+  request_id: string;
+  item_id: string;
+  quantity: string;
+  expected_revision: number;
+  document_reference: string;
+};
+
+const ID = /^salon_[A-Za-z0-9_-]{1,100}$/;
+function object(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== "object" || Array.isArray(v))
+    throw Error("Invalid salon operations response");
+  return v as Record<string, unknown>;
+}
+const revision = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+const signedQuantity = (v: unknown) =>
+  typeof v === "string" &&
+  parseQuantity(v.startsWith("-") ? v.slice(1) : v) !== null;
+
+export function normalizeStockObservation(
+  v: unknown,
+  preview = false,
+): StockObservation {
+  const x = object(v);
+  if (
+    typeof x.id !== "string" ||
+    (!preview && !x.id) ||
+    typeof x.item_id !== "string" ||
+    !ID.test(x.item_id) ||
+    typeof x.quantity !== "string" ||
+    parseQuantity(x.quantity) === null ||
+    typeof x.observed_at !== "string" ||
+    !Number.isFinite(Date.parse(x.observed_at)) ||
+    !revision(x.revision) ||
+    typeof x.can_correct !== "boolean"
+  )
+    throw Error("Invalid stock observation");
+  return x as StockObservation;
+}
+function normalizeLink(v: unknown): ProductLink {
+  const x = object(v);
+  if (
+    typeof x.source_item_id !== "string" ||
+    !ID.test(x.source_item_id) ||
+    typeof x.destination_item_id !== "string" ||
+    !ID.test(x.destination_item_id) ||
+    x.source_item_id === x.destination_item_id
+  )
+    throw Error("Invalid product link");
+  return {
+    source_item_id: x.source_item_id,
+    destination_item_id: x.destination_item_id,
+  };
+}
+export function normalizeOperations(v: unknown): OperationsSnapshot {
+  const x = object(v);
+  if (
+    !Array.isArray(x.items) ||
+    !Array.isArray(x.links) ||
+    !Array.isArray(x.observations) ||
+    typeof x.can_confirm_links !== "boolean"
+  )
+    throw Error("Invalid salon operations snapshot");
+  return {
+    items: x.items.map(normalizeItem),
+    links: x.links.map(normalizeLink),
+    observations: x.observations.map((o) => normalizeStockObservation(o)),
+    can_confirm_links: x.can_confirm_links,
+  };
+}
+function normalizeCount(v: unknown, preview: boolean): CountResult {
+  const x = object(v);
+  const item = normalizeItem(x.item);
+  const observation = normalizeStockObservation(x.observation, preview);
+  const previous =
+    x.previous_observation === null || x.previous_observation === undefined
+      ? null
+      : normalizeStockObservation(x.previous_observation);
+  if (
+    !Array.isArray(x.movements) ||
+    !["ok", "no_baseline", "discrepancy"].includes(String(x.status)) ||
+    (x.net_out !== null && !signedQuantity(x.net_out)) ||
+    observation.item_id !== item.id ||
+    (x.status === "no_baseline" && (previous !== null || x.net_out !== null)) ||
+    (x.status !== "no_baseline" && previous === null) ||
+    (x.status === "ok" && (x.net_out === null || String(x.net_out).startsWith("-")))
+  )
+    throw Error("Invalid count result");
+  return {
+    item,
+    observation,
+    previous_observation: previous,
+    movements: x.movements.map(normalizeMovement),
+    net_out: x.net_out as string | null,
+    status: x.status as CountStatus,
+  };
+}
+export function normalizeOperationResult(
+  v: unknown,
+  preview = false,
+): OperationResult {
+  const x = object(v);
+  if (typeof x.replayed !== "boolean" || (preview && x.replayed))
+    throw Error("Invalid operation result");
+  const list = (k: string) => {
+    const value = x[k];
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) throw Error("Invalid operation result");
+    return value;
+  };
+  return {
+    replayed: x.replayed,
+    transfer_id:
+      typeof x.transfer_id === "string" && x.transfer_id ? x.transfer_id : null,
+    transfer_ids: list("transfer_ids").map((t) => {
+      if (typeof t !== "string" || !t) throw Error("Invalid operation result");
+      return t;
+    }),
+    counts: list("counts").map((c) => normalizeCount(c, preview)),
+    items: list("items").map(normalizeItem),
+    movements: list("movements").map(normalizeMovement),
+    link:
+      x.link === undefined || x.link === null ? null : normalizeLink(x.link),
+  };
+}
+
+/**
+ * Refill results are positional: counts[i] is row i's pre-refill observation,
+ * items[2i], items[2i+1] are row i's final Bodega and fridge items. A preview
+ * carries blank observation ids and no movements or transfer ids; a commit
+ * carries one transfer id and a fridge_count/transfer_out/transfer_in triple per row.
+ */
+export function normalizeRefillResult(
+  v: unknown,
+  rows: RefillRow[],
+  preview: boolean,
+): OperationResult {
+  const r = normalizeOperationResult(v, preview);
+  const fail = () => {
+    throw Error("Invalid refill result");
+  };
+  if (r.counts.length !== rows.length || r.items.length !== rows.length * 2)
+    fail();
+  rows.forEach((row, i) => {
+    const c = r.counts[i];
+    if (
+      c.item.id !== row.destination_item_id ||
+      r.items[2 * i].id !== row.source_item_id ||
+      r.items[2 * i + 1].id !== row.destination_item_id ||
+      (preview && (c.observation.id !== "" || c.observation.can_correct))
+    )
+      fail();
+  });
+  if (preview) {
+    if (r.movements.length || r.transfer_ids.length) fail();
+  } else if (!r.replayed || r.movements.length || r.transfer_ids.length) {
+    // A replay may echo the stored result; when it carries movements they must be complete.
+    if (
+      r.transfer_ids.length !== rows.length ||
+      new Set(r.transfer_ids).size !== rows.length ||
+      r.movements.length !== rows.length * 3
+    )
+      fail();
+    rows.forEach((row, i) => {
+      const [count, out, inn] = r.movements.slice(3 * i, 3 * i + 3);
+      if (
+        count.kind !== "fridge_count" ||
+        out.kind !== "transfer_out" ||
+        inn.kind !== "transfer_in" ||
+        count.item_id !== row.destination_item_id ||
+        out.item_id !== row.source_item_id ||
+        inn.item_id !== row.destination_item_id
+      )
+        fail();
+    });
+  }
+  return r;
+}
+
+/**
+ * Items to install locally when the post-confirm refresh fails. A refill's
+ * counts[].item is the fridge at the pre-refill observation; installing it
+ * would overwrite the final balance, so refills (and their replays) use only
+ * result.items. Other operations also install their counted items.
+ */
+export function confirmedItems(
+  kind: string,
+  result: OperationResult,
+): SalonItem[] {
+  if (kind === "refill") return result.items;
+  return [...result.items, ...result.counts.map((c) => c.item)];
+}
+
+/* ── Pure helpers used by the views ─────────────────────────────── */
+
+/** Latest observation per item from a latest-first list. */
+export function latestObservations(
+  observations: StockObservation[],
+): Map<string, StockObservation> {
+  const out = new Map<string, StockObservation>();
+  for (const o of observations) {
+    const known = out.get(o.item_id);
+    if (!known || Date.parse(o.observed_at) > Date.parse(known.observed_at))
+      out.set(o.item_id, o);
+  }
+  return out;
+}
+
+/** Build count rows only for explicitly entered fields; blank = not counted, "0" is a count. */
+export function buildCountRows(
+  drafts: Record<string, string>,
+  items: SalonItem[],
+): { rows: CountRow[]; invalid: string[] } {
+  const rows: CountRow[] = [],
+    invalid: string[] = [];
+  for (const item of items) {
+    if (item.location !== "fridge") continue;
+    const raw = drafts[item.id];
+    if (raw === undefined || raw.trim() === "") continue;
+    const q = parseQuantity(raw);
+    if (q === null) invalid.push(item.id);
+    else
+      rows.push({
+        item_id: item.id,
+        quantity: q,
+        expected_revision: item.revision,
+      });
+  }
+  rows.sort((a, b) => (a.item_id < b.item_id ? -1 : 1));
+  return { rows, invalid };
+}
+
+/** Confirmed destinations for a Bodega item, fridge first then cleaning. */
+export function linkedDestinations(
+  source: SalonItem,
+  items: SalonItem[],
+  links: ProductLink[],
+): SalonItem[] {
+  const ids = new Set(
+    links
+      .filter((l) => l.source_item_id === source.id)
+      .map((l) => l.destination_item_id),
+  );
+  return items
+    .filter(
+      (i) =>
+        ids.has(i.id) && (i.location === "fridge" || i.location === "cleaning"),
+    )
+    .sort((a, b) =>
+      a.location === b.location
+        ? a.name.localeCompare(b.name, "es")
+        : a.location === "fridge"
+          ? -1
+          : 1,
+    );
+}
+
+/** Mirrors backend ValidatePair: units equal ignoring case (both blank also match). */
+const sameUnit = (a: SalonItem, b: SalonItem) =>
+  (a.unit ?? "").trim().toLowerCase() === (b.unit ?? "").trim().toLowerCase();
+
+/**
+ * Display-only candidates: unlinked fridge/cleaning items whose normalized
+ * name shares a meaningful token with the source. Never used to transfer.
+ */
+export function linkCandidates(
+  source: SalonItem,
+  items: SalonItem[],
+  links: ProductLink[],
+): { item: SalonItem; unitsMatch: boolean }[] {
+  const linked = new Set(
+    links
+      .filter((l) => l.source_item_id === source.id)
+      .map((l) => l.destination_item_id),
+  );
+  const tokens = (s: string) =>
+    new Set(
+      normalizeName(s)
+        .split(/\s+/)
+        .filter((t) => t.length >= 4),
+    );
+  const mine = tokens(source.name);
+  return items
+    .filter(
+      (i) =>
+        (i.location === "fridge" || i.location === "cleaning") &&
+        !linked.has(i.id),
+    )
+    .map((item) => {
+      const theirs = tokens(item.name);
+      let shared = 0;
+      for (const t of mine) if (theirs.has(t)) shared++;
+      return { item, shared };
+    })
+    .filter((x) => x.shared > 0)
+    .sort(
+      (a, b) =>
+        b.shared - a.shared || a.item.name.localeCompare(b.item.name, "es"),
+    )
+    .slice(0, 3)
+    .map(({ item }) => ({ item, unitsMatch: sameUnit(source, item) }));
+}
+
+function milli(v: string) {
+  const [a, b = ""] = v.split(".");
+  return Number(a) * 1000 + Number(b.padEnd(3, "0"));
+}
+function fromMilli(v: number) {
+  const whole = Math.floor(v / 1000),
+    frac = v % 1000;
+  return frac ? `${whole}.${String(frac).padStart(3, "0").replace(/0+$/, "")}` : `${whole}`;
+}
+
+export type TransferCheck =
+  | { ok: true; quantity: string; sourceAfter: string; destinationAfter: string | null }
+  | { ok: false; reason: "invalid" | "unknown_source" | "insufficient"; available?: string };
+
+/** Client pre-check; the server re-checks atomically. */
+export function checkTransfer(
+  source: SalonItem,
+  destination: SalonItem,
+  raw: string,
+): TransferCheck {
+  const q = parseQuantity(raw);
+  if (q === null || q === "0") return { ok: false, reason: "invalid" };
+  if (source.quantity === null) return { ok: false, reason: "unknown_source" };
+  if (milli(source.quantity) < milli(q))
+    return { ok: false, reason: "insufficient", available: source.quantity };
+  return {
+    ok: true,
+    quantity: q,
+    sourceAfter: fromMilli(milli(source.quantity) - milli(q)),
+    destinationAfter:
+      destination.quantity === null
+        ? null
+        : fromMilli(milli(destination.quantity) + milli(q)),
+  };
+}
+
+export function addQuantity(before: string | null, raw: string): string | null {
+  const q = parseQuantity(raw);
+  if (q === null || before === null) return null;
+  return fromMilli(milli(before) + milli(q));
+}
+
+/** Physical movements shown between two counts (corrections are not physical). */
+export function refillTotal(movements: Movement[]): string {
+  let total = 0;
+  for (const m of movements)
+    if (m.kind === "transfer_in") total += milli(m.amount);
+  return fromMilli(total);
+}
+
+export function formatSigned(v: string | null): string {
+  if (v === null) return "—";
+  return (v.startsWith("-") ? "−" + v.slice(1) : v).replace(".", ",");
+}
+
+/* ── Fridge refill from Bodega (count + transfer in one confirmation) ── */
+
+export type RefillDraft = { before: string; quantity: string };
+export type RefillDraftMap = Record<string, RefillDraft>;
+/** A fridge item with its one confirmed Bodega source. */
+export type RefillLine = { destination: SalonItem; source: SalonItem };
+
+/** Fridge items that can be refilled: confirmed link to a Bodega item. */
+export function refillLines(
+  items: SalonItem[],
+  links: ProductLink[],
+): RefillLine[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const out: RefillLine[] = [];
+  for (const destination of items) {
+    if (destination.location !== "fridge") continue;
+    const link = links.find((l) => l.destination_item_id === destination.id);
+    const source = link && byId.get(link.source_item_id);
+    if (source && source.location === "storage")
+      out.push({ destination, source });
+  }
+  return out.sort(
+    (a, b) =>
+      a.destination.category_label.localeCompare(
+        b.destination.category_label,
+        "es",
+      ) || a.destination.name.localeCompare(b.destination.name, "es"),
+  );
+}
+
+/** Fridge items with no confirmed Bodega source (shown, never refillable). */
+export function unlinkedFridgeItems(
+  items: SalonItem[],
+  links: ProductLink[],
+): SalonItem[] {
+  const linked = new Set(refillLines(items, links).map((l) => l.destination.id));
+  return items
+    .filter((i) => i.location === "fridge" && !linked.has(i.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+}
+
+export type RefillCheck =
+  | { state: "empty" }
+  | { state: "missing_before" | "missing_quantity" }
+  | { state: "invalid_before" | "invalid_quantity" | "unknown_source" }
+  | { state: "insufficient"; available: string }
+  | {
+      state: "ok";
+      before: string;
+      quantity: string;
+      fridgeAfter: string;
+      sourceAfter: string;
+    };
+
+/**
+ * Both fields are required once either is touched. "Quedan" starts blank and
+ * accepts 0; "Traes" must be > 0. Client pre-check; the server re-checks atomically.
+ */
+export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck {
+  const rawBefore = draft?.before.trim() ?? "",
+    rawQty = draft?.quantity.trim() ?? "";
+  if (!rawBefore && !rawQty) return { state: "empty" };
+  const before = rawBefore ? parseQuantity(rawBefore) : null,
+    quantity = rawQty ? parseQuantity(rawQty) : null;
+  if (rawBefore && before === null) return { state: "invalid_before" };
+  if (rawQty && (quantity === null || quantity === "0"))
+    return { state: "invalid_quantity" };
+  if (before === null) return { state: "missing_before" };
+  if (quantity === null) return { state: "missing_quantity" };
+  const available = line.source.quantity;
+  if (available === null) return { state: "unknown_source" };
+  if (milli(available) < milli(quantity))
+    return { state: "insufficient", available };
+  return {
+    state: "ok",
+    before,
+    quantity,
+    fridgeAfter: fromMilli(milli(before) + milli(quantity)),
+    sourceAfter: fromMilli(milli(available) - milli(quantity)),
+  };
+}
+
+/**
+ * Rows for every touched line, in display order. `issues` lists destination
+ * ids that block review; `overLimit` flags more than MAX_REFILL_ROWS rows.
+ */
+export function buildRefillRows(
+  drafts: RefillDraftMap,
+  lines: RefillLine[],
+): { rows: RefillRow[]; issues: string[]; overLimit: boolean } {
+  const rows: RefillRow[] = [],
+    issues: string[] = [];
+  const sources = new Map<string, string>();
+  for (const line of lines) {
+    const check = checkRefill(line, drafts[line.destination.id]);
+    if (check.state === "empty") continue;
+    if (check.state !== "ok") {
+      issues.push(line.destination.id);
+      continue;
+    }
+    // Backend rejects a payload that touches the same item twice.
+    const seen = sources.get(line.source.id);
+    if (seen) {
+      issues.push(line.destination.id);
+      continue;
+    }
+    sources.set(line.source.id, line.destination.id);
+    rows.push({
+      source_item_id: line.source.id,
+      destination_item_id: line.destination.id,
+      expected_source_revision: line.source.revision,
+      expected_destination_revision: line.destination.revision,
+      before_quantity: check.before,
+      quantity: check.quantity,
+    });
+  }
+  return { rows, issues, overLimit: rows.length > MAX_REFILL_ROWS };
+}

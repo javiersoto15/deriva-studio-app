@@ -613,6 +613,11 @@ const KIND_LABELS: Record<Movement["kind"], string> = {
   receipt: "Ingreso",
   count_correction: "Corrección de conteo",
   withdrawal: "Retiro",
+  fridge_count: "Conteo de refrigerador",
+  transfer_in: "Reposición desde Bodega",
+  transfer_out: "Salida a reposición",
+  supply_receipt: "Ingreso de proveedor",
+  observation_correction: "Corrección de conteo",
 };
 export function MovementList({ entries }: { entries: Movement[] }) {
   return (
@@ -633,9 +638,13 @@ export function MovementList({ entries }: { entries: Movement[] }) {
             {locationLabel(m.location)} ·{" "}
             {m.kind === "withdrawal"
               ? "Retiró"
-              : m.kind === "receipt"
+              : m.kind === "receipt" ||
+                  m.kind === "supply_receipt" ||
+                  m.kind === "transfer_in"
                 ? "Ingresó"
-                : "Cantidad"}{" "}
+                : m.kind === "transfer_out"
+                  ? "Salió"
+                  : "Cantidad"}{" "}
             {formatAmount(m.amount)}
             {m.unit ? " " + m.unit : ""}
           </p>

@@ -8,6 +8,7 @@ import {
 import {
   EXPECTED_WITHDRAWAL_TAKERS,
   LOCATIONS,
+  MOVEMENT_KINDS,
   type SalonItem,
   type Location,
   type Mode,
@@ -258,9 +259,7 @@ export function normalizeMovement(v: unknown): Movement {
     !x.item_name ||
     !LOCATIONS.some((l) => l.id === x.location) ||
     !nullableString(x.unit) ||
-    !["initial_count", "receipt", "count_correction", "withdrawal"].includes(
-      String(x.kind),
-    ) ||
+    !MOVEMENT_KINDS.some((k) => k === x.kind) ||
     !["set", "add", "subtract"].includes(String(x.mode)) ||
     !quantity(x.amount) ||
     (x.before !== null && !quantity(x.before)) ||

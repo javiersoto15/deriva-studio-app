@@ -6,10 +6,24 @@ import {
   type WithdrawalPayload,
 } from "./types";
 import { parseQuantity } from "./model";
+import type {
+  CountPayload,
+  CorrectionPayload,
+  LinkPayload,
+  TransferPayload,
+  ReceiptPayload,
+  RefillPayload,
+} from "./operations";
 export type PendingMutation =
   | { kind: "create"; payload: CreatePayload }
   | { kind: "adjust"; id: string; payload: AdjustmentPayload }
-  | { kind: "withdrawal"; payload: WithdrawalPayload };
+  | { kind: "withdrawal"; payload: WithdrawalPayload }
+  | { kind: "count"; payload: CountPayload }
+  | { kind: "correction"; payload: CorrectionPayload }
+  | { kind: "transfer"; payload: TransferPayload }
+  | { kind: "refill"; payload: RefillPayload }
+  | { kind: "receipt"; payload: ReceiptPayload }
+  | { kind: "link"; payload: LinkPayload };
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const key = (uid: string) => `deriva:salon-stock:pending:${uid}`;
 export function writePending(
@@ -24,6 +38,30 @@ export function clearPending(storage: StorageLike, uid: string) {
 }
 const id = (v: unknown) =>
   typeof v === "string" && /^salon_[A-Za-z0-9_-]{1,100}$/.test(v);
+const rev = (r: unknown) => Number.isSafeInteger(r) && (r as number) >= 0;
+/** 1..50 rows, no item repeated anywhere, before ≥ 0, quantity > 0. */
+function validRefillRows(rows: unknown): boolean {
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 50)
+    return false;
+  const seen = new Set<string>();
+  return rows.every((r: Record<string, unknown>) => {
+    if (!r || !id(r.source_item_id) || !id(r.destination_item_id)) return false;
+    for (const k of [r.source_item_id, r.destination_item_id] as string[]) {
+      if (seen.has(k)) return false;
+      seen.add(k);
+    }
+    const before =
+      typeof r.before_quantity === "string" ? parseQuantity(r.before_quantity) : null;
+    const qty = typeof r.quantity === "string" ? parseQuantity(r.quantity) : null;
+    return (
+      before !== null &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(r.expected_source_revision) &&
+      rev(r.expected_destination_revision)
+    );
+  });
+}
 export function readPending(
   storage: StorageLike,
   uid: string,
@@ -36,6 +74,61 @@ export function readPending(
     if (!p || typeof p.request_id !== "string" || !p.request_id) return null;
     const amount =
       typeof p.amount === "string" ? parseQuantity(p.amount) : null;
+    const qty =
+      typeof p.quantity === "string" ? parseQuantity(p.quantity) : null;
+    if (
+      v.kind === "count" &&
+      Array.isArray(p.rows) &&
+      p.rows.length > 0 &&
+      p.rows.length <= 200 &&
+      p.rows.every(
+        (r: Record<string, unknown>) =>
+          id(r?.item_id) &&
+          typeof r.quantity === "string" &&
+          parseQuantity(r.quantity) !== null &&
+          rev(r.expected_revision),
+      )
+    )
+      return v;
+    if (v.kind === "refill" && validRefillRows(p.rows)) return v;
+    if (
+      v.kind === "correction" &&
+      typeof p.observation_id === "string" &&
+      p.observation_id &&
+      qty !== null &&
+      rev(p.expected_revision) &&
+      typeof p.reason === "string" &&
+      p.reason.trim()
+    )
+      return v;
+    if (
+      v.kind === "transfer" &&
+      id(p.source_item_id) &&
+      id(p.destination_item_id) &&
+      p.source_item_id !== p.destination_item_id &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(p.expected_source_revision) &&
+      rev(p.expected_destination_revision)
+    )
+      return v;
+    if (
+      v.kind === "receipt" &&
+      id(p.item_id) &&
+      qty !== null &&
+      qty !== "0" &&
+      rev(p.expected_revision) &&
+      typeof p.document_reference === "string" &&
+      p.document_reference.length <= 160
+    )
+      return v;
+    if (
+      v.kind === "link" &&
+      id(p.source_item_id) &&
+      id(p.destination_item_id) &&
+      p.source_item_id !== p.destination_item_id
+    )
+      return v;
     const revision =
       Number.isSafeInteger(p.expected_revision) && p.expected_revision >= 0;
     if (
@@ -94,9 +187,18 @@ export function recoveryDecision(
     ["revision_conflict", "duplicate_item", "insufficient_stock"].includes(
       failure.code ?? "",
     );
+  // Definite, data-free refusals: nothing was written, so the stored request is released.
+  const definiteRefusal = [
+    "idempotency_mismatch",
+    "link_required",
+    "unit_mismatch",
+    "quantity_unknown",
+    "operation_forbidden",
+  ].includes(failure.code ?? "");
   return {
     keepRequest:
-      failure.ambiguous || (previouslyUnconfirmed && !definiteConflict),
+      failure.ambiguous ||
+      (previouslyUnconfirmed && !definiteConflict && !definiteRefusal),
     reauthenticate: failure.status === 401 || failure.status === 403,
   };
 }

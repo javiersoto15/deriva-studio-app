@@ -27,6 +27,7 @@ import {
   countLabel,
   formatAmount,
   formatObservation,
+  formatMoment,
   formatShare,
   locationLabel,
   normalizeName,
@@ -52,13 +53,72 @@ import {
   type CountDraft,
   type WithdrawalDraft,
 } from "./SalonEditors";
+import {
+  CountEntry,
+  CountReview,
+  RefillEditor,
+  RefillReview,
+  TransferEditor,
+  ReceiptEditor,
+  FridgeDetail,
+  CorrectionEditor,
+  type CountDraftMap,
+  type TransferDraft,
+  type ReceiptDraft,
+  type CorrectionDraft,
+} from "./SalonOperations";
+import {
+  buildCountRows,
+  buildRefillRows,
+  checkTransfer,
+  confirmedItems,
+  refillLines,
+  unlinkedFridgeItems,
+  latestObservations,
+  linkedDestinations,
+  type CountResult,
+  type OperationsSnapshot,
+  type OperationResult,
+  type RefillDraftMap,
+  type RefillRow,
+  type StockObservation,
+} from "../../../../src/salon-stock/operations";
 export type SalonPanel =
   | { kind: "create"; draft: CreateDraft }
   | { kind: "adjust"; id: string; draft: CountDraft }
   | { kind: "withdrawal"; draft: WithdrawalDraft }
   | { kind: "history"; id: string }
   | { kind: "withdrawals" }
-  | { kind: "share" };
+  | { kind: "share" }
+  | {
+      kind: "count";
+      stage: "entry" | "review";
+      drafts: CountDraftMap;
+      query: string;
+      counts: CountResult[] | null;
+      stale?: boolean;
+    }
+  | { kind: "transfer"; draft: TransferDraft }
+  | {
+      kind: "refill";
+      stage: "entry" | "review";
+      drafts: RefillDraftMap;
+      query: string;
+      /** Exactly the rows previewed; the confirmation sends these. */
+      rows: RefillRow[] | null;
+      preview: OperationResult | null;
+      sourcesBefore: Record<string, string | null>;
+      stale?: boolean;
+    }
+  | { kind: "receipt"; draft: ReceiptDraft }
+  | { kind: "fridge"; id: string }
+  | { kind: "pending" }
+  | {
+      kind: "correction";
+      id: string;
+      observation: StockObservation;
+      draft: CorrectionDraft;
+    };
 const STORAGE_KEY = (uid: string) => `deriva:salon-stock:pending:${uid}`;
 export function SalonWorkspace({
   accountId = "",
@@ -67,6 +127,7 @@ export function SalonWorkspace({
   initialSnapshot = null,
   initialLocation = "storage",
   initialPanel = null,
+  initialOperations = null,
   onBlockingChange,
   onReauthenticate,
 }: {
@@ -76,6 +137,7 @@ export function SalonWorkspace({
   initialSnapshot?: Snapshot | null;
   initialLocation?: Location;
   initialPanel?: SalonPanel | null;
+  initialOperations?: OperationsSnapshot | null;
   onBlockingChange?: (blocked: boolean) => void;
   onReauthenticate?: () => void;
 }) {
@@ -94,7 +156,10 @@ export function SalonWorkspace({
     [notice, setNotice] = useState(""),
     [reauthNeeded, setReauthNeeded] = useState(false),
     [recoveryIssue, setRecoveryIssue] = useState(""),
-    [conflictItem, setConflictItem] = useState<SalonItem | null>(null);
+    [conflictItem, setConflictItem] = useState<SalonItem | null>(null),
+    [operations, setOperations] = useState<OperationsSnapshot | null>(
+      initialOperations,
+    );
   const [itemHistory, setItemHistory] = useState<ItemHistoryPage | null>(null),
     [withdrawals, setWithdrawals] = useState<WithdrawalPage | null>(null),
     [historyBusy, setHistoryBusy] = useState(false),
@@ -136,12 +201,27 @@ export function SalonWorkspace({
   );
   const locked = busy || pending !== null || !!recoveryIssue;
   const readOnly = load !== "ready" || locked;
+  /** Operations are additive: an older backend (404) or a legacy API keeps the legacy views. */
+  const readOperations = useCallback(async () => {
+    if (!api.snapshot) return null;
+    try {
+      return await api.snapshot();
+    } catch (error) {
+      if (
+        error instanceof SalonRequestError &&
+        (error.status === 401 || error.status === 403)
+      )
+        throw error;
+      return null;
+    }
+  }, [api]);
   const refresh = useCallback(async () => {
     const run = ++generation.current;
     try {
-      const next = await api.list();
+      const [next, ops] = await Promise.all([api.list(), readOperations()]);
       if (!mounted.current || run !== generation.current) return;
       setSnapshot(next);
+      setOperations(ops);
       setLoad("ready");
       setLoadError("");
     } catch (error) {
@@ -156,7 +236,7 @@ export function SalonWorkspace({
       setLoad("error");
       setLoadError(requestMessage(error));
     }
-  }, [api]);
+  }, [api, readOperations]);
   useEffect(() => {
     mounted.current = true;
     if (!initialSnapshot) void refresh();
@@ -208,6 +288,48 @@ export function SalonWorkspace({
           reason: saved.payload.reason,
         },
       });
+    } else if (saved.kind === "count") {
+      setLocation("fridge");
+      setPanel({
+        kind: "count",
+        stage: "review",
+        drafts: Object.fromEntries(
+          saved.payload.rows.map((r) => [r.item_id, r.quantity]),
+        ),
+        query: "",
+        counts: null,
+      });
+    } else if (saved.kind === "refill") {
+      setLocation("fridge");
+      setPanel({
+        kind: "refill",
+        stage: "entry",
+        drafts: Object.fromEntries(
+          saved.payload.rows.map((r) => [
+            r.destination_item_id,
+            { before: r.before_quantity, quantity: r.quantity },
+          ]),
+        ),
+        query: "",
+        rows: null,
+        preview: null,
+        sourcesBefore: {},
+      });
+    } else if (saved.kind === "transfer") {
+      setPanel({
+        kind: "transfer",
+        draft: {
+          sourceId: saved.payload.source_item_id,
+          destinationId: saved.payload.destination_item_id,
+          quantity: saved.payload.quantity,
+        },
+      });
+    } else if (
+      saved.kind === "receipt" ||
+      saved.kind === "correction" ||
+      saved.kind === "link"
+    ) {
+      setPanel({ kind: "pending" });
     } else {
       setLocation(saved.payload.location);
       setPanel({
@@ -344,6 +466,68 @@ export function SalonWorkspace({
     pendingRef.current = null;
     setPending(null);
   }
+  type Dispatched = { items: SalonItem[]; result: OperationResult | null };
+  async function dispatch(change: PendingMutation): Promise<Dispatched> {
+    const need = <T,>(fn: T | undefined): T => {
+      if (!fn) throw new SalonRequestError(404, "operations_unavailable", null, false);
+      return fn;
+    };
+    switch (change.kind) {
+      case "create":
+        return { items: [(await api.create(change.payload)).item], result: null };
+      case "adjust":
+        return {
+          items: [(await api.adjust(change.id, change.payload)).item],
+          result: null,
+        };
+      case "withdrawal":
+        return { items: [(await api.withdraw(change.payload)).item], result: null };
+      default: {
+        const r =
+          change.kind === "count"
+            ? await need(api.count)(change.payload)
+            : change.kind === "correction"
+              ? await need(api.correct)(change.payload)
+              : change.kind === "refill"
+                ? await need(api.refill)(change.payload)
+              : change.kind === "transfer"
+                ? await need(api.transfer)(change.payload)
+                : change.kind === "receipt"
+                  ? await need(api.receipt)(change.payload)
+                  : await need(api.link)(change.payload);
+        return { items: confirmedItems(change.kind, r), result: r };
+      }
+    }
+  }
+  function successNotice(change: PendingMutation, d: Dispatched): string {
+    const first = d.items[0];
+    const replay = d.result?.replayed
+      ? " Ya estaba guardado; no se creó otro registro."
+      : "";
+    switch (change.kind) {
+      case "withdrawal":
+        return `Retiro registrado: ${change.payload.taker} · ${first?.name ?? ""}.`;
+      case "count": {
+        const counts = d.result?.counts ?? [];
+        const diff = counts.filter((c) => c.status === "discrepancy").length;
+        return `Conteo guardado: ${counts.length} ${counts.length === 1 ? "artículo" : "artículos"}${diff ? ` · ${diff} con diferencia marcada` : ""}.${replay}`;
+      }
+      case "refill": {
+        const counts = d.result?.counts ?? [];
+        const n = change.payload.rows.length;
+        const diff = counts.filter((c) => c.status === "discrepancy").length;
+        return `Reposición registrada: ${n} ${n === 1 ? "producto" : "productos"} · conteo guardado y Bodega descontada${diff ? ` · ${diff} con diferencia marcada` : ""}.${replay}`;
+      }
+      case "transfer":
+        return `Reposición registrada: ${first?.name ?? ""} · ${formatAmount(change.payload.quantity)}.${replay}`;
+      case "receipt":
+        return `Ingreso de proveedor registrado: ${first?.name ?? ""} · ${formatAmount(change.payload.quantity)}.${replay}`;
+      case "correction":
+        return `Conteo corregido: ${first?.name ?? ""}.${replay}`;
+      default:
+        return `${first?.name ?? "Artículo"}: cambio guardado.`;
+    }
+  }
   async function mutate(change: PendingMutation) {
     if (busyRef.current || recoveryIssue) return;
     const previouslyUnconfirmed = pendingRef.current !== null;
@@ -364,17 +548,16 @@ export function SalonWorkspace({
     setFieldError("");
     setReauthNeeded(false);
     try {
-      const result =
-        change.kind === "create"
-          ? await api.create(change.payload)
-          : change.kind === "adjust"
-            ? await api.adjust(change.id, change.payload)
-            : await api.withdraw(change.payload);
+      const result = await dispatch(change);
       if (!mounted.current) return;
       try {
-        const latest = await api.list();
+        const [latest, ops] = await Promise.all([
+          api.list(),
+          readOperations(),
+        ]);
         if (!mounted.current) return;
         setSnapshot(latest);
+        setOperations(ops);
         setLoad("ready");
         setLoadError("");
       } catch (error) {
@@ -385,19 +568,22 @@ export function SalonWorkspace({
         ) {
           setSnapshot(null);
           setReauthNeeded(true);
-        } else install(result.item);
+        } else result.items.forEach(install);
         setLoad("error");
         setLoadError(
           "La operación quedó registrada, pero no pudimos actualizar el saldo. Actualiza el inventario antes de seguir.",
         );
       }
       clearConfirmed();
-      setPanel(null);
-      setNotice(
-        change.kind === "withdrawal"
-          ? `Retiro registrado: ${change.payload.taker} · ${result.item.name}.`
-          : `${result.item.name}: cambio guardado.`,
-      );
+      if (change.kind === "link") {
+        setPanel((p) =>
+          p?.kind === "transfer" || p?.kind === "refill" ? p : null,
+        );
+        setNotice("Vínculo confirmado. Ya puedes reponer este artículo.");
+      } else {
+        setPanel(null);
+        setNotice(successNotice(change, result));
+      }
     } catch (error) {
       if (!mounted.current) return;
       const recovery = recoveryDecision(
@@ -407,7 +593,7 @@ export function SalonWorkspace({
               status: error.status,
               code: error.code,
               ambiguous: error.ambiguous,
-              validItem: error.item !== null,
+              validItem: error.item !== null || error.items.length > 0,
             }
           : { status: null, ambiguous: true },
       );
@@ -417,6 +603,19 @@ export function SalonWorkspace({
         if (error instanceof SalonRequestError && error.item) {
           install(error.item);
           setConflictItem(error.item);
+        }
+        if (error instanceof SalonRequestError && error.items.length) {
+          error.items.forEach(install);
+          if (change.kind === "count")
+            setPanel((p) =>
+              p?.kind === "count" ? { ...p, counts: null, stale: true } : p,
+            );
+          if (change.kind === "refill")
+            setPanel((p) =>
+              p?.kind === "refill"
+                ? { ...p, stage: "entry", rows: null, preview: null, stale: true }
+                : p,
+            );
         }
       }
       setFieldError(requestMessage(error));
@@ -525,6 +724,242 @@ export function SalonWorkspace({
         expected_revision: checked.item.revision,
         request_id: crypto.randomUUID(),
         reason: draft.reason.trim(),
+      },
+    });
+  }
+  /* ── Operations (fridge count, refill, receipt, correction, link) ── */
+  function openCountFlow() {
+    open({ kind: "count", stage: "entry", drafts: {}, query: "", counts: null });
+  }
+  async function reviewCount(event?: FormEvent) {
+    event?.preventDefault();
+    if (panel?.kind !== "count" || readOnly || !api.previewCount) return;
+    const { rows, invalid } = buildCountRows(panel.drafts, items);
+    if (invalid.length || rows.length === 0) {
+      setFieldError("Revisa las cantidades: números desde 0 con hasta tres decimales.");
+      return;
+    }
+    const run = ++generation.current;
+    busyRef.current = true;
+    setBusy(true);
+    setFieldError("");
+    try {
+      const preview = await api.previewCount({
+        request_id: crypto.randomUUID(),
+        rows,
+      });
+      if (!mounted.current || run !== generation.current) return;
+      setPanel((p) =>
+        p?.kind === "count"
+          ? { ...p, stage: "review", counts: preview.counts, stale: false }
+          : p,
+      );
+    } catch (error) {
+      if (!mounted.current || run !== generation.current) return;
+      if (error instanceof SalonRequestError && error.items.length)
+        error.items.forEach(install);
+      setReauthNeeded(
+        error instanceof SalonRequestError &&
+          (error.status === 401 || error.status === 403),
+      );
+      setFieldError(requestMessage(error));
+    } finally {
+      busyRef.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  function saveCount() {
+    if (panel?.kind !== "count" || readOnly || !panel.counts) return;
+    const { rows } = buildCountRows(panel.drafts, items);
+    if (!rows.length) return;
+    void mutate({ kind: "count", payload: { request_id: crypto.randomUUID(), rows } });
+  }
+  function openRefill() {
+    if (locked) return;
+    setLocation("fridge");
+    open({
+      kind: "refill",
+      stage: "entry",
+      drafts: {},
+      query: "",
+      rows: null,
+      preview: null,
+      sourcesBefore: {},
+    });
+  }
+  async function reviewRefill(event?: FormEvent) {
+    event?.preventDefault();
+    if (panel?.kind !== "refill" || readOnly || !operations || !api.previewRefill)
+      return;
+    const lines = refillLines(items, operations.links);
+    const { rows, issues, overLimit } = buildRefillRows(panel.drafts, lines);
+    if (issues.length || overLimit || rows.length === 0) {
+      setFieldError("Revisa los productos marcados antes de seguir.");
+      return;
+    }
+    const sourcesBefore = Object.fromEntries(
+      lines.map((l) => [l.source.id, l.source.quantity]),
+    );
+    const run = ++generation.current;
+    busyRef.current = true;
+    setBusy(true);
+    setFieldError("");
+    try {
+      const preview = await api.previewRefill({
+        request_id: crypto.randomUUID(),
+        rows,
+      });
+      if (!mounted.current || run !== generation.current) return;
+      setPanel((p) =>
+        p?.kind === "refill"
+          ? { ...p, stage: "review", rows, preview, sourcesBefore, stale: false }
+          : p,
+      );
+    } catch (error) {
+      if (!mounted.current || run !== generation.current) return;
+      if (error instanceof SalonRequestError && error.items.length)
+        error.items.forEach(install);
+      setReauthNeeded(
+        error instanceof SalonRequestError &&
+          (error.status === 401 || error.status === 403),
+      );
+      setFieldError(requestMessage(error));
+    } finally {
+      busyRef.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  function confirmRefill() {
+    if (panel?.kind !== "refill" || readOnly || !panel.rows || !panel.preview)
+      return;
+    void mutate({
+      kind: "refill",
+      payload: { request_id: crypto.randomUUID(), rows: panel.rows },
+    });
+  }
+  /** Bodega items a manager may link to an unlinked fridge item: same unit, unlinked to the fridge. */
+  function refillSourceOptions(destination: SalonItem): SalonItem[] {
+    if (!operations) return [];
+    const unit = (i: SalonItem) => (i.unit ?? "").trim().toLowerCase();
+    const tokens = (v: string) =>
+      new Set(normalizeName(v).split(/\s+/).filter((t) => t.length >= 4));
+    const mine = tokens(destination.name);
+    return items
+      .filter(
+        (i) =>
+          i.location === "storage" &&
+          unit(i) === unit(destination) &&
+          [...tokens(i.name)].some((t) => mine.has(t)),
+      )
+      .slice(0, 2);
+  }
+  function openTransfer() {
+    open({ kind: "transfer", draft: { sourceId: "", destinationId: "", quantity: "" } });
+  }
+  function transferPair(draft: TransferDraft) {
+    const source = items.find((i) => i.id === draft.sourceId);
+    if (!source || !operations) return null;
+    const destinations = linkedDestinations(source, items, operations.links).filter(
+      (d) => d.location === "cleaning",
+    );
+    const destination =
+      destinations.length === 1
+        ? destinations[0]
+        : destinations.find((i) => i.id === draft.destinationId);
+    return destination ? { source, destination } : null;
+  }
+  function submitTransfer(event: FormEvent) {
+    event.preventDefault();
+    if (panel?.kind !== "transfer" || readOnly) return;
+    const pair = transferPair(panel.draft);
+    const check = pair && checkTransfer(pair.source, pair.destination, panel.draft.quantity);
+    if (!pair || !check || !check.ok) {
+      setFieldError("Revisa el artículo, el destino vinculado y la cantidad.");
+      return;
+    }
+    void mutate({
+      kind: "transfer",
+      payload: {
+        request_id: crypto.randomUUID(),
+        source_item_id: pair.source.id,
+        destination_item_id: pair.destination.id,
+        quantity: check.quantity,
+        expected_source_revision: pair.source.revision,
+        expected_destination_revision: pair.destination.revision,
+      },
+    });
+  }
+  function confirmLink(source: SalonItem, destination: SalonItem) {
+    if (readOnly || !operations?.can_confirm_links) return;
+    void mutate({
+      kind: "link",
+      payload: {
+        request_id: crypto.randomUUID(),
+        source_item_id: source.id,
+        destination_item_id: destination.id,
+      },
+    });
+  }
+  function openReceipt() {
+    open({
+      kind: "receipt",
+      draft: {
+        location: location === "cleaning" ? "cleaning" : "storage",
+        itemId: "",
+        quantity: "",
+        reference: "",
+      },
+    });
+  }
+  function submitReceipt(event: FormEvent) {
+    event.preventDefault();
+    if (panel?.kind !== "receipt" || readOnly) return;
+    const item = items.find(
+      (i) => i.id === panel.draft.itemId && i.location === panel.draft.location,
+    );
+    const q = parseQuantity(panel.draft.quantity);
+    if (!item || q === null || q === "0") {
+      setFieldError("Elige el artículo y una cantidad mayor que 0.");
+      return;
+    }
+    void mutate({
+      kind: "receipt",
+      payload: {
+        request_id: crypto.randomUUID(),
+        item_id: item.id,
+        quantity: q,
+        expected_revision: item.revision,
+        document_reference: panel.draft.reference.trim(),
+      },
+    });
+  }
+  function openFridge(item: SalonItem) {
+    open({ kind: "fridge", id: item.id });
+  }
+  function openCorrection(item: SalonItem, observation: StockObservation) {
+    open({
+      kind: "correction",
+      id: item.id,
+      observation,
+      draft: { quantity: "", reason: "" },
+    });
+  }
+  function submitCorrection(event: FormEvent) {
+    event.preventDefault();
+    if (panel?.kind !== "correction" || !selected || readOnly) return;
+    const q = parseQuantity(panel.draft.quantity);
+    if (q === null || !panel.draft.reason.trim()) {
+      setFieldError("Escribe la cantidad correcta y el motivo.");
+      return;
+    }
+    void mutate({
+      kind: "correction",
+      payload: {
+        request_id: crypto.randomUUID(),
+        observation_id: panel.observation.id,
+        quantity: q,
+        expected_revision: selected.revision,
+        reason: panel.draft.reason.trim(),
       },
     });
   }
@@ -660,7 +1095,34 @@ export function SalonWorkspace({
             ? "Retiros registrados"
             : panel?.kind === "share"
               ? "Compartir stock"
-              : (selected?.name ?? "Conteo de stock");
+              : panel?.kind === "count"
+                ? panel.stage === "review"
+                  ? "Revisar conteo"
+                  : "Contar refrigerador"
+                : panel?.kind === "refill"
+                  ? panel.stage === "review"
+                    ? "Revisar reposición"
+                    : "Reponer desde Bodega"
+                : panel?.kind === "transfer"
+                  ? "Reponer Limpieza desde Bodega"
+                  : panel?.kind === "receipt"
+                    ? "Ingreso de proveedor"
+                    : panel?.kind === "correction"
+                      ? "Corregir conteo"
+                      : panel?.kind === "pending"
+                        ? "Operación pendiente"
+                        : (selected?.name ?? "Conteo de stock");
+  const fridgeOps = operations !== null && location === "fridge";
+  const lastCount = useMemo(
+    () => (operations ? latestObservations(operations.observations) : null),
+    [operations],
+  );
+  const fullScreen =
+    panel?.kind === "count" ||
+    panel?.kind === "transfer" ||
+    panel?.kind === "refill" ||
+    panel?.kind === "receipt" ||
+    panel?.kind === "correction";
   return (
     <>
       <main className="salon-main" inert={panel !== null}>
@@ -675,6 +1137,42 @@ export function SalonWorkspace({
           )}
         </div>
         <div className="salon-actions">
+          {fridgeOps && (
+            <button
+              className="stock-button"
+              disabled={!snapshot || readOnly}
+              onClick={openCountFlow}
+            >
+              Contar refrigerador
+            </button>
+          )}
+          {operations && location !== "cleaning" && (
+            <button
+              className={`stock-button${fridgeOps ? "" : " stock-button--outline"}`}
+              disabled={!snapshot || readOnly}
+              onClick={openRefill}
+            >
+              {fridgeOps ? "Reponer desde Bodega" : "Reponer refrigerador"}
+            </button>
+          )}
+          {operations && location !== "fridge" && (
+            <button
+              className="stock-button stock-button--outline"
+              disabled={!snapshot || readOnly}
+              onClick={openReceipt}
+            >
+              Ingreso de proveedor
+            </button>
+          )}
+          {operations && location === "storage" && (
+            <button
+              className="stock-button stock-button--outline"
+              disabled={!snapshot || readOnly}
+              onClick={openTransfer}
+            >
+              Reponer Limpieza
+            </button>
+          )}
           {location !== "fridge" && (
             <button
               id="salon-withdraw-trigger"
@@ -860,7 +1358,14 @@ export function SalonWorkspace({
                           <div className="salon-row-copy">
                             <h3>{item.name}</h3>
                             <SourceNotes item={item} />
-                            {observationSummary.size > 1 && (
+                            {fridgeOps && (
+                              <small>
+                                {lastCount?.get(item.id)
+                                  ? `Contado ${formatMoment(lastCount.get(item.id)!.observed_at)}`
+                                  : "Sin conteo de refrigerador"}
+                              </small>
+                            )}
+                            {!fridgeOps && observationSummary.size > 1 && (
                               <small>
                                 Conteo físico:{" "}
                                 {formatObservation(item.observation)}
@@ -873,14 +1378,25 @@ export function SalonWorkspace({
                             <strong>{formatAmount(item.quantity)}</strong>
                             {item.unit && <small>{item.unit}</small>}
                           </div>
-                          <button
-                            className="stock-text-button salon-count-action"
-                            disabled={readOnly}
-                            onClick={() => openCount(item)}
-                            aria-label={`Conteo de ${item.name}`}
-                          >
-                            Conteo
-                          </button>
+                          {fridgeOps ? (
+                            <button
+                              className="stock-text-button salon-count-action"
+                              disabled={readOnly}
+                              onClick={() => openFridge(item)}
+                              aria-label={`Detalle de ${item.name}`}
+                            >
+                              Detalle
+                            </button>
+                          ) : (
+                            <button
+                              className="stock-text-button salon-count-action"
+                              disabled={readOnly}
+                              onClick={() => openCount(item)}
+                              aria-label={`Conteo de ${item.name}`}
+                            >
+                              Conteo
+                            </button>
+                          )}
                         </article>
                       ))}
                     </section>
@@ -899,7 +1415,7 @@ export function SalonWorkspace({
           <div className="salon-backdrop" aria-hidden="true" />
           <section
             ref={panelRef}
-            className={`salon-dialog${panel.kind === "withdrawal" ? " salon-dialog--withdrawal" : ""}${panel.kind === "share" || panel.kind === "withdrawals" ? " salon-dialog--wide" : ""}`}
+            className={`salon-dialog${panel.kind === "withdrawal" ? " salon-dialog--withdrawal" : ""}${panel.kind === "share" || panel.kind === "withdrawals" ? " salon-dialog--wide" : ""}${fullScreen ? " salon-dialog--task" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="salon-dialog-title"
@@ -921,7 +1437,7 @@ export function SalonWorkspace({
                 ×
               </button>
             </header>
-            {fieldError && (
+            {fieldError && !(pending && !reauthNeeded) && (
               <div className="salon-alert" role="alert">
                 <p>{fieldError}</p>
                 {conflictItem && panel.kind === "create" && (
@@ -1150,6 +1666,174 @@ export function SalonWorkspace({
                 )}
               </>
             )}{" "}
+            {panel.kind === "count" &&
+              snapshot &&
+              (panel.stage === "entry" || !panel.counts ? (
+                <>
+                  {panel.stale && (
+                    <div className="salon-alert" role="alert">
+                      <strong>Cambió mientras contabas</strong>
+                      <p>
+                        Otro registro actualizó el refrigerador. Tus cantidades
+                        se conservan: revisa de nuevo antes de guardar.
+                      </p>
+                    </div>
+                  )}
+                  <CountEntry
+                    items={items}
+                    drafts={panel.drafts}
+                    query={panel.query}
+                    locked={readOnly}
+                    onQuery={(q) =>
+                      setPanel((p) => (p?.kind === "count" ? { ...p, query: q } : p))
+                    }
+                    onChange={(id, value) =>
+                      setPanel((p) =>
+                        p?.kind === "count"
+                          ? { ...p, drafts: { ...p.drafts, [id]: value } }
+                          : p,
+                      )
+                    }
+                    onReview={(e) => void reviewCount(e)}
+                  />
+                </>
+              ) : (
+                <CountReview
+                  counts={panel.counts}
+                  locked={readOnly}
+                  busy={busy}
+                  onBack={() =>
+                    setPanel((p) =>
+                      p?.kind === "count"
+                        ? { ...p, stage: "entry", counts: null }
+                        : p,
+                    )
+                  }
+                  onSave={saveCount}
+                />
+              ))}
+            {panel.kind === "refill" &&
+              operations &&
+              snapshot &&
+              (panel.stage === "entry" || !panel.rows || !panel.preview ? (
+                <>
+                  {panel.stale && (
+                    <div className="salon-alert" role="alert">
+                      <strong>Cambió mientras reponías</strong>
+                      <p>
+                        Otro registro actualizó el refrigerador o Bodega. Tus
+                        cantidades se conservan: revisa de nuevo antes de
+                        confirmar.
+                      </p>
+                    </div>
+                  )}
+                  <RefillEditor
+                    lines={refillLines(items, operations.links)}
+                    unlinked={unlinkedFridgeItems(items, operations.links)}
+                    sourceOptions={refillSourceOptions}
+                    drafts={panel.drafts}
+                    query={panel.query}
+                    locked={readOnly}
+                    canConfirmLinks={operations.can_confirm_links}
+                    onQuery={(q) =>
+                      setPanel((p) => (p?.kind === "refill" ? { ...p, query: q } : p))
+                    }
+                    onChange={(id, patch) =>
+                      setPanel((p) =>
+                        p?.kind === "refill"
+                          ? {
+                              ...p,
+                              drafts: {
+                                ...p.drafts,
+                                [id]: {
+                                  before: p.drafts[id]?.before ?? "",
+                                  quantity: p.drafts[id]?.quantity ?? "",
+                                  ...patch,
+                                },
+                              },
+                            }
+                          : p,
+                      )
+                    }
+                    onReview={(e) => void reviewRefill(e)}
+                    onConfirmLink={confirmLink}
+                  />
+                </>
+              ) : (
+                <RefillReview
+                  rows={panel.rows}
+                  counts={panel.preview.counts}
+                  items={panel.preview.items}
+                  sourcesBefore={new Map(Object.entries(panel.sourcesBefore))}
+                  locked={readOnly}
+                  busy={busy}
+                  onBack={() =>
+                    setPanel((p) =>
+                      p?.kind === "refill"
+                        ? { ...p, stage: "entry", rows: null, preview: null }
+                        : p,
+                    )
+                  }
+                  onConfirm={confirmRefill}
+                />
+              ))}
+            {panel.kind === "transfer" && operations && (
+              <TransferEditor
+                draft={panel.draft}
+                items={items}
+                operations={operations}
+                locked={readOnly}
+                onChange={(patch) =>
+                  setPanel((p) =>
+                    p?.kind === "transfer"
+                      ? { ...p, draft: { ...p.draft, ...patch } }
+                      : p,
+                  )
+                }
+                onSubmit={submitTransfer}
+                onConfirmLink={confirmLink}
+              />
+            )}
+            {panel.kind === "receipt" && (
+              <ReceiptEditor
+                draft={panel.draft}
+                items={items}
+                locked={readOnly}
+                onChange={(patch) =>
+                  setPanel((p) =>
+                    p?.kind === "receipt"
+                      ? { ...p, draft: { ...p.draft, ...patch } }
+                      : p,
+                  )
+                }
+                onSubmit={submitReceipt}
+              />
+            )}
+            {panel.kind === "fridge" && selected && (
+              <FridgeDetail
+                item={selected}
+                observations={operations?.observations ?? []}
+                locked={readOnly}
+                onCorrect={(o) => openCorrection(selected, o)}
+                onHistory={() => openHistory(selected)}
+              />
+            )}
+            {panel.kind === "correction" && selected && (
+              <CorrectionEditor
+                item={selected}
+                observation={panel.observation}
+                draft={panel.draft}
+                locked={readOnly}
+                onChange={(patch) =>
+                  setPanel((p) =>
+                    p?.kind === "correction"
+                      ? { ...p, draft: { ...p.draft, ...patch } }
+                      : p,
+                  )
+                }
+                onSubmit={submitCorrection}
+              />
+            )}
             {panel.kind === "share" && (
               <SharePanel
                 snapshot={share}

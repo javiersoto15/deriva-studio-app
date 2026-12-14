@@ -1,0 +1,1148 @@
+"use client";
+import { type FormEvent } from "react";
+import type { SalonItem, Location } from "../../../../src/salon-stock/types";
+import {
+  formatAmount,
+  formatMoment,
+  locationLabel,
+  normalizeName,
+  parseQuantity,
+} from "../../../../src/salon-stock/model";
+import {
+  addQuantity,
+  buildRefillRows,
+  checkRefill,
+  checkTransfer,
+  MAX_REFILL_ROWS,
+  formatSigned,
+  linkCandidates,
+  linkedDestinations,
+  refillTotal,
+  type CountResult,
+  type OperationsSnapshot,
+  type RefillDraft,
+  type RefillDraftMap,
+  type RefillLine,
+  type RefillRow,
+  type StockObservation,
+} from "../../../../src/salon-stock/operations";
+
+const unitLabel = (item: SalonItem) => (item.unit ? ` · ${item.unit}` : "");
+
+/* ── Shift-end fridge count: blind entry ───────────────────────── */
+
+export type CountDraftMap = Record<string, string>;
+
+export function CountEntry({
+  items,
+  drafts,
+  query,
+  locked,
+  onQuery,
+  onChange,
+  onReview,
+}: {
+  items: SalonItem[];
+  drafts: CountDraftMap;
+  query: string;
+  locked: boolean;
+  onQuery: (q: string) => void;
+  onChange: (id: string, value: string) => void;
+  onReview: (e: FormEvent) => void;
+}) {
+  const fridge = items.filter((i) => i.location === "fridge");
+  const entered = fridge.filter((i) => (drafts[i.id] ?? "").trim() !== "");
+  const invalid = entered.filter((i) => parseQuantity(drafts[i.id]) === null);
+  const visible = fridge.filter((i) =>
+    normalizeName(i.name).includes(normalizeName(query)),
+  );
+  const groups = Array.from(
+    new Map(visible.map((i) => [i.category, i.category_label])).entries(),
+  );
+  return (
+    <form className="salon-count" onSubmit={onReview}>
+      <p className="salon-help salon-count-lede">
+        Cuenta lo que ves en el refrigerador. Deja en blanco lo que no alcanzaste
+        a contar; 0 también es un conteo.
+      </p>
+      <div className="salon-count-progress" aria-live="polite">
+        <strong>
+          {entered.length} de {fridge.length} ingresados
+        </strong>
+        <span>En blanco: {fridge.length - entered.length}</span>
+        <div className="salon-count-bar" aria-hidden="true">
+          <span
+            style={{
+              width: `${fridge.length ? (entered.length / fridge.length) * 100 : 0}%`,
+            }}
+          />
+        </div>
+      </div>
+      <label htmlFor="salon-count-search" className="salon-visually-hidden">
+        Buscar en el refrigerador
+      </label>
+      <input
+        id="salon-count-search"
+        className="salon-input"
+        type="search"
+        placeholder="Buscar en el refrigerador…"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+      />
+      <fieldset disabled={locked}>
+        <legend className="salon-visually-hidden">Cantidades contadas</legend>
+        {groups.map(([id, label]) => (
+          <section className="salon-count-group" key={id}>
+            <h3>
+              <span>{label}</span>
+              <span>Contado</span>
+            </h3>
+            {visible
+              .filter((i) => i.category === id)
+              .map((item) => {
+                const value = drafts[item.id] ?? "";
+                const bad = value.trim() !== "" && parseQuantity(value) === null;
+                return (
+                  <div
+                    className={`salon-count-row${value.trim() ? " is-filled" : ""}${bad ? " is-invalid" : ""}`}
+                    key={item.id}
+                  >
+                    <label htmlFor={`count-${item.id}`}>
+                      <strong>{item.name}</strong>
+                      <small>
+                        {item.package_note || item.unit || "Unidad sin indicar"}
+                      </small>
+                    </label>
+                    <input
+                      id={`count-${item.id}`}
+                      className="salon-input salon-count-input"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      placeholder="—"
+                      aria-invalid={bad || undefined}
+                      value={value}
+                      onChange={(e) => onChange(item.id, e.target.value)}
+                    />
+                  </div>
+                );
+              })}
+          </section>
+        ))}
+        {visible.length === 0 && (
+          <p className="salon-help">No hay artículos con ese nombre.</p>
+        )}
+      </fieldset>
+      <div className="salon-sticky-foot">
+        {invalid.length > 0 && (
+          <p className="salon-field-error" role="alert">
+            Revisa {invalid.length === 1 ? "una cantidad" : `${invalid.length} cantidades`}:
+            usa números desde 0 con hasta tres decimales.
+          </p>
+        )}
+        <button
+          className="stock-button salon-submit"
+          disabled={locked || entered.length === 0 || invalid.length > 0}
+        >
+          {entered.length === 0
+            ? "Ingresa al menos un conteo"
+            : `Revisar ${entered.length} ${entered.length === 1 ? "conteo" : "conteos"}`}
+        </button>
+        <p className="salon-help">
+          Al revisar, el sistema calcula la salida sin guardar nada todavía.
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/* ── Review with observed outflow (server preview) ─────────────── */
+
+export function CountReview({
+  counts,
+  locked,
+  busy,
+  onBack,
+  onSave,
+}: {
+  counts: CountResult[];
+  locked: boolean;
+  busy: boolean;
+  onBack: () => void;
+  onSave: () => void;
+}) {
+  const discrepancies = counts.filter((c) => c.status === "discrepancy");
+  return (
+    <div className="salon-review">
+      <p className="salon-help">
+        Salida observada = conteo anterior + repuesto − contado ahora. No son
+        ventas.
+      </p>
+      {discrepancies.length > 0 && (
+        <div className="salon-exception" role="note">
+          <strong>
+            {discrepancies.length === 1
+              ? "1 diferencia por revisar"
+              : `${discrepancies.length} diferencias por revisar`}
+          </strong>
+          <p>
+            Si te equivocaste al contar, vuelve a editar. Si el número es
+            correcto, guárdalo: la diferencia queda marcada.
+          </p>
+        </div>
+      )}
+      <div className="salon-lanes" role="table" aria-label="Revisión del conteo">
+        <div className="salon-lanes-head" role="row">
+          <span role="columnheader">Artículo</span>
+          <span role="columnheader">Antes</span>
+          <span role="columnheader">Repuesto</span>
+          <span role="columnheader">Ahora</span>
+          <span role="columnheader">Salida</span>
+        </div>
+        {counts.map((c) => {
+          const refill = refillTotal(c.movements);
+          const prev = c.previous_observation;
+          return (
+            <div
+              role="row"
+              key={c.item.id}
+              className={`salon-lane is-${c.status}`}
+            >
+              <div className="salon-lane-name" role="cell">
+                <strong>{c.item.name}</strong>
+                {c.status === "no_baseline" && (
+                  <span className="salon-chip">Sin base</span>
+                )}
+                {c.status === "discrepancy" && (
+                  <span className="salon-chip salon-chip--alert">Diferencia</span>
+                )}
+                <small>
+                  {prev
+                    ? `desde ${formatMoment(prev.observed_at)}`
+                    : "primer conteo"}
+                </small>
+              </div>
+              <span role="cell" aria-label="Antes">
+                {prev ? formatAmount(prev.quantity) : "—"}
+              </span>
+              <span role="cell" aria-label="Repuesto" className={refill === "0" ? "is-muted" : ""}>
+                {prev ? (refill === "0" ? "0" : "+" + formatAmount(refill)) : "—"}
+              </span>
+              <span role="cell" aria-label="Ahora">
+                {formatAmount(c.observation.quantity)}
+              </span>
+              <strong role="cell" aria-label="Salida observada">
+                {formatSigned(c.net_out)}
+              </strong>
+              {c.status === "discrepancy" && (
+                <p className="salon-lane-note">
+                  {c.net_out?.startsWith("-")
+                    ? `Hay ${formatAmount(c.net_out.slice(1))} más de lo esperado.`
+                    : "Hay movimientos sin clasificar entre conteos; la salida queda sin calcular."}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="salon-sticky-foot">
+        <button
+          className="stock-button salon-submit"
+          disabled={locked}
+          onClick={onSave}
+        >
+          {busy ? "Guardando…" : `Guardar ${counts.length === 1 ? "conteo" : `${counts.length} conteos`}`}
+        </button>
+        <button
+          className="stock-text-button"
+          disabled={locked}
+          onClick={onBack}
+        >
+          Volver a editar el conteo
+        </button>
+        <p className="salon-help">
+          Solo cambia el refrigerador. Bodega y Limpieza no se tocan.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── Refill from Bodega (transfer) ─────────────────────────────── */
+
+export type TransferDraft = {
+  sourceId: string;
+  destinationId: string;
+  quantity: string;
+};
+
+export function TransferEditor({
+  draft,
+  items,
+  operations,
+  locked,
+  onChange,
+  onSubmit,
+  onConfirmLink,
+}: {
+  draft: TransferDraft;
+  items: SalonItem[];
+  operations: OperationsSnapshot;
+  locked: boolean;
+  onChange: (p: Partial<TransferDraft>) => void;
+  onSubmit: (e: FormEvent) => void;
+  onConfirmLink: (source: SalonItem, destination: SalonItem) => void;
+}) {
+  const sources = items
+    .filter((i) => i.location === "storage")
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const source = sources.find((i) => i.id === draft.sourceId);
+  // Fridge refills go through RefillEditor (count + transfer); this editor only feeds Limpieza.
+  const allLinked = source
+    ? linkedDestinations(source, items, operations.links)
+    : [];
+  const destinations = allLinked.filter((d) => d.location === "cleaning");
+  const fridgeOnly = destinations.length === 0 && allLinked.length > 0;
+  const destination =
+    destinations.length === 1
+      ? destinations[0]
+      : destinations.find((i) => i.id === draft.destinationId);
+  const candidates =
+    source && destinations.length === 0 && !fridgeOnly
+      ? linkCandidates(source, items, operations.links).filter(
+          (c) => c.item.location === "cleaning",
+        )
+      : [];
+  const check =
+    source && destination && draft.quantity.trim()
+      ? checkTransfer(source, destination, draft.quantity)
+      : null;
+  const insufficient = check && !check.ok && check.reason === "insufficient";
+  return (
+    <form onSubmit={onSubmit}>
+      <fieldset disabled={locked}>
+        <label htmlFor="transfer-source">Artículo de Bodega</label>
+        <select
+          id="transfer-source"
+          className="salon-input"
+          value={draft.sourceId}
+          onChange={(e) =>
+            onChange({ sourceId: e.target.value, destinationId: "", quantity: "" })
+          }
+        >
+          <option value="">Elige qué sacaste de Bodega</option>
+          {sources.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name} · hay {formatAmount(i.quantity)}
+            </option>
+          ))}
+        </select>
+        {source && destinations.length > 0 && (
+          <p className="salon-help salon-help--ok">
+            Vinculado{" "}
+            {destinations.map((d) => locationLabel(d.location)).join(" y ")}
+            {unitLabel(source)}
+          </p>
+        )}
+        {source && destinations.length > 1 && (
+          <>
+            <label htmlFor="transfer-destination">¿A dónde lo pusiste?</label>
+            <select
+              id="transfer-destination"
+              className="salon-input"
+              value={draft.destinationId}
+              onChange={(e) => onChange({ destinationId: e.target.value })}
+            >
+              <option value="">Elige destino</option>
+              {destinations.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {locationLabel(d.location)} · {d.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {source && (
+          <div className="salon-fromto">
+            <div className={insufficient ? "is-alert" : ""}>
+              <span>Sale de</span>
+              <strong>Bodega</strong>
+              <small>
+                {source.quantity === null
+                  ? "Sin conteo"
+                  : `Hay ${formatAmount(source.quantity)}`}
+              </small>
+            </div>
+            <span aria-hidden="true">→</span>
+            <div className={destination ? "is-target" : "is-empty"}>
+              <span>Entra a</span>
+              <strong>
+                {destination ? locationLabel(destination.location) : "Sin destino"}
+              </strong>
+              <small>
+                {destination
+                  ? `Hay ${formatAmount(destination.quantity)}`
+                  : destinations.length
+                    ? "Elige destino"
+                    : "Falta vínculo confirmado"}
+              </small>
+            </div>
+          </div>
+        )}
+        {source && fridgeOnly && (
+          <p className="salon-help" role="note">
+            Este artículo va al refrigerador. Usa «Reponer desde Bodega» en
+            Refrigerador para contar lo que queda y reponer en un solo paso.
+          </p>
+        )}
+        {source && destinations.length === 0 && !fridgeOnly && (
+          <div className="salon-candidate" role="note">
+            {candidates.length ? (
+              candidates.map(({ item, unitsMatch }) => (
+                <div key={item.id} className="salon-candidate-item">
+                  <span className="salon-kicker">Posible mismo producto</span>
+                  <strong>{item.name}</strong>
+                  <small>
+                    En {locationLabel(item.location)}
+                    {item.unit ? ` · ${item.unit}` : ""}
+                  </small>
+                  <p>
+                    {unitsMatch
+                      ? `Un nombre parecido no basta. ${
+                          operations.can_confirm_links
+                            ? "Confirma el vínculo solo si es el mismo producto."
+                            : "Pídele a un encargado que confirme el vínculo en Stock Salón."
+                        }`
+                      : `No se pueden vincular: Bodega lo cuenta en ${source.unit ?? "sin unidad"} y ${locationLabel(item.location)} en ${item.unit ?? "sin unidad"}. Pídele a un encargado que unifique la unidad.`}
+                  </p>
+                  {operations.can_confirm_links && (
+                    <button
+                      type="button"
+                      className="stock-button stock-button--outline"
+                      disabled={!unitsMatch}
+                      onClick={() => onConfirmLink(source, item)}
+                    >
+                      {unitsMatch
+                        ? "Confirmar vínculo"
+                        : "Unidades distintas: no se puede vincular"}
+                    </button>
+                  )}
+                </div>
+              ))
+            ) : (
+              <p>
+                Este artículo solo existe en Bodega. Para reponerlo, un
+                encargado debe vincularlo con su artículo de destino.
+              </p>
+            )}
+          </div>
+        )}
+        {destination && (
+          <>
+            <label htmlFor="transfer-quantity">
+              Cantidad repuesta{source?.unit ? ` · ${source.unit}` : ""}
+            </label>
+            <input
+              id="transfer-quantity"
+              className="salon-input salon-input--large"
+              inputMode="decimal"
+              autoComplete="off"
+              aria-invalid={insufficient || undefined}
+              aria-describedby={insufficient ? "transfer-error" : undefined}
+              value={draft.quantity}
+              onChange={(e) => onChange({ quantity: e.target.value })}
+            />
+          </>
+        )}
+        {check && !check.ok && (
+          <div id="transfer-error" className="salon-field-error" role="alert">
+            {check.reason === "insufficient" ? (
+              <>
+                <strong>
+                  Bodega tiene {formatAmount(check.available ?? null)}; pediste{" "}
+                  {formatAmount(parseQuantity(draft.quantity))}.
+                </strong>
+                <p>
+                  Repone hasta {formatAmount(check.available ?? null)}, o si en
+                  Bodega hay más de lo que dice el sistema, avisa para que la
+                  cuenten.{" "}
+                  <button
+                    type="button"
+                    className="stock-text-button"
+                    onClick={() => onChange({ quantity: check.available ?? "" })}
+                  >
+                    Usar {formatAmount(check.available ?? null)}
+                  </button>
+                </p>
+              </>
+            ) : check.reason === "unknown_source" ? (
+              <p>Bodega no tiene conteo para este artículo. Cuenta Bodega primero.</p>
+            ) : (
+              <p>Usa una cantidad mayor que 0, con hasta tres decimales.</p>
+            )}
+          </div>
+        )}
+        {check?.ok && source && destination && (
+          <div className="salon-pair" aria-live="polite">
+            <div>
+              <span>Bodega</span>
+              <span>{formatAmount(source.quantity)}</span>
+              <span aria-hidden="true">→</span>
+              <strong>{formatAmount(check.sourceAfter)}</strong>
+            </div>
+            <div>
+              <span>{locationLabel(destination.location)}</span>
+              <span>{formatAmount(destination.quantity)}</span>
+              <span aria-hidden="true">→</span>
+              <strong>{formatAmount(check.destinationAfter)}</strong>
+            </div>
+          </div>
+        )}
+        <div className="salon-sticky-foot">
+          <button className="stock-button salon-submit" disabled={!check?.ok}>
+            Confirmar reposición
+          </button>
+          <p className="salon-help">
+            {destination
+              ? `Un solo movimiento: descuenta Bodega y suma a ${locationLabel(destination.location)}.`
+              : "Mientras tanto puedes reponer otros artículos."}
+          </p>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+/* ── Fridge refill: count what is left + bring from Bodega ──────── */
+
+const REFILL_ISSUE: Record<string, string> = {
+  missing_before: "Anota cuántas quedan antes de reponer (0 si no queda ninguna).",
+  missing_quantity: "Anota cuántas traes de Bodega.",
+  invalid_before: "Quedan: usa un número desde 0, con hasta tres decimales.",
+  invalid_quantity: "Traes: usa un número mayor que 0, con hasta tres decimales.",
+  unknown_source: "Bodega no tiene conteo para este artículo. Cuenta Bodega primero.",
+};
+
+export function RefillEditor({
+  lines,
+  unlinked,
+  sourceOptions,
+  drafts,
+  query,
+  locked,
+  canConfirmLinks,
+  onQuery,
+  onChange,
+  onReview,
+  onConfirmLink,
+}: {
+  lines: RefillLine[];
+  unlinked: SalonItem[];
+  /** Bodega items a manager may link to an unlinked fridge item (same unit). */
+  sourceOptions: (destination: SalonItem) => SalonItem[];
+  drafts: RefillDraftMap;
+  query: string;
+  locked: boolean;
+  canConfirmLinks: boolean;
+  onQuery: (q: string) => void;
+  onChange: (id: string, patch: Partial<RefillDraft>) => void;
+  onReview: (e: FormEvent) => void;
+  onConfirmLink: (source: SalonItem, destination: SalonItem) => void;
+}) {
+  const { rows, issues, overLimit } = buildRefillRows(drafts, lines);
+  const usedSource = new Map(rows.map((r) => [r.source_item_id, r.destination_item_id]));
+  const visible = lines.filter((l) =>
+    normalizeName(l.destination.name).includes(normalizeName(query)),
+  );
+  const groups = Array.from(
+    new Map(
+      visible.map((l) => [l.destination.category, l.destination.category_label]),
+    ).entries(),
+  );
+  const ready = rows.length;
+  return (
+    <form className="salon-count salon-refill" onSubmit={onReview}>
+      <p className="salon-help salon-count-lede">
+        Por cada producto que repones: cuenta cuántas quedan en el refrigerador
+        antes de reponer y anota cuántas traes de Bodega. Puedes reponer varios
+        productos y confirmar una sola vez.
+      </p>
+      {lines.length > 6 && (
+        <>
+          <label htmlFor="salon-refill-search" className="salon-visually-hidden">
+            Buscar en el refrigerador
+          </label>
+          <input
+            id="salon-refill-search"
+            className="salon-input"
+            type="search"
+            placeholder="Buscar en el refrigerador…"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+          />
+        </>
+      )}
+      <fieldset disabled={locked}>
+        <legend className="salon-visually-hidden">Productos a reponer</legend>
+        {groups.map(([gid, label]) => (
+          <section className="salon-count-group" key={gid}>
+            <h3>
+              <span>{label}</span>
+            </h3>
+            {visible
+              .filter((l) => l.destination.category === gid)
+              .map((line) => {
+                const d = line.destination;
+                const draft = drafts[d.id];
+                const check = checkRefill(line, draft);
+                const duplicate =
+                  check.state === "ok" && usedSource.get(line.source.id) !== d.id;
+                const bad = check.state !== "ok" && check.state !== "empty";
+                const errorId = `refill-error-${d.id}`;
+                return (
+                  <div
+                    key={d.id}
+                    className={`salon-refill-row${check.state !== "empty" ? " is-filled" : ""}${bad || duplicate ? " is-invalid" : ""}`}
+                  >
+                    <div className="salon-refill-name">
+                      <strong>{d.name}</strong>
+                      <small>
+                        En Bodega: {formatAmount(line.source.quantity)}
+                        {line.source.unit ? ` ${line.source.unit}` : ""}
+                      </small>
+                    </div>
+                    <label className="salon-refill-field">
+                      <span>Quedan antes de reponer</span>
+                      <input
+                        className="salon-input salon-count-input"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="—"
+                        aria-invalid={
+                          check.state === "missing_before" ||
+                          check.state === "invalid_before" ||
+                          undefined
+                        }
+                        aria-describedby={bad ? errorId : undefined}
+                        value={draft?.before ?? ""}
+                        onChange={(e) => onChange(d.id, { before: e.target.value })}
+                      />
+                    </label>
+                    <label className="salon-refill-field">
+                      <span>Traes de Bodega</span>
+                      <input
+                        className="salon-input salon-count-input"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="—"
+                        aria-invalid={
+                          check.state === "missing_quantity" ||
+                          check.state === "invalid_quantity" ||
+                          check.state === "insufficient" ||
+                          undefined
+                        }
+                        aria-describedby={bad ? errorId : undefined}
+                        value={draft?.quantity ?? ""}
+                        onChange={(e) => onChange(d.id, { quantity: e.target.value })}
+                      />
+                    </label>
+                    <div className="salon-refill-after" aria-live="polite">
+                      <span>Refrigerador después</span>
+                      <strong>
+                        {check.state === "ok" ? formatAmount(check.fridgeAfter) : "—"}
+                      </strong>
+                    </div>
+                    {(bad || duplicate) && (
+                      <div id={errorId} className="salon-refill-issue" role="alert">
+                        {duplicate ? (
+                          "Este artículo de Bodega ya se repone en otra fila."
+                        ) : check.state === "insufficient" ? (
+                          <>
+                            Bodega tiene {formatAmount(check.available)}; pediste{" "}
+                            {formatAmount(parseQuantity(draft?.quantity ?? ""))}.{" "}
+                            <button
+                              type="button"
+                              className="stock-text-button"
+                              onClick={() => onChange(d.id, { quantity: check.available })}
+                            >
+                              Usar {formatAmount(check.available)}
+                            </button>
+                          </>
+                        ) : (
+                          REFILL_ISSUE[check.state]
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </section>
+        ))}
+        {lines.length === 0 && (
+          <p className="salon-help">
+            Ningún producto del refrigerador está vinculado con Bodega todavía.
+          </p>
+        )}
+        {lines.length > 0 && visible.length === 0 && (
+          <p className="salon-help">No hay artículos con ese nombre.</p>
+        )}
+      </fieldset>
+      {unlinked.length > 0 && (
+        <details className="salon-refill-unlinked">
+          <summary>
+            {unlinked.length === 1
+              ? "1 producto sin vínculo con Bodega"
+              : `${unlinked.length} productos sin vínculo con Bodega`}
+          </summary>
+          <p className="salon-help">
+            {canConfirmLinks
+              ? "Confirma el vínculo solo si es el mismo producto y la misma unidad."
+              : "Para reponerlos, un encargado debe vincularlos con su artículo de Bodega."}
+          </p>
+          <ul>
+            {unlinked.map((d) => {
+              const options = canConfirmLinks ? sourceOptions(d) : [];
+              return (
+                <li key={d.id}>
+                  <div>
+                    <strong>{d.name}</strong>
+                    <small>{d.unit ?? "Unidad sin indicar"}</small>
+                  </div>
+                  {canConfirmLinks && options.length === 0 && (
+                    <small>
+                      No hay un artículo de Bodega con el mismo nombre y unidad.
+                    </small>
+                  )}
+                  {options.map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      className="stock-button stock-button--outline"
+                      disabled={locked}
+                      onClick={() => onConfirmLink(src, d)}
+                    >
+                      Vincular con {src.name} (Bodega)
+                    </button>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+      <div className="salon-sticky-foot">
+        {overLimit && (
+          <p className="salon-field-error" role="alert">
+            Máximo {MAX_REFILL_ROWS} productos por reposición. Confirma estos y
+            sigue con el resto.
+          </p>
+        )}
+        {issues.length > 0 && (
+          <p className="salon-field-error" role="alert">
+            {issues.length === 1
+              ? "Revisa el producto marcado antes de seguir."
+              : `Revisa los ${issues.length} productos marcados antes de seguir.`}
+          </p>
+        )}
+        <button
+          className="stock-button salon-submit"
+          disabled={locked || ready === 0 || issues.length > 0 || overLimit}
+        >
+          {ready + issues.length === 0
+            ? "Anota al menos un producto"
+            : `Revisar ${ready + issues.length === 1 ? "reposición" : `${ready + issues.length} reposiciones`}`}
+        </button>
+        <p className="salon-help">
+          Al revisar, el sistema calcula la salida sin guardar nada todavía.
+        </p>
+      </div>
+    </form>
+  );
+}
+
+export function RefillReview({
+  rows,
+  counts,
+  items,
+  sourcesBefore,
+  locked,
+  busy,
+  onBack,
+  onConfirm,
+}: {
+  rows: RefillRow[];
+  /** Server preview: counts[i] and items[2i], items[2i+1] belong to rows[i]. */
+  counts: CountResult[];
+  items: SalonItem[];
+  /** Bodega balances shown before the refill, by source id. */
+  sourcesBefore: Map<string, string | null>;
+  locked: boolean;
+  busy: boolean;
+  onBack: () => void;
+  onConfirm: () => void;
+}) {
+  const discrepancies = counts.filter((c) => c.status === "discrepancy");
+  return (
+    <div className="salon-review">
+      <p className="salon-help">
+        Salida observada = conteo anterior + repuesto − lo que quedaba antes de
+        reponer. No son ventas.
+      </p>
+      {discrepancies.length > 0 && (
+        <div className="salon-exception" role="note">
+          <strong>
+            {discrepancies.length === 1
+              ? "1 diferencia por revisar"
+              : `${discrepancies.length} diferencias por revisar`}
+          </strong>
+          <p>
+            Si te equivocaste al contar, vuelve a editar. Si el número es
+            correcto, confirma: la diferencia queda marcada.
+          </p>
+        </div>
+      )}
+      <div
+        className="salon-lanes salon-lanes--refill"
+        role="table"
+        aria-label="Revisión de la reposición"
+      >
+        <div className="salon-lanes-head" role="row">
+          <span role="columnheader">Artículo</span>
+          <span role="columnheader">Quedaban</span>
+          <span role="columnheader">Traes</span>
+          <span role="columnheader">Refri queda</span>
+          <span role="columnheader">Bodega</span>
+          <span role="columnheader">Salida</span>
+        </div>
+        {rows.map((row, i) => {
+          const c = counts[i];
+          const source = items[2 * i];
+          const fridge = items[2 * i + 1];
+          const prev = c.previous_observation;
+          return (
+            <div role="row" key={row.destination_item_id} className={`salon-lane is-${c.status}`}>
+              <div className="salon-lane-name" role="cell">
+                <strong>{fridge.name}</strong>
+                {c.status === "no_baseline" && <span className="salon-chip">Sin base</span>}
+                {c.status === "discrepancy" && (
+                  <span className="salon-chip salon-chip--alert">Diferencia</span>
+                )}
+                <small>
+                  {prev
+                    ? `Último conteo ${formatAmount(prev.quantity)} · ${formatMoment(prev.observed_at)}`
+                    : "Primer conteo: la salida se calcula desde el próximo"}
+                </small>
+              </div>
+              <span role="cell" aria-label="Quedaban">
+                {formatAmount(row.before_quantity)}
+              </span>
+              <span role="cell" aria-label="Traes">
+                +{formatAmount(row.quantity)}
+              </span>
+              <strong role="cell" aria-label="Refri queda">
+                {formatAmount(fridge.quantity)}
+              </strong>
+              <span role="cell" aria-label="Bodega" className="salon-lane-pair">
+                {formatAmount(sourcesBefore.get(source.id) ?? null)} →{" "}
+                {formatAmount(source.quantity)}
+              </span>
+              <strong role="cell" aria-label="Salida observada">
+                {formatSigned(c.net_out)}
+              </strong>
+              {c.status === "discrepancy" && (
+                <p className="salon-lane-note">
+                  {c.net_out?.startsWith("-")
+                    ? `Quedaban ${formatAmount(c.net_out.slice(1))} más de lo esperado.`
+                    : "Hay movimientos sin clasificar entre conteos; la salida queda sin calcular."}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="salon-sticky-foot">
+        <button className="stock-button salon-submit" disabled={locked} onClick={onConfirm}>
+          {busy
+            ? "Guardando…"
+            : rows.length === 1
+              ? "Confirmar reposición"
+              : `Confirmar reposición de ${rows.length} productos`}
+        </button>
+        <button className="stock-text-button" disabled={locked} onClick={onBack}>
+          Volver a editar
+        </button>
+        <p className="salon-help">
+          Un solo registro: guarda lo que quedaba, descuenta Bodega y suma al
+          refrigerador.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ── External supply receipt (Bodega / Limpieza) ───────────────── */
+
+export type ReceiptDraft = {
+  location: Extract<Location, "storage" | "cleaning">;
+  itemId: string;
+  quantity: string;
+  reference: string;
+};
+
+export function ReceiptEditor({
+  draft,
+  items,
+  locked,
+  onChange,
+  onSubmit,
+}: {
+  draft: ReceiptDraft;
+  items: SalonItem[];
+  locked: boolean;
+  onChange: (p: Partial<ReceiptDraft>) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  const options = items
+    .filter((i) => i.location === draft.location)
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const item = options.find((i) => i.id === draft.itemId);
+  const q = parseQuantity(draft.quantity);
+  const after = item ? addQuantity(item.quantity, draft.quantity) : null;
+  return (
+    <form onSubmit={onSubmit}>
+      <p className="salon-help">
+        Mercadería que llegó de afuera. No es una reposición.
+      </p>
+      <fieldset disabled={locked}>
+        <span className="salon-label" id="receipt-location-label">
+          ¿Dónde se guardó?
+        </span>
+        <div
+          className="salon-modes"
+          role="group"
+          aria-labelledby="receipt-location-label"
+        >
+          {(["storage", "cleaning"] as const).map((loc) => (
+            <button
+              type="button"
+              key={loc}
+              aria-pressed={draft.location === loc}
+              onClick={() => onChange({ location: loc, itemId: "" })}
+            >
+              {locationLabel(loc)}
+            </button>
+          ))}
+        </div>
+        <p className="salon-help">
+          El refrigerador solo se llena reponiendo desde Bodega.
+        </p>
+        <label htmlFor="receipt-item">Artículo</label>
+        <select
+          id="receipt-item"
+          className="salon-input"
+          value={draft.itemId}
+          onChange={(e) => onChange({ itemId: e.target.value })}
+        >
+          <option value="">Elige el artículo</option>
+          {options.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </select>
+        <div className="salon-split">
+          <div>
+            <label htmlFor="receipt-quantity">
+              Cantidad{item?.unit ? ` · ${item.unit}` : ""}
+            </label>
+            <input
+              id="receipt-quantity"
+              className="salon-input salon-input--large"
+              inputMode="decimal"
+              autoComplete="off"
+              value={draft.quantity}
+              onChange={(e) => onChange({ quantity: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="receipt-reference">N° de guía o factura</label>
+            <input
+              id="receipt-reference"
+              className="salon-input"
+              maxLength={160}
+              placeholder="Opcional · texto"
+              value={draft.reference}
+              onChange={(e) => onChange({ reference: e.target.value })}
+            />
+          </div>
+        </div>
+        {item && q !== null && q !== "0" && (
+          <div className="salon-pair" aria-live="polite">
+            <div>
+              <span>{locationLabel(draft.location)}</span>
+              <span>{formatAmount(item.quantity)}</span>
+              <span aria-hidden="true">→</span>
+              <strong>{after === null ? "—" : formatAmount(after)}</strong>
+            </div>
+          </div>
+        )}
+        {item && item.quantity === null && (
+          <p className="salon-help">
+            Este artículo aún no tiene conteo; el saldo quedará sin calcular.
+          </p>
+        )}
+        <div className="salon-sticky-foot">
+          <button
+            className="stock-button salon-submit"
+            disabled={!item || q === null || q === "0"}
+          >
+            Registrar ingreso
+          </button>
+          <p className="salon-help">
+            Facturas y costos de cocina siguen en Compras cocina.
+          </p>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+/* ── Fridge item detail + correction of a saved count ──────────── */
+
+export function FridgeDetail({
+  item,
+  observations,
+  locked,
+  onCorrect,
+  onHistory,
+}: {
+  item: SalonItem;
+  observations: StockObservation[];
+  locked: boolean;
+  onCorrect: (o: StockObservation) => void;
+  onHistory: () => void;
+}) {
+  const mine = observations
+    .filter((o) => o.item_id === item.id)
+    .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
+  return (
+    <>
+      <p className="salon-current">
+        Refrigerador · Saldo guardado:{" "}
+        <strong>
+          {formatAmount(item.quantity)}
+          {item.unit ? " " + item.unit : ""}
+        </strong>
+      </p>
+      {mine.length === 0 ? (
+        <p className="salon-help">
+          Sin conteo registrado. Se cuenta con «Contar refrigerador».
+        </p>
+      ) : (
+        <ol className="salon-observations">
+          {mine.slice(0, 5).map((o) => (
+            <li key={o.id}>
+              <div>
+                <strong>{formatAmount(o.quantity)}</strong>
+                <small>Contado {formatMoment(o.observed_at)}</small>
+              </div>
+              {o.can_correct && (
+                <button
+                  className="stock-text-button"
+                  disabled={locked}
+                  onClick={() => onCorrect(o)}
+                >
+                  Corregir conteo
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="salon-help">
+        El refrigerador recibe stock solo con «Reponer desde Bodega», que
+        también registra cuántas quedaban.
+      </p>
+      <button className="stock-text-button" disabled={locked} onClick={onHistory}>
+        Ver historial del artículo
+      </button>
+    </>
+  );
+}
+
+export type CorrectionDraft = { quantity: string; reason: string };
+
+export function CorrectionEditor({
+  item,
+  observation,
+  draft,
+  locked,
+  onChange,
+  onSubmit,
+}: {
+  item: SalonItem;
+  observation: StockObservation;
+  draft: CorrectionDraft;
+  locked: boolean;
+  onChange: (p: Partial<CorrectionDraft>) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  const q = parseQuantity(draft.quantity);
+  return (
+    <form onSubmit={onSubmit}>
+      <p className="salon-help">
+        Para un error al anotar. El conteo original queda en el historial.
+      </p>
+      <div className="salon-original">
+        <span className="salon-kicker">Conteo que corriges</span>
+        <div>
+          <span>{formatMoment(observation.observed_at)}</span>
+          <s>{formatAmount(observation.quantity)}</s>
+        </div>
+      </div>
+      <fieldset disabled={locked}>
+        <label htmlFor="correction-quantity">
+          Cantidad correcta{item.unit ? ` · ${item.unit}` : ""}
+        </label>
+        <input
+          id="correction-quantity"
+          className="salon-input salon-input--large"
+          inputMode="decimal"
+          autoComplete="off"
+          value={draft.quantity}
+          onChange={(e) => onChange({ quantity: e.target.value })}
+        />
+        <label htmlFor="correction-reason">Motivo de la corrección *</label>
+        <input
+          id="correction-reason"
+          className="salon-input"
+          maxLength={1000}
+          required
+          placeholder="Ej. Anoté la fila equivocada"
+          value={draft.reason}
+          onChange={(e) => onChange({ reason: e.target.value })}
+        />
+        {q !== null && (
+          <div className="salon-pair" aria-live="polite">
+            <div>
+              <span>Conteo</span>
+              <span>{formatAmount(observation.quantity)}</span>
+              <span aria-hidden="true">→</span>
+              <strong>{formatAmount(q)}</strong>
+            </div>
+          </div>
+        )}
+        <div className="salon-sticky-foot">
+          <button
+            className="stock-button salon-submit"
+            disabled={q === null || !draft.reason.trim()}
+          >
+            Guardar corrección
+          </button>
+          <p className="salon-help">
+            La salida observada se recalcula en el servidor al guardar.
+          </p>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
