@@ -707,6 +707,11 @@ export function RefillEditor({
                     <strong>{d.name}</strong>
                     <small>{d.unit ?? "Unidad sin indicar"}</small>
                   </div>
+                  {canConfirmLinks && options.length === 0 && (
+                    <small>
+                      No hay un artículo de Bodega con el mismo nombre y unidad.
+                    </small>
+                  )}
                   {options.map((src) => (
                     <button
                       key={src.id}
@@ -733,17 +738,18 @@ export function RefillEditor({
         )}
         {issues.length > 0 && (
           <p className="salon-field-error" role="alert">
-            Revisa {issues.length === 1 ? "un producto" : `${issues.length} productos`}{" "}
-            marcados antes de seguir.
+            {issues.length === 1
+              ? "Revisa el producto marcado antes de seguir."
+              : `Revisa los ${issues.length} productos marcados antes de seguir.`}
           </p>
         )}
         <button
           className="stock-button salon-submit"
           disabled={locked || ready === 0 || issues.length > 0 || overLimit}
         >
-          {ready === 0
+          {ready + issues.length === 0
             ? "Anota al menos un producto"
-            : `Revisar ${ready === 1 ? "reposición" : `${ready} reposiciones`}`}
+            : `Revisar ${ready + issues.length === 1 ? "reposición" : `${ready + issues.length} reposiciones`}`}
         </button>
         <p className="salon-help">
           Al revisar, el sistema calcula la salida sin guardar nada todavía.

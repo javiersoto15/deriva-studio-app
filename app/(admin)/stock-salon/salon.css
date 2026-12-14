@@ -1152,7 +1152,7 @@
 }
 .salon-lanes--refill .salon-lanes-head,
 .salon-lanes--refill .salon-lane {
-  grid-template-columns: minmax(0, 1fr) repeat(3, 72px) 96px 64px;
+  grid-template-columns: minmax(0, 1fr) 76px 64px 96px 88px 64px;
 }
 .salon-lane-pair {
   white-space: nowrap;

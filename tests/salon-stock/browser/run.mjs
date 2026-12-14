@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("/Users/javiersoto/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core");
 const NEXT = process.env.NEXT ?? "http://127.0.0.1:3108";
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(NEXT)) throw new Error("local only");
-const evidence = path.resolve(process.env.EVIDENCE ?? "docs/verification/2026-12-12-salon-stock-operations");
+const evidence = path.resolve(process.env.EVIDENCE ?? "docs/verification/2026-12-14-salon-refill");
 await mkdir(evidence, { recursive: true });
 
 const out = await mkdtemp(path.join(tmpdir(), "salon-browser-"));
@@ -85,192 +85,250 @@ const saw = (page, text) => page.locator(".salon-success", { hasText: text }).wa
 const n = (v) => Number(v);
 
 const W = "salon_pilot_fridge_water", T = "salon_pilot_fridge_tonic", G = "salon_pilot_fridge_soda";
-const SW = "salon_pilot_storage_water", SG = "salon_pilot_storage_soda", SC = "salon_pilot_storage_clean";
-
-{ // keep the disposable fixture rerunnable: top Bodega water up through the real BFF
-  const cur = (await ops()).items.find((i) => i.id === SW);
-  if (Number(cur.quantity) < 12) {
-    const r = await fetch(`${NEXT}/api/salon-stock/supply-receipts`, {
-      method: "POST",
-      headers: { authorization: "Bearer dev-manager-token", "content-type": "application/json" },
-      body: JSON.stringify({ request_id: crypto.randomUUID(), item_id: SW, quantity: "24", expected_revision: cur.revision, document_reference: "fixture top-up" }),
-    });
-    assert.equal(r.status, 200);
+const SW = "salon_pilot_storage_water", ST = "salon_pilot_storage_tonic", SC = "salon_pilot_storage_clean", CC = "salon_pilot_cleaning_clean";
+const api = (p, body, token = "dev-manager-token") =>
+  fetch(`${NEXT}/api/salon-stock/${p}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+const item = async (id) => (await ops()).items.find((i) => i.id === id);
+const row = (page, name) => page.locator(".salon-refill-row", { has: page.getByText(name, { exact: true }) });
+async function fill(page, name, before, quantity) {
+  const r = row(page, name);
+  await r.getByLabel("Quedan antes de reponer").fill(before);
+  await r.getByLabel("Traes de Bodega").fill(quantity);
+}
+{ // keep the disposable fixture rerunnable: top Bodega up through the real BFF
+  for (const id of [SW, ST, SC]) {
+    const cur = await item(id);
+    if (Number(cur.quantity) < 24) {
+      const r = await api("supply-receipts", { request_id: crypto.randomUUID(), item_id: id, quantity: "24", expected_revision: cur.revision, document_reference: "fixture top-up" });
+      assert.equal(r.status, 200);
+    }
   }
 }
-// 1 · Fridge list + first count (no baseline)
+
+// 0 · Access: no token / member token never reach refill
+{
+  const body = { request_id: crypto.randomUUID(), rows: [] };
+  const anon = await fetch(`${NEXT}/api/salon-stock/refills/preview`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal(anon.status, 401);
+  const member = await api("refills/preview", body, "dev-member-token");
+  assert.ok([401, 403].includes(member.status), `member → ${member.status}`);
+  const empty = await api("refills/preview", body);
+  assert.equal(empty.status, 400);
+  log(`access: anonymous 401, member ${member.status}, empty rows 400 (real backend)`);
+}
+
+// 1 · Baseline fridge count: Agua 10, Tónica 6
 let page = await open(390, "as=manager&loc=fridge");
 await button(page, "Contar refrigerador").waitFor();
+await button(page, "Reponer desde Bodega").waitFor();
 assert.equal(await button(page, "Registrar retiro").count(), 0);
-await shot(page, "01-fridge-list-390");
+await shot(page, "01-fridge-actions-390");
 await button(page, "Contar refrigerador").click();
-await page.fill(`#count-${W}`, "5");
-await page.fill(`#count-${G}`, "6");
-await page.getByText("2 de 3 ingresados").waitFor();
-await shot(page, "02-count-entry-390");
+await page.fill(`#count-${W}`, "10");
+await page.fill(`#count-${T}`, "6");
 await button(page, "Revisar 2 conteos").click();
 await page.locator(".salon-lanes").waitFor();
-await shot(page, "03-count-review-no-baseline-390");
 await button(page, "Guardar 2 conteos").click();
 await saw(page, "Conteo guardado: 2 artículos");
-assert.equal(await qty(W), "5");
-log("count: preview (no_baseline on first run), saved 2 rows, blank Tónica untouched");
+assert.equal(await qty(W), "10");
+log("baseline count saved: Agua 10, Tónica 6");
 
-// 2 · Discrepancy then correct entry
-let wq = n(await qty(W));
-await button(page, "Contar refrigerador").click();
-await page.fill(`#count-${W}`, String(wq + 2));
-await button(page, "Revisar 1 conteo").click();
-await page.getByText("1 diferencia por revisar").waitFor();
-await shot(page, "04-count-review-discrepancy-390");
-await button(page, "Volver a editar el conteo").click();
-assert.equal(await page.inputValue(`#count-${W}`), String(wq + 2));
-await page.fill(`#count-${W}`, "3");
-await button(page, "Revisar 1 conteo").click();
-await page.locator(".salon-lane.is-ok").waitFor();
-assert.equal(await page.locator(".salon-lane.is-ok strong[aria-label='Salida observada']").textContent(), String(wq - 3));
-await button(page, "Guardar conteo").click();
-await saw(page, "Conteo guardado: 1 artículo");
-assert.equal(await qty(W), "3");
-log(`discrepancy flagged (+2 over expected), edit back keeps drafts, ok count net_out ${wq - 3} saved`);
-
-// 3 · Manager link + refill with insufficient guard
-
+// 2 · Refill editor: manager links Agua + Tónica from the unlinked list; Ginger Ale unit mismatch has no option
 await button(page, "Reponer desde Bodega").click();
-await page.selectOption("#transfer-source", SW);
-if ((await ops()).links.length === 0) {
-  await page.getByText("Posible mismo producto").first().waitFor();
-  await shot(page, "05-transfer-candidate-manager-390");
-  await page.locator(".salon-candidate-item", { hasText: "Agua sin gas" }).getByRole("button", { name: "Confirmar vínculo" }).click();
-  await saw(page, "Vínculo confirmado");
+await page.locator(".salon-refill").waitFor();
+await page.locator(".salon-refill-unlinked summary").click();
+await page.locator(".salon-refill-unlinked li", { hasText: "Ginger Ale" })
+  .getByText("No hay un artículo de Bodega con el mismo nombre y unidad.").waitFor();
+await shot(page, "02-refill-unlinked-manager-390");
+for (const name of ["Agua sin gas", "Tónica"]) {
+  if (await row(page, name).count()) continue;
+  const link = button(page, `Vincular con ${name} (Bodega)`);
+  if (!(await link.isVisible())) await page.locator(".salon-refill-unlinked summary").click();
+  await link.click();
+  await row(page, name).waitFor();
 }
-await page.locator("#transfer-quantity").waitFor();
-const sw0 = n(await qty(SW)), w0 = n(await qty(W));
-assert.deepEqual((await ops()).links, [{ source_item_id: SW, destination_item_id: W }]);
-await page.fill("#transfer-quantity", String(sw0 + 6));
-await page.getByText(`Bodega tiene ${sw0}; pediste ${sw0 + 6}.`).waitFor();
-await shot(page, "06-transfer-insufficient-390");
-await button(page, `Usar ${sw0}`).click();
-assert.equal(await page.inputValue("#transfer-quantity"), String(sw0));
-await page.fill("#transfer-quantity", "6");
-await page.locator(".salon-pair").waitFor();
-await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent === "Confirmar reposición" && !b.disabled));
-await shot(page, "07-transfer-confirm-390");
-await button(page, "Confirmar reposición").click();
-await saw(page, "Reposición registrada");
-assert.equal(n(await qty(SW)), sw0 - 6);
-assert.equal(n(await qty(W)), w0 + 6);
-log(`water linked; insufficient ${sw0 + 6}>${sw0} caught; transfer 6: Bodega ${sw0}→${sw0 - 6}, fridge ${w0}→${w0 + 6}`);
+assert.equal((await ops()).links.filter((l) => [W, T].includes(l.destination_item_id)).length, 2);
+const sw0 = Number(await qty(SW)), st0 = Number(await qty(ST));
+await row(page, "Agua sin gas").waitFor();
+// fields start blank
+assert.equal(await row(page, "Agua sin gas").getByLabel("Quedan antes de reponer").inputValue(), "");
+assert.equal(await row(page, "Agua sin gas").getByLabel("Traes de Bodega").inputValue(), "");
+await shot(page, "03-refill-entry-blank-390");
+log("manager linked Agua + Tónica from the refill editor; Ginger Ale (cajas↔unidades) offered no link; fields blank");
 
-// 4 · Count after refill: refill lane shows +6
+// 3 · Validation: missing 'quedan', insufficient Bodega, Usar N
+await fill(page, "Tónica", "", "4");
+await row(page, "Tónica").getByText("Anota cuántas quedan antes de reponer").waitFor();
+await fill(page, "Agua sin gas", "3", String(sw0 + 6));
+await page.getByText(`Bodega tiene ${sw0}; pediste ${sw0 + 6}.`).waitFor();
+assert.equal(await page.locator(".salon-submit").isDisabled(), true);
+await shot(page, "04-refill-entry-errors-390");
+await button(page, `Usar ${sw0}`).click();
+assert.equal(await row(page, "Agua sin gas").getByLabel("Traes de Bodega").inputValue(), String(sw0));
+await fill(page, "Agua sin gas", "3", "6");
+await fill(page, "Tónica", "0", "4");
+await row(page, "Agua sin gas").locator(".salon-refill-after strong", { hasText: "9" }).waitFor();
+await shot(page, "05-refill-entry-ready-390");
+log(`blank 'quedan' blocks; ${sw0 + 6}>${sw0} insufficient caught; Usar ${sw0}; 0 quedan accepted`);
+
+// 4 · Server preview: fridge final, Bodega before→after, salida observada
+await button(page, "Revisar 2 reposiciones").click();
+await page.locator(".salon-lanes--refill").waitFor();
+const cell = (name, label) =>
+  page.locator(".salon-lane", { hasText: name }).locator(`[aria-label="${label}"]`).textContent();
+assert.equal(await cell("Agua sin gas", "Quedaban"), "3");
+assert.equal(await cell("Agua sin gas", "Traes"), "+6");
+assert.equal(await cell("Agua sin gas", "Refri queda"), "9");
+assert.equal((await cell("Agua sin gas", "Bodega")).replace(/\s+/g, " "), `${sw0} → ${sw0 - 6}`);
+assert.equal(await cell("Agua sin gas", "Salida observada"), "7");
+assert.equal(await cell("Tónica", "Salida observada"), "6");
+assert.equal(await qty(W), "10", "preview writes nothing");
+await shot(page, "06-refill-review-390", true);
+await button(page, "Confirmar reposición de 2 productos").click();
+await saw(page, "Reposición registrada: 2 productos");
+assert.equal(await qty(W), "9");
+assert.equal(Number(await qty(SW)), sw0 - 6);
+assert.equal(await qty(T), "4");
+assert.equal(Number(await qty(ST)), st0 - 4);
+const obsW = (await ops()).observations.filter((o) => o.item_id === W).map((o) => o.quantity);
+assert.ok(obsW.includes("3"), "pre-refill observation recorded");
+await shot(page, "07-refill-done-390");
+log(`refill 2 rows: Agua 10→(3 left)→9, Bodega ${sw0}→${sw0 - 6}, salida 7; Tónica (0 left)+4=4, salida 6`);
+
+// 5 · Next count: refill shows as +6 repuesto from the 3 observation
 await button(page, "Contar refrigerador").click();
-await page.fill(`#count-${W}`, "4");
+await page.fill(`#count-${W}`, "8");
 await button(page, "Revisar 1 conteo").click();
 await page.locator(".salon-lane.is-ok").waitFor();
-const lane = await page.locator(".salon-lane.is-ok").innerText();
-assert.match(lane, /\+6/);
-await shot(page, "08-count-review-with-refill-390");
+assert.match(await page.locator(".salon-lane.is-ok").innerText(), /\+6/);
+assert.equal(await page.locator(".salon-lane.is-ok strong[aria-label='Salida observada']").textContent(), "1");
+await shot(page, "08-count-after-refill-390");
 await button(page, "Guardar conteo").click();
 await saw(page, "Conteo guardado: 1 artículo");
-log("post-refill count shows Antes 3 + Repuesto 6 − Ahora 4 = Salida 5");
+log("next count: Antes 3 + Repuesto 6 − Ahora 8 = Salida 1");
 
-// 5 · Unit mismatch (Ginger Ale cajas vs unidades)
+// 6 · Stale revision between preview and confirm → conflict, drafts kept
 await button(page, "Reponer desde Bodega").click();
-await page.selectOption("#transfer-source", SG);
-await page.getByRole("button", { name: "Unidades distintas: no se puede vincular" }).waitFor();
-assert.equal(await page.getByRole("button", { name: "Unidades distintas: no se puede vincular" }).isDisabled(), true);
-await shot(page, "09-transfer-unit-mismatch-390");
+await fill(page, "Agua sin gas", "8", "2");
+await button(page, "Revisar reposición").click();
+await page.locator(".salon-lanes--refill").waitFor();
+{
+  const w = await item(W);
+  const r = await api("counts", { request_id: crypto.randomUUID(), rows: [{ item_id: W, quantity: "8", expected_revision: w.revision }] }, "dev-staff-token");
+  assert.equal(r.status, 200);
+}
+await button(page, "Confirmar reposición").click();
+await page.getByText("Cambió mientras reponías").waitFor();
+assert.equal(await row(page, "Agua sin gas").getByLabel("Quedan antes de reponer").inputValue(), "8");
+await shot(page, "09-refill-stale-390");
+assert.equal(await qty(W), "8");
+log("revision conflict between preview and confirm: nothing written, drafts kept, back to entry");
 await page.keyboard.press("Escape");
-log("Ginger Ale cajas↔unidades: link disabled before reaching server");
+await page.close();
 
-// 6 · Fridge detail + correction
-await page.getByRole("button", { name: "Detalle de Agua sin gas" }).click();
-await page.getByRole("button", { name: "Corregir conteo" }).first().waitFor();
-await shot(page, "10-fridge-detail-390");
-await page.getByRole("button", { name: "Corregir conteo" }).first().click();
-await page.fill("#correction-quantity", "5");
-await page.fill("#correction-reason", "Conté mal una fila del fondo");
-await shot(page, "11-correction-390");
-await button(page, "Guardar corrección").click();
-await saw(page, "Conteo corregido");
-assert.equal(await qty(W), "5");
-log("correction of latest count 4→5 saved with reason");
-
-// 7 · Supplier receipt into Bodega
-await page.getByRole("tab", { name: /Bodega/ }).click();
-await button(page, "Ingreso de proveedor").click();
-const sc0 = n(await qty(SC));
-await page.selectOption("#receipt-item", SC);
-await page.fill("#receipt-quantity", "12");
-await page.fill("#receipt-reference", "Guía 4411");
-await shot(page, "12-receipt-390");
-await button(page, "Registrar ingreso").click();
-await saw(page, "Ingreso de proveedor registrado");
-assert.equal(n(await qty(SC)), sc0 + 12);
-await shot(page, "13-storage-after-receipt-390");
-log(`supplier receipt +12 Detergente into Bodega ${sc0}→${sc0 + 12} with document reference`);
-
-// 8 · Lost response → same request_id retried → replayed (MOCK: response dropped after delivery)
+// 7 · Lost response → same request retried → replayed (MOCK: response dropped after delivery)
+page = await open(390, "as=staff&loc=fridge");
 await button(page, "Reponer desde Bodega").click();
-await page.selectOption("#transfer-source", SW);
-const sw1 = n(await qty(SW));
-await page.fill("#transfer-quantity", "2");
+const sw1 = Number(await qty(SW)), w1 = Number(await qty(W));
+await fill(page, "Agua sin gas", String(w1), "2");
+await button(page, "Revisar reposición").click();
+await page.locator(".salon-lanes--refill").waitFor();
 let sent = null;
-await page.route("**/api/salon-stock/transfers", async (route) => {
+await page.route("**/api/salon-stock/refills", async (route) => {
   sent = route.request().postData();
   await route.fetch();
   await route.abort("failed");
 });
 await button(page, "Confirmar reposición").click();
 await page.getByText("Operación sin confirmar").waitFor();
-await shot(page, "14-transfer-uncertain-retry-390");
-await page.unroute("**/api/salon-stock/transfers");
+await shot(page, "10-refill-uncertain-retry-390");
+await page.unroute("**/api/salon-stock/refills");
 let retried = null;
-page.on("request", (r) => r.url().endsWith("/api/salon-stock/transfers") && (retried = r.postData()));
+page.on("request", (r) => r.url().endsWith("/api/salon-stock/refills") && (retried = r.postData()));
 await button(page, "Reintentar la misma operación").click();
 await saw(page, "Ya estaba guardado");
 assert.equal(retried, sent, "retry must resend the identical payload");
-assert.equal(n(await qty(SW)), sw1 - 2);
-log(`MOCK lost response: retry resent identical payload; backend replayed, Bodega moved once ${sw1}→${sw1 - 2}`);
-await page.close();
+assert.equal(Number(await qty(SW)), sw1 - 2);
+assert.equal(Number(await qty(W)), w1 + 2);
+log(`MOCK lost response (staff): identical payload replayed; Bodega moved once ${sw1}→${sw1 - 2}, fridge ${w1}→${w1 + 2}`);
 
-// 9a · Manager sees an enabled, gated link action for an unlinked same-unit candidate (not confirmed here)
-page = await open(390, "as=manager&loc=fridge");
+// 8 · Refresh failure after confirm keeps FINAL balances (MOCK: list GET fails once)
 await button(page, "Reponer desde Bodega").click();
-await page.selectOption("#transfer-source", SC);
-await page.getByRole("button", { name: "Confirmar vínculo" }).waitFor();
-assert.equal(await page.getByRole("button", { name: "Confirmar vínculo" }).isDisabled(), false);
-await shot(page, "05-transfer-candidate-manager-390");
+const w2 = Number(await qty(W));
+await fill(page, "Agua sin gas", "1", "3");
+await button(page, "Revisar reposición").click();
+await page.locator(".salon-lanes--refill").waitFor();
+await page.route(/\/api\/salon-stock(\?.*)?$/, (route) => route.request().method() === "GET" ? route.abort("failed") : route.continue());
+await button(page, "Confirmar reposición").click();
+await page.getByText("La operación quedó registrada").waitFor();
+await page.unroute(/\/api\/salon-stock(\?.*)?$/);
+const fridgeRow = await page.locator(".salon-row", { hasText: "Agua sin gas" }).first().innerText();
+assert.match(fridgeRow, /\b4\b/, `fridge row shows final 1+3=4, got: ${fridgeRow}`);
+assert.equal(await qty(W), "4");
+await shot(page, "11-refill-refresh-failed-final-390");
+log(`MOCK refresh failure: fridge row shows final 4 (not the pre-refill 1) — w was ${w2}`);
 await page.close();
-log("manager: unlinked Detergente offers enabled Confirmar vínculo (left unconfirmed)");
 
-// 9 · Staff guidance (no link power)
+// 9 · Staff sees guidance, no link power, for unlinked fridge items
 page = await open(390, "as=staff&loc=fridge");
 await button(page, "Reponer desde Bodega").click();
-await page.selectOption("#transfer-source", SC);
-await page.getByText("Pídele a un encargado").first().waitFor();
-assert.equal(await page.getByRole("button", { name: "Confirmar vínculo" }).count(), 0);
-await shot(page, "15-transfer-staff-guidance-390");
+await page.locator(".salon-refill-unlinked summary").click();
+await page.getByText("un encargado debe vincularlos").waitFor();
+assert.equal(await page.getByRole("button", { name: /Vincular con/ }).count(), 0);
+await shot(page, "12-refill-staff-unlinked-390");
 await page.close();
-log("staff: unlinked Detergente shows static manager guidance, no link button");
+log("staff: unlinked Ginger Ale shows manager guidance, no link button");
 
-// 10 · Responsive sweep
-for (const w of [320, 375, 430, 1440]) {
+// 10 · Cleaning transfer unchanged: Bodega → Limpieza via /transfers
+page = await open(390, "as=manager&loc=storage");
+await button(page, "Reponer refrigerador").waitFor();
+await button(page, "Reponer Limpieza").click();
+await page.selectOption("#transfer-source", SC);
+if (!(await ops()).links.some((l) => l.destination_item_id === CC)) {
+  await page.locator(".salon-candidate-item", { hasText: "Detergente" }).getByRole("button", { name: "Confirmar vínculo" }).click();
+  await saw(page, "Vínculo confirmado");
+}
+const sc0 = Number(await qty(SC)), cc0 = Number(await qty(CC));
+await page.fill("#transfer-quantity", "2");
+await page.locator(".salon-pair").waitFor();
+await shot(page, "13-cleaning-transfer-390");
+let transferHit = false;
+page.on("request", (r) => r.url().endsWith("/api/salon-stock/transfers") && (transferHit = true));
+await button(page, "Confirmar reposición").click();
+await saw(page, "Reposición registrada");
+assert.ok(transferHit, "cleaning uses /transfers");
+assert.equal(Number(await qty(SC)), sc0 - 2);
+assert.equal(Number(await qty(CC)), cc0 + 2);
+await button(page, "Reponer Limpieza").click();
+await page.selectOption("#transfer-source", SW);
+await page.getByText("Este artículo va al refrigerador").waitFor();
+assert.equal(await page.locator("#transfer-quantity").count(), 0);
+await page.keyboard.press("Escape");
+await page.close();
+log(`cleaning transfer via /transfers: Detergente Bodega ${sc0}→${sc0 - 2}, Limpieza ${cc0}→${cc0 + 2}; fridge products redirected to refill`);
+
+// 11 · Responsive sweep: entry with error + review
+for (const w of [320, 375, 390, 430, 1440]) {
   page = await open(w, "as=manager&loc=fridge");
   await noOverflow(page, `list ${w}`);
   await shot(page, `20-fridge-list-${w}`);
-  await button(page, "Contar refrigerador").click();
-  await page.fill(`#count-${W}`, "5");
-  await page.fill(`#count-${G}`, "6");
+  await button(page, "Reponer desde Bodega").click();
+  await fill(page, "Agua sin gas", "2", "6");
+  await fill(page, "Tónica", "", "3");
   await noOverflow(page, `entry ${w}`);
-  await shot(page, `21-count-entry-${w}`);
-  await button(page, "Revisar 2 conteos").click();
-  await page.locator(".salon-lanes").waitFor();
+  await shot(page, `21-refill-entry-${w}`);
+  await fill(page, "Tónica", "1", "3");
+  await button(page, "Revisar 2 reposiciones").click();
+  await page.locator(".salon-lanes--refill").waitFor();
   await noOverflow(page, `review ${w}`);
-  await shot(page, `22-count-review-${w}`);
+  await shot(page, `22-refill-review-${w}`, true);
   await page.close();
 }
-log("320/375/430/1440: no horizontal overflow on list, entry, review");
+log("320/375/390/430/1440: no horizontal overflow on list, refill entry, review");
 
 await browser.close();
 server.close();
