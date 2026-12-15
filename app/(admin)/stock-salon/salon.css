@@ -1125,6 +1125,94 @@
 .salon-refill-unlinked-note {
   margin-top: 16px;
 }
+/* Quedan starts on the saved balance: a stacked "Reg. N" line inside the
+   box, the editable value below. Muted until it counts (confirmed, typed,
+   or used by a refill); then the row's filled border applies. */
+.salon-refill-quedan {
+  position: relative;
+  display: block;
+  margin-top: 7px;
+}
+.salon-refill-quedan .salon-count-input {
+  margin-top: 0;
+  padding-top: 19px;
+  padding-bottom: 6px;
+  line-height: 22px;
+}
+.salon-refill-reg {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 13px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--salon-muted);
+  pointer-events: none;
+}
+.salon-refill-quedan .salon-count-input.is-saved {
+  color: var(--salon-muted);
+}
+.salon-dialog .salon-refill-name {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.salon-refill-name > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.salon-refill-confirm,
+.salon-refill-undo {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid #b7a592;
+  border-radius: 0;
+  background: transparent;
+  color: var(--salon-brown);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.salon-refill-confirm svg {
+  flex-shrink: 0;
+  color: var(--salon-muted);
+}
+.salon-refill-confirm[aria-pressed="true"] {
+  background: var(--salon-brown);
+  border-color: var(--salon-brown);
+  color: #fffdf9;
+}
+.salon-refill-confirm[aria-pressed="true"] svg {
+  color: inherit;
+}
+.salon-refill-undo {
+  border-color: transparent;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.salon-refill-confirm:focus-visible,
+.salon-refill-undo:focus-visible {
+  outline: 2px solid var(--salon-brown);
+  outline-offset: 2px;
+}
+.salon-refill-confirm:disabled,
+.salon-refill-undo:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
 .salon-refill-row.is-filled .salon-count-input {
   border-color: var(--salon-brown);
 }
