@@ -39,26 +39,41 @@ export function clearPending(storage: StorageLike, uid: string) {
 const id = (v: unknown) =>
   typeof v === "string" && /^salon_[A-Za-z0-9_-]{1,100}$/.test(v);
 const rev = (r: unknown) => Number.isSafeInteger(r) && (r as number) >= 0;
-/** 1..50 rows, no item repeated anywhere, before ≥ 0, quantity > 0. */
+/**
+ * 1..50 rows, no item repeated anywhere, before ≥ 0. A transfer row has
+ * quantity > 0 and a source; a count-only row has exactly
+ * {count_only, destination_item_id, expected_destination_revision, before_quantity}.
+ */
 function validRefillRows(rows: unknown): boolean {
   if (!Array.isArray(rows) || rows.length === 0 || rows.length > 50)
     return false;
   const seen = new Set<string>();
+  const fresh = (k: unknown) => {
+    if (!id(k) || seen.has(k as string)) return false;
+    seen.add(k as string);
+    return true;
+  };
   return rows.every((r: Record<string, unknown>) => {
-    if (!r || !id(r.source_item_id) || !id(r.destination_item_id)) return false;
-    for (const k of [r.source_item_id, r.destination_item_id] as string[]) {
-      if (seen.has(k)) return false;
-      seen.add(k);
-    }
+    if (!r || typeof r !== "object") return false;
     const before =
       typeof r.before_quantity === "string" ? parseQuantity(r.before_quantity) : null;
+    if (before === null || !rev(r.expected_destination_revision)) return false;
+    if ("count_only" in r) {
+      const keys = Object.keys(r).sort().join(",");
+      return (
+        r.count_only === true &&
+        keys ===
+          "before_quantity,count_only,destination_item_id,expected_destination_revision" &&
+        fresh(r.destination_item_id)
+      );
+    }
     const qty = typeof r.quantity === "string" ? parseQuantity(r.quantity) : null;
     return (
-      before !== null &&
+      fresh(r.source_item_id) &&
+      fresh(r.destination_item_id) &&
       qty !== null &&
       qty !== "0" &&
-      rev(r.expected_source_revision) &&
-      rev(r.expected_destination_revision)
+      rev(r.expected_source_revision)
     );
   });
 }

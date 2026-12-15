@@ -61,24 +61,30 @@ const links = [
 const lines = refillLines(items, links);
 const coke = lines.find((l) => l.destination.id === "salon_fc")!;
 
-test("refill lines: only linked fridge items; the rest are listed as unlinked", () => {
+test("refill lines: every fridge item; unlinked ones carry no source (count only)", () => {
   assert.deepEqual(
-    lines.map((l) => [l.destination.id, l.source.id]),
+    lines.map((l) => [l.destination.id, l.source?.id ?? null]),
     [
       ["salon_fc", "salon_sc"],
+      ["salon_fg", null],
       ["salon_ft", "salon_st"],
     ],
   );
   assert.deepEqual(unlinkedFridgeItems(items, links).map((i) => i.id), ["salon_fg"]);
 });
 
-test("refill check: blank is untouched, both fields required, 0 left is valid, Bodega must cover", () => {
+test("refill check: blank is untouched, count alone is valid, refill needs count + Bodega", () => {
   assert.deepEqual(checkRefill(coke), { state: "empty" });
   assert.deepEqual(checkRefill(coke, { before: "", quantity: "" }), { state: "empty" });
-  assert.equal(checkRefill(coke, { before: "3", quantity: "" }).state, "missing_quantity");
+  assert.deepEqual(checkRefill(coke, { before: "3", quantity: "" }), { state: "count", before: "3" });
+  assert.deepEqual(checkRefill(coke, { before: "0", quantity: "0" }), { state: "count", before: "0" });
+  assert.equal(checkRefill(coke, { before: "", quantity: "0" }).state, "missing_before");
+  const ginger = lines.find((l) => l.destination.id === "salon_fg")!;
+  assert.deepEqual(checkRefill(ginger, { before: "2", quantity: "" }), { state: "count", before: "2" });
+  assert.equal(checkRefill(ginger, { before: "2", quantity: "1" }).state, "no_source");
   assert.equal(checkRefill(coke, { before: "", quantity: "6" }).state, "missing_before");
   assert.equal(checkRefill(coke, { before: "x", quantity: "6" }).state, "invalid_before");
-  assert.equal(checkRefill(coke, { before: "3", quantity: "0" }).state, "invalid_quantity");
+  assert.equal(checkRefill(coke, { before: "3", quantity: "-1" }).state, "invalid_quantity");
   assert.deepEqual(checkRefill(coke, { before: "3", quantity: "6" }), {
     state: "ok",
     before: "3",
@@ -116,7 +122,7 @@ test("refill rows carry both revisions, before and quantity for touched lines on
   assert.deepEqual(issues, []);
   assert.equal(overLimit, false);
   assert.deepEqual(
-    buildRefillRows({ salon_ft: { before: "2", quantity: "" } }, lines).issues,
+    buildRefillRows({ salon_ft: { before: "", quantity: "2" } }, lines).issues,
     ["salon_ft"],
   );
   // One Bodega item feeding two fridge rows would repeat an item: blocked.
@@ -307,7 +313,6 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
     renderToStaticMarkup(
       createElement(RefillEditor, {
         lines,
-        unlinked: unlinkedFridgeItems(items, links),
         drafts,
         query: "",
         locked: false,
@@ -318,12 +323,15 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
       }),
     );
   const blank = render();
-  assert.ok(blank.includes("Quedan antes de reponer"));
+  assert.ok(blank.includes(">Quedan<"));
   assert.ok(blank.includes("Traes de Bodega"));
   assert.ok(blank.includes("En Bodega: 24 latas"));
   assert.ok(!/value="\d/.test(blank), "fields start blank");
-  assert.ok(blank.includes("Anota al menos un producto"));
-  assert.ok(blank.includes("1 producto sin vínculo con Bodega"));
+  assert.ok(blank.includes("Cuenta al menos un producto"));
+  assert.ok(blank.includes("0 de 3 contados"));
+  assert.ok(blank.includes("Sin vínculo con Bodega · solo conteo"));
+  assert.ok(blank.includes("No se repone"));
+  assert.ok(blank.includes("1 producto no tiene artículo de Bodega confirmado"));
   assert.ok(blank.includes("Pídele a un encargado que los vincule"));
   assert.ok(!blank.includes("Vincular con"));
   const manager = render({}, true);
@@ -331,12 +339,18 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
   assert.ok(!manager.includes("Vincular con") && !manager.includes("Confirmar vínculo"));
   const filled = render({ salon_fc: { before: "3", quantity: "6" } });
   assert.ok(filled.includes(">9<"));
-  assert.ok(filled.includes("Revisar reposición"));
+  assert.ok(filled.includes("Revisar 1 producto"));
+  assert.ok(filled.includes("1 de 3 contados"));
+  assert.ok(filled.includes("1 con reposición"));
   const short = render({ salon_fc: { before: "3", quantity: "30" } });
   assert.ok(short.includes("Bodega tiene 24; pediste 30."));
   assert.ok(short.includes("Usar 24"));
-  const half = render({ salon_fc: { before: "3", quantity: "" } });
-  assert.ok(half.includes("Anota cuántas traes de Bodega."));
+  const countOnly = render({ salon_fc: { before: "3", quantity: "" }, salon_fg: { before: "0", quantity: "" } });
+  assert.ok(countOnly.includes("Revisar 2 productos"));
+  assert.ok(countOnly.includes("Sin reposición"));
+  assert.ok(!countOnly.includes('role="alert"'));
+  const noCount = render({ salon_fc: { before: "", quantity: "6" } });
+  assert.ok(noCount.includes("Anota cuántas quedan (0 si no queda ninguna) para poder reponer."));
 });
 
 test("refill review: fridge final, Bodega before→after, observed outflow (never sales)", () => {
@@ -361,7 +375,7 @@ test("refill review: fridge final, Bodega before→after, observed outflow (neve
   assert.ok(html.includes("Último conteo 10"));
   assert.ok(html.includes("No son ventas."));
   assert.equal((html.match(/venta/gi) ?? []).length, 1);
-  assert.ok(html.includes(">Confirmar reposición<"));
+  assert.ok(html.includes(">Confirmar 1 producto<"));
   const noBase = renderToStaticMarkup(
     createElement(RefillReview, {
       rows: [row],
