@@ -1157,10 +1157,20 @@
 .salon-refill-quedan .salon-count-input.is-saved {
   color: var(--salon-muted);
 }
+/* Desktop: the name column is narrow, so the control sits under the name.
+   Mobile (name spans the row): control trails the name. */
 .salon-dialog .salon-refill-name {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 12px;
+}
+@media (max-width: 600px) {
+  .salon-dialog .salon-refill-name {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: stretch;
+    gap: 4px 12px;
+  }
 }
 .salon-refill-name > div {
   display: grid;
@@ -1189,13 +1199,15 @@
   flex-shrink: 0;
   color: var(--salon-muted);
 }
+/* Pressed = this row is counted: quiet tint + brown frame, so a long list
+   of confirmations never competes with the primary action. */
 .salon-refill-confirm[aria-pressed="true"] {
-  background: var(--salon-brown);
+  background: #efe3d6;
   border-color: var(--salon-brown);
-  color: #fffdf9;
+  font-weight: 600;
 }
 .salon-refill-confirm[aria-pressed="true"] svg {
-  color: inherit;
+  color: var(--salon-brown);
 }
 .salon-refill-undo {
   border-color: transparent;
