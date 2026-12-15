@@ -214,7 +214,7 @@ export function requestMessage(error: unknown): string {
       link_required:
         "Falta un vínculo confirmado entre Bodega y el destino. Pídele a un encargado que lo confirme.",
       unit_mismatch:
-        "Las unidades de origen y destino no coinciden. Un encargado debe revisar el vínculo.",
+        "Las unidades o la presentación no coinciden con el mismo producto en otra ubicación. Un encargado debe revisarlo.",
       operation_forbidden: "Tu cuenta no puede hacer esta operación.",
       request_conflict:
         "Este identificador ya corresponde a otra operación. Conservamos el cambio pendiente para revisarlo.",

@@ -137,28 +137,21 @@ await saw(page, "Conteo guardado: 2 artículos");
 assert.equal(await qty(W), "10");
 log("baseline count saved: Agua 10, Tónica 6");
 
-// 2 · Refill editor: manager links Agua + Tónica from the unlinked list; Ginger Ale unit mismatch has no option
+// 2 · Refill editor: Agua + Tónica arrive already linked (shared product ids); no link actions in refill
 await button(page, "Reponer desde Bodega").click();
 await page.locator(".salon-refill").waitFor();
 await page.locator(".salon-refill-unlinked summary").click();
-await page.locator(".salon-refill-unlinked li", { hasText: "Ginger Ale" })
-  .getByText("No hay un artículo de Bodega con el mismo nombre y unidad.").waitFor();
+await page.getByText("Vincúlalos desde «Vínculos pendientes»").waitFor();
+assert.equal(await page.getByRole("button", { name: /Vincular con|Confirmar vínculo/ }).count(), 0);
 await shot(page, "02-refill-unlinked-manager-390");
-for (const name of ["Agua sin gas", "Tónica"]) {
-  if (await row(page, name).count()) continue;
-  const link = button(page, `Vincular con ${name} (Bodega)`);
-  if (!(await link.isVisible())) await page.locator(".salon-refill-unlinked summary").click();
-  await link.click();
-  await row(page, name).waitFor();
-}
-assert.equal((await ops()).links.filter((l) => [W, T].includes(l.destination_item_id)).length, 2);
+assert.equal((await ops()).links.filter((l) => [W, T].includes(l.destination_item_id)).length, 2, "fixture: Agua + Tónica linked");
 const sw0 = Number(await qty(SW)), st0 = Number(await qty(ST));
 await row(page, "Agua sin gas").waitFor();
 // fields start blank
 assert.equal(await row(page, "Agua sin gas").getByLabel("Quedan antes de reponer").inputValue(), "");
 assert.equal(await row(page, "Agua sin gas").getByLabel("Traes de Bodega").inputValue(), "");
 await shot(page, "03-refill-entry-blank-390");
-log("manager linked Agua + Tónica from the refill editor; Ginger Ale (cajas↔unidades) offered no link; fields blank");
+log("Agua + Tónica linked by product id; refill shows guidance only (no link buttons); fields blank");
 
 // 3 · Validation: missing 'quedan', insufficient Bodega, Usar N
 await fill(page, "Tónica", "", "4");
@@ -277,7 +270,7 @@ await page.close();
 page = await open(390, "as=staff&loc=fridge");
 await button(page, "Reponer desde Bodega").click();
 await page.locator(".salon-refill-unlinked summary").click();
-await page.getByText("un encargado debe vincularlos").waitFor();
+await page.getByText("Pídele a un encargado que los vincule").waitFor();
 assert.equal(await page.getByRole("button", { name: /Vincular con/ }).count(), 0);
 await shot(page, "12-refill-staff-unlinked-390");
 await page.close();
@@ -288,10 +281,7 @@ page = await open(390, "as=manager&loc=storage");
 await button(page, "Reponer refrigerador").waitFor();
 await button(page, "Reponer Limpieza").click();
 await page.selectOption("#transfer-source", SC);
-if (!(await ops()).links.some((l) => l.destination_item_id === CC)) {
-  await page.locator(".salon-candidate-item", { hasText: "Detergente" }).getByRole("button", { name: "Confirmar vínculo" }).click();
-  await saw(page, "Vínculo confirmado");
-}
+assert.ok((await ops()).links.some((l) => l.destination_item_id === CC), "fixture: Detergente linked");
 const sc0 = Number(await qty(SC)), cc0 = Number(await qty(CC));
 await page.fill("#transfer-quantity", "2");
 await page.locator(".salon-pair").waitFor();

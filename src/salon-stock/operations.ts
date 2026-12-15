@@ -344,46 +344,119 @@ export function linkedDestinations(
 const sameUnit = (a: SalonItem, b: SalonItem) =>
   (a.unit ?? "").trim().toLowerCase() === (b.unit ?? "").trim().toLowerCase();
 
+/* ── Shared product identity + link exceptions ─────────────────── */
+
+/** Locations an item may share a product with: Bodega feeds fridge and cleaning. */
+export function compatibleLocations(location: SalonItem["location"]) {
+  return location === "storage"
+    ? (["fridge", "cleaning"] as const)
+    : (["storage"] as const);
+}
+
+/** The item already holding `productId` in `location`, if any. */
+export function productInLocation(
+  items: SalonItem[],
+  productId: string,
+  location: SalonItem["location"],
+): SalonItem | null {
+  return (
+    items.find((i) => i.product_id === productId && i.location === location) ??
+    null
+  );
+}
+
 /**
- * Display-only candidates: unlinked fridge/cleaning items whose normalized
- * name shares a meaningful token with the source. Never used to transfer.
+ * Existing products (items with a product_id) in locations compatible with
+ * `location` whose name contains the typed text. The person picks one
+ * explicitly; nothing is preselected. Products already in `location` are left out.
  */
-export function linkCandidates(
-  source: SalonItem,
+export function productMatches(
+  items: SalonItem[],
+  location: SalonItem["location"],
+  query: string,
+): SalonItem[] {
+  const q = normalizeName(query);
+  if (q.length < 2) return [];
+  const allowed: readonly string[] = compatibleLocations(location);
+  const seen = new Set<string>();
+  return items
+    .filter(
+      (i) =>
+        i.product_id &&
+        (i.unit ?? "").trim() !== "" &&
+        allowed.includes(i.location) &&
+        normalizeName(i.name).includes(q) &&
+        !productInLocation(items, i.product_id, location),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "es"))
+    .filter((i) => (seen.has(i.product_id!) ? false : (seen.add(i.product_id!), true)))
+    .slice(0, 6);
+}
+
+/** Fridge and cleaning items with no confirmed Bodega source: the manager exception queue. */
+export function linkExceptions(
   items: SalonItem[],
   links: ProductLink[],
-): { item: SalonItem; unitsMatch: boolean }[] {
-  const linked = new Set(
-    links
-      .filter((l) => l.source_item_id === source.id)
-      .map((l) => l.destination_item_id),
-  );
-  const tokens = (s: string) =>
-    new Set(
-      normalizeName(s)
-        .split(/\s+/)
-        .filter((t) => t.length >= 4),
-    );
-  const mine = tokens(source.name);
+): SalonItem[] {
+  const linked = new Set(links.map((l) => l.destination_item_id));
   return items
     .filter(
       (i) =>
         (i.location === "fridge" || i.location === "cleaning") &&
         !linked.has(i.id),
     )
-    .map((item) => {
-      const theirs = tokens(item.name);
-      let shared = 0;
-      for (const t of mine) if (theirs.has(t)) shared++;
-      return { item, shared };
-    })
-    .filter((x) => x.shared > 0)
-    .sort(
-      (a, b) =>
-        b.shared - a.shared || a.item.name.localeCompare(b.item.name, "es"),
+    .sort((a, b) =>
+      a.location === b.location
+        ? a.name.localeCompare(b.name, "es")
+        : a.location === "fridge"
+          ? -1
+          : 1,
+    );
+}
+
+/**
+ * Manual search for a link source: every Bodega item with the same unit that
+ * does not already feed another item in the destination's location. No ranking
+ * by name similarity; the list is alphabetical and filtered only by what is typed.
+ */
+export function linkSources(
+  destination: SalonItem,
+  items: SalonItem[],
+  links: ProductLink[],
+  query: string,
+): { compatible: SalonItem[]; matches: SalonItem[] } {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const busy = new Set(
+    links
+      .filter(
+        (l) =>
+          l.destination_item_id !== destination.id &&
+          byId.get(l.destination_item_id)?.location === destination.location,
+      )
+      .map((l) => l.source_item_id),
+  );
+  // /links needs the same non-empty unit and the same package note.
+  const hasUnit = (destination.unit ?? "").trim() !== "";
+  // Backend rule: exact trimmed package notes (case-sensitive; absent ≠ present).
+  const notes = (a: SalonItem, b: SalonItem) =>
+    (a.package_note ?? "").trim() === (b.package_note ?? "").trim();
+  const compatible = items
+    .filter(
+      (i) =>
+        hasUnit &&
+        i.location === "storage" &&
+        sameUnit(i, destination) &&
+        notes(i, destination) &&
+        !busy.has(i.id),
     )
-    .slice(0, 3)
-    .map(({ item }) => ({ item, unitsMatch: sameUnit(source, item) }));
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const q = normalizeName(query);
+  return {
+    compatible,
+    matches: q
+      ? compatible.filter((i) => normalizeName(i.name).includes(q))
+      : compatible,
+  };
 }
 
 function milli(v: string) {
