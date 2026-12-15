@@ -80,6 +80,7 @@ assert.ok(await page.getByText('3 de 37 contados').isVisible());
 report['w'+width]={...m,overflow};
 await page.locator('.salon-dialog').evaluate(el=>el.scrollTop=0);
 await shot('02-escrito-'+width);
+if(width===390){await rows.nth(r0).evaluate(r=>{const d=r.closest('.salon-dialog');d.scrollTop=r.offsetTop-d.querySelector('.salon-refill-row').offsetTop+40});await shot('02b-escrito-390-nulo-y-borrado')}
 if(width===390){
  await page.getByRole('button',{name:/^Revisar 3/}).click();await page.waitForTimeout(800);console.log('FOOT',await page.locator('.salon-sticky-foot').innerText(),'ALERTS',await page.locator('[role=alert]').allInnerTexts());console.log(JSON.stringify(sent[0]?.body));await page.locator('.salon-lanes--refill .salon-lane').first().waitFor();
  await shot('03-revision-390');
