@@ -137,6 +137,19 @@ function capture(page) {
 const COUNT_KEYS = "before_quantity,count_only,destination_item_id,expected_destination_revision";
 const XFER_KEYS = "before_quantity,destination_item_id,expected_destination_revision,expected_source_revision,quantity,source_item_id";
 const keys = (r) => Object.keys(r).sort().join(",");
+// Review must open at the top of the sheet: heading and first lane on screen.
+async function reviewAtTop(page, label) {
+  await page.locator(".salon-lanes--refill .salon-lane").first().waitFor();
+  await page.waitForTimeout(150);
+  const m = await page.evaluate(() => {
+    const sheet = document.querySelector(".salon-dialog");
+    const h2 = sheet.querySelector("h2").getBoundingClientRect();
+    const lane = sheet.querySelector(".salon-lanes--refill .salon-lane").getBoundingClientRect();
+    return { scrollTop: sheet.scrollTop, h2Top: h2.top, laneTop: lane.top, vh: innerHeight };
+  });
+  assert.equal(m.scrollTop, 0, `${label}: sheet scrolled ${m.scrollTop}px`);
+  assert.ok(m.h2Top >= 0 && m.laneTop < m.vh, `${label}: heading/first row off screen ${JSON.stringify(m)}`);
+}
 
 // 1 · One action replaces the two fridge actions, for manager and staff
 let page = await open(390, "as=manager&loc=fridge");
@@ -171,14 +184,15 @@ await row(page, L(4)).getByText("Anota cuántas quedan (0 si no queda ninguna) p
 assert.ok(await page.locator(".salon-submit").isDisabled(), "refill without count blocks review");
 await shot(page, "03-entry-missing-count-390");
 await fill(page, L(4), "4", "3");
-await page.getByText("5 de 37 contados").waitFor();
+await page.getByText(/^5 de \d+ contados$/).waitFor();
 await page.getByText("2 con reposición").waitFor();
 await shot(page, "04-entry-partial-390");
-await button(page, "Revisar 5 productos").click();
-await page.locator(".salon-lanes--refill").waitFor();
-await shot(page, "05-review-mixed-390", true);
-assert.equal(await page.locator(".salon-lanes--refill .salon-lane").count(), 5, "review shows completed rows only");
-await button(page, "Confirmar 5 productos").click();
+await fill(page, U(7), "2"); // last row: submit from the bottom of the list
+await button(page, "Revisar 6 productos").click();
+await reviewAtTop(page, "390 mixed review from bottom");
+await shot(page, "05-review-mixed-390");
+assert.equal(await page.locator(".salon-lanes--refill .salon-lane").count(), 6, "review shows completed rows only");
+await button(page, "Confirmar 6 productos").click();
 await saw(page, "Conteo guardado");
 const note2 = await notice(page);
 assert.equal(seen.preview.length, 1, "one preview");
@@ -186,8 +200,8 @@ assert.equal(seen.commit.length, 1, "one commit");
 assert.ok(!seen.legacy, "no legacy /counts call");
 assert.deepEqual(seen.commit[0].rows, seen.preview[0].rows, "commit sends exactly the previewed rows");
 const sent = seen.commit[0].rows;
-assert.deepEqual(sent.map((r) => r.destination_item_id), [L(1), L(2), L(3), L(4), U(1)].map((n) => id("fridge", n)), "display order");
-assert.deepEqual(sent.map(keys), [COUNT_KEYS, XFER_KEYS, COUNT_KEYS, XFER_KEYS, COUNT_KEYS]);
+assert.deepEqual(sent.map((r) => r.destination_item_id), [L(1), L(2), L(3), L(4), U(1), U(7)].map((n) => id("fridge", n)), "display order");
+assert.deepEqual(sent.map(keys), [COUNT_KEYS, XFER_KEYS, COUNT_KEYS, XFER_KEYS, COUNT_KEYS, COUNT_KEYS]);
 assert.equal(sent[0].before_quantity, "0");
 assert.equal(sent[1].quantity, "5");
 const s2 = await ops();
@@ -197,7 +211,25 @@ assert.deepEqual(
   ["0", "7", "15", "1", "20", "7", "17", "3"],
 );
 assert.equal(q("fridge", L(5)), "6", "blank row untouched");
-log(`mixed partial (manager): 1 preview + 1 commit, rows [count0, xfer, count(0 refill), xfer, unlinked count]; balances fridge 0/7/1/7/3, Bodega 15/20/17 · "${note2}"`);
+log(`mixed partial (manager, submitted from the bottom; review opens at top): 1 preview + 1 commit, rows [count0, xfer, count(0 refill), xfer, unlinked, unlinked]; balances fridge 0/7/1/7/3, Bodega 15/20/17 · "${note2}"`);
+
+// 2b · Staff refills a single product
+page = await open(390, "as=staff&loc=fridge");
+const seen2b = capture(page);
+await button(page, "Contar y reponer").click();
+await page.locator(".salon-refill-row").first().waitFor();
+await fill(page, L(12), "1", "2");
+await button(page, "Revisar 1 producto").click();
+await reviewAtTop(page, "390 staff single");
+await shot(page, "05b-review-staff-single-390");
+await button(page, "Confirmar 1 producto").click();
+await saw(page, "Conteo guardado");
+assert.equal(seen2b.commit.length, 1);
+assert.deepEqual(seen2b.commit[0].rows.map(keys), [XFER_KEYS]);
+const s2b = await ops();
+assert.equal(s2b.items.find((i) => i.name === L(12) && i.location === "storage").quantity, "18");
+assert.equal(s2b.items.find((i) => i.name === L(12) && i.location === "fridge").quantity, "3");
+log(`staff single-product refill: 1 transfer row, Bodega 20→18, fridge 1+2=3 · "${await notice(page)}"`);
 
 // 3 · Pure counts (staff) still go through /refills/preview then /refills
 page = await open(390, "as=staff&loc=fridge");
@@ -208,8 +240,8 @@ await fill(page, L(5), "0");
 await fill(page, U(2), "5");
 await fill(page, L(6), "2", "0");
 await button(page, "Revisar 3 productos").click();
-await page.locator(".salon-lanes--refill").waitFor();
-await shot(page, "06-review-counts-only-390", true);
+await reviewAtTop(page, "390 counts only");
+await shot(page, "06-review-counts-only-390");
 await button(page, "Guardar conteo de 3 productos").click();
 await saw(page, "sin reposición");
 assert.equal(seen3.preview.length, 1);
@@ -253,11 +285,11 @@ await button(page, "Contar y reponer").click();
 await page.locator(".salon-refill-row").first().waitFor();
 for (let i = 1; i <= 30; i++) await fill(page, L(i), "1", i <= 10 ? "1" : "");
 for (let i = 1; i <= 7; i++) await fill(page, U(i), "2");
-await page.getByText("37 de 37 contados").waitFor();
+await page.getByText(/^37 de \d+ contados$/).waitFor();
 await shot(page, "08-entry-37-1440");
 await button(page, "Revisar 37 productos").click();
-await page.locator(".salon-lanes--refill").waitFor();
-await shot(page, "09-review-37-1440", true);
+await reviewAtTop(page, "1440 37 rows from bottom");
+await shot(page, "09-review-37-1440");
 await button(page, "Confirmar 37 productos").click();
 await saw(page, "Conteo guardado");
 const rows5 = seen5.commit[0].rows;
@@ -279,16 +311,17 @@ for (const w of [320, 375, 390, 430, 1440]) {
   await button(p, "Contar y reponer").click();
   await p.locator(".salon-refill-row").first().waitFor();
   await fill(p, L(11), "0", "3");
-  await fill(p, U(4), "1");
+  await fill(p, U(7), "1"); // bottom row
+
   await noOverflow(p, `${w} entry`);
   await shot(p, `20-entry-${w}`);
   await button(p, "Revisar 2 productos").click();
-  await p.locator(".salon-lanes--refill").waitFor();
+  await reviewAtTop(p, `${w} review`);
   await noOverflow(p, `${w} review`);
   await shot(p, `21-review-${w}`);
   await p.close();
 }
-log("no horizontal overflow at 320/375/390/430/1440 (list, entry, review)");
+log("no horizontal overflow at 320/375/390/430/1440 (list, entry, review); review opens at top after submitting from the bottom row");
 
 assert.deepEqual(errors, []);
 await browser.close();

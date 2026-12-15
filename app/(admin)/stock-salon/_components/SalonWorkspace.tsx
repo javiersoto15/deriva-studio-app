@@ -372,6 +372,16 @@ export function SalonWorkspace({
     if (panel) panelRef.current?.querySelector<HTMLElement>("h2")?.focus();
     else returnFocus.current?.focus();
   }, [panel?.kind]);
+  // Entering or leaving review swaps the whole sheet: start it at the top so the
+  // heading and first row are visible even when submitted from the bottom of a long list.
+  const stage = panel && "stage" in panel ? panel.stage : null;
+  useEffect(() => {
+    if (!stage) return;
+    const sheet = panelRef.current;
+    if (!sheet) return;
+    sheet.scrollTop = 0;
+    sheet.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [stage]);
   function open(next: SalonPanel) {
     if (locked) return;
     if (!panel) returnFocus.current = document.activeElement as HTMLElement;
