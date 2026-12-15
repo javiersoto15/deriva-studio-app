@@ -1,0 +1,68 @@
+{
+  "ax": {
+    "confirm0": {
+      "role": "button",
+      "name": "Sin cambios: quedan 0 en Agua con gas porvenir",
+      "pressed": "false"
+    },
+    "quedan0": {
+      "role": "textbox",
+      "name": "Quedan",
+      "description": "Último registro: 0 unidades. Aún no se cuenta: toca «Sin cambios» o anota lo que cuentas."
+    }
+  },
+  "previewRows": [
+    {
+      "source_item_id": "salon_storage0",
+      "destination_item_id": "salon_fridge0",
+      "expected_source_revision": 1,
+      "expected_destination_revision": 1,
+      "before_quantity": "118",
+      "quantity": "6"
+    },
+    {
+      "count_only": true,
+      "destination_item_id": "salon_fridge1",
+      "expected_destination_revision": 2,
+      "before_quantity": "2"
+    },
+    {
+      "count_only": true,
+      "destination_item_id": "salon_fridge4",
+      "expected_destination_revision": 1,
+      "before_quantity": "2"
+    },
+    {
+      "source_item_id": "salon_storage5",
+      "destination_item_id": "salon_fridge5",
+      "expected_source_revision": 1,
+      "expected_destination_revision": 1,
+      "before_quantity": "5",
+      "quantity": "3"
+    }
+  ],
+  "w320": {
+    "rows": 37,
+    "overflow": false,
+    "tagClipped": false,
+    "inputScroll": false
+  },
+  "w375": {
+    "rows": 37,
+    "overflow": false,
+    "tagClipped": false,
+    "inputScroll": false
+  },
+  "w430": {
+    "rows": 37,
+    "overflow": false,
+    "tagClipped": false,
+    "inputScroll": false
+  },
+  "w1440": {
+    "rows": 37,
+    "overflow": false,
+    "tagClipped": false,
+    "inputScroll": false
+  }
+}

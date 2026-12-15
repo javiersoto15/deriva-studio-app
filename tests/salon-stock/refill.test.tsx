@@ -308,7 +308,7 @@ test("refill proxies require caller auth and forward exact bodies", async () => 
   }
 });
 
-test("refill editor: blank fields, Bodega availability, fridge after, unlinked hint", () => {
+test("refill editor: saved defaults (not counted), Bodega availability, fridge after, unlinked hint", () => {
   const render = (drafts = {}, canConfirmLinks = false) =>
     renderToStaticMarkup(
       createElement(RefillEditor, {
@@ -326,7 +326,8 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
   assert.ok(blank.includes(">Quedan<"));
   assert.ok(blank.includes("Traes de Bodega"));
   assert.ok(blank.includes("En Bodega: 24 latas"));
-  assert.ok(!/value="\d/.test(blank), "fields start blank");
+  // Quedan starts on the saved balance, muted, and nothing counts yet.
+  assert.ok(/class="salon-input salon-count-input is-saved"[^>]*value="\d/.test(blank), "saved default shown");
   assert.ok(blank.includes("Cuenta al menos un producto"));
   assert.ok(blank.includes("0 de 3 contados"));
   assert.ok(blank.includes("Sin vínculo con Bodega · solo conteo"));
@@ -349,6 +350,7 @@ test("refill editor: blank fields, Bodega availability, fridge after, unlinked h
   assert.ok(countOnly.includes("Revisar 2 productos"));
   assert.ok(countOnly.includes("Sin reposición"));
   assert.ok(!countOnly.includes('role="alert"'));
+  // Cleared Quedan + refill: asks for the count, never reapplies the saved amount.
   const noCount = render({ salon_fc: { before: "", quantity: "6" } });
   assert.ok(noCount.includes("Anota cuántas quedan (0 si no queda ninguna) para poder reponer."));
 });

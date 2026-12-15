@@ -12,6 +12,8 @@ import {
   addQuantity,
   buildRefillRows,
   checkRefill,
+  patchRefillDraft,
+  quedanMode,
   checkTransfer,
   MAX_REFILL_ROWS,
   formatSigned,
@@ -498,7 +500,7 @@ export function RefillEditor({
   locked: boolean;
   canConfirmLinks: boolean;
   onQuery: (q: string) => void;
-  onChange: (id: string, patch: Partial<RefillDraft>) => void;
+  onChange: (id: string, draft: RefillDraft) => void;
   onReview: (e: FormEvent) => void;
 }) {
   const { rows, issues, overLimit } = buildRefillRows(drafts, lines);
@@ -520,8 +522,9 @@ export function RefillEditor({
   return (
     <form className="salon-count salon-refill" onSubmit={onReview}>
       <p className="salon-help salon-count-lede">
-        Cuenta lo que queda en el refrigerador. Si repones, anota cuántas traes
-        de Bodega. Deja en blanco lo que no contaste; 0 también es un conteo.
+        Cada producto parte de lo último registrado (Reg.). Si sigue igual, toca
+        «Sin cambios»; si no, anota lo que cuentas. Si repones, anota cuántas
+        traes de Bodega. Lo que no toques no se cuenta.
       </p>
       <div className="salon-count-progress" aria-live="polite">
         <strong>
@@ -576,42 +579,101 @@ export function RefillEditor({
                   check.state !== "empty" &&
                   check.state !== "count";
                 const errorId = `refill-error-${d.id}`;
+                const regId = `refill-reg-${d.id}`;
+                const mode = quedanMode(line, draft);
+                const stale = check.state === "stale_saved";
+                const savedLabel =
+                  d.quantity === null ? "—" : formatAmount(d.quantity);
+                const edit = (patch: Partial<RefillDraft>) =>
+                  onChange(d.id, patchRefillDraft(line, draft, patch));
                 const showQty = !!source || (draft?.quantity ?? "").trim() !== "";
                 return (
                   <div
                     key={d.id}
                     className={`salon-refill-row${check.state !== "empty" ? " is-filled" : ""}${bad || duplicate ? " is-invalid" : ""}`}
+                    data-quedan={mode}
                   >
                     <div className="salon-refill-name">
-                      <strong>{d.name}</strong>
-                      <small>
-                        {source ? (
-                          <>
-                            En Bodega: {formatAmount(source.quantity)}
-                            {source.unit ? ` ${source.unit}` : ""}
-                          </>
-                        ) : (
-                          "Sin vínculo con Bodega · solo conteo"
-                        )}
-                      </small>
+                      <div>
+                        <strong>{d.name}</strong>
+                        <small>
+                          {source ? (
+                            <>
+                              En Bodega: {formatAmount(source.quantity)}
+                              {source.unit ? ` ${source.unit}` : ""}
+                            </>
+                          ) : (
+                            "Sin vínculo con Bodega · solo conteo"
+                          )}
+                        </small>
+                      </div>
+                      {mode === "typed" ? (
+                        <button
+                          type="button"
+                          className="salon-refill-undo"
+                          aria-label={`Deshacer: volver a lo registrado en ${d.name}`}
+                          onClick={() => edit({ before: null, confirmed: false })}
+                        >
+                          Deshacer
+                        </button>
+                      ) : d.quantity !== null &&
+                        (mode !== "implicit" || stale) ? (
+                        <button
+                          type="button"
+                          className="salon-refill-confirm"
+                          aria-pressed={mode === "confirmed" && !stale}
+                          aria-label={`Sin cambios: quedan ${savedLabel} en ${d.name}`}
+                          onClick={() =>
+                            mode === "confirmed" && !stale
+                              ? edit({ confirmed: false })
+                              : edit({ confirmed: true, base: d.quantity })
+                          }
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+                            <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                          </svg>
+                          Sin cambios
+                        </button>
+                      ) : null}
                     </div>
                     <label className="salon-refill-field">
                       <span>Quedan</span>
-                      <input
-                        className="salon-input salon-count-input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="—"
-                        aria-invalid={
-                          check.state === "missing_before" ||
-                          check.state === "invalid_before" ||
-                          undefined
-                        }
-                        aria-describedby={bad ? errorId : undefined}
-                        value={draft?.before ?? ""}
-                        onChange={(e) => onChange(d.id, { before: e.target.value })}
-                      />
+                      <span className="salon-refill-quedan">
+                        <span className="salon-refill-reg" aria-hidden="true">
+                          Reg. {savedLabel}
+                        </span>
+                        <input
+                          className={`salon-input salon-count-input${mode === "saved" ? " is-saved" : ""}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="—"
+                          aria-invalid={
+                            check.state === "missing_before" ||
+                            check.state === "invalid_before" ||
+                            stale ||
+                            undefined
+                          }
+                          aria-describedby={bad ? `${regId} ${errorId}` : regId}
+                          value={draft?.before ?? d.quantity ?? ""}
+                          onFocus={(e) => {
+                            if (mode !== "typed") e.currentTarget.select();
+                          }}
+                          onChange={(e) => edit({ before: e.target.value })}
+                        />
+                      </span>
                     </label>
+                    <span id={regId} className="salon-visually-hidden">
+                      {d.quantity === null
+                        ? "Sin registro anterior."
+                        : `Último registro: ${savedLabel}${d.unit ? ` ${d.unit}` : ""}.`}{" "}
+                      {mode === "saved"
+                        ? "Aún no se cuenta: toca «Sin cambios» o anota lo que cuentas."
+                        : mode === "confirmed"
+                          ? "Confirmado sin cambios."
+                          : mode === "implicit"
+                            ? "Se cuenta lo registrado porque repones."
+                            : ""}
+                    </span>
                     {showQty ? (
                       <label className="salon-refill-field">
                         <span>Traes de Bodega</span>
@@ -628,7 +690,7 @@ export function RefillEditor({
                           }
                           aria-describedby={bad ? errorId : undefined}
                           value={draft?.quantity ?? ""}
-                          onChange={(e) => onChange(d.id, { quantity: e.target.value })}
+                          onChange={(e) => edit({ quantity: e.target.value })}
                         />
                       </label>
                     ) : (
@@ -658,10 +720,17 @@ export function RefillEditor({
                             <button
                               type="button"
                               className="stock-text-button"
-                              onClick={() => onChange(d.id, { quantity: check.available })}
+                              onClick={() => edit({ quantity: check.available })}
                             >
                               Usar {formatAmount(check.available)}
                             </button>
+                          </>
+                        ) : check.state === "stale_saved" ? (
+                          <>
+                            El registro cambió de{" "}
+                            {check.was === null ? "—" : formatAmount(check.was)} a{" "}
+                            {check.now === null ? "—" : formatAmount(check.now)} mientras
+                            contabas. Toca «Sin cambios» o anota lo que cuentas.
                           </>
                         ) : (
                           REFILL_ISSUE[check.state]

@@ -1775,20 +1775,10 @@ export function SalonWorkspace({
                     onQuery={(q) =>
                       setPanel((p) => (p?.kind === "refill" ? { ...p, query: q } : p))
                     }
-                    onChange={(id, patch) =>
+                    onChange={(id, draft) =>
                       setPanel((p) =>
                         p?.kind === "refill"
-                          ? {
-                              ...p,
-                              drafts: {
-                                ...p.drafts,
-                                [id]: {
-                                  before: p.drafts[id]?.before ?? "",
-                                  quantity: p.drafts[id]?.quantity ?? "",
-                                  ...patch,
-                                },
-                              },
-                            }
+                          ? { ...p, drafts: { ...p.drafts, [id]: draft } }
                           : p,
                       )
                     }

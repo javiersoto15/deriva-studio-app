@@ -543,7 +543,18 @@ export function formatSigned(v: string | null): string {
 
 /* ── Contar y reponer: fridge count with optional refill from Bodega ── */
 
-export type RefillDraft = { before: string; quantity: string };
+export type RefillDraft = {
+  /**
+   * Typed "Quedan". null = untouched: the field shows the saved fridge
+   * balance, which only counts once confirmed or used by a refill.
+   */
+  before: string | null;
+  quantity: string;
+  /** Explicit "Sin cambios": the saved balance is today's count (0 included). */
+  confirmed?: boolean;
+  /** Saved balance the user saw when they confirmed it or refilled on it. */
+  base?: string | null;
+};
 export type RefillDraftMap = Record<string, RefillDraft>;
 /** A fridge item with its confirmed Bodega source, or null when unlinked (count only). */
 export type RefillLine = { destination: SalonItem; source: SalonItem | null };
@@ -590,6 +601,8 @@ export type RefillCheck =
   | { state: "invalid_before" | "invalid_quantity" | "unknown_source" | "no_source" }
   | { state: "insufficient"; available: string }
   | { state: "count"; before: string }
+  /** The saved balance changed since the user confirmed or refilled on it. */
+  | { state: "stale_saved"; was: string | null; now: string | null }
   | {
       state: "ok";
       before: string;
@@ -599,20 +612,43 @@ export type RefillCheck =
     };
 
 /**
- * "Quedan" is the count and accepts 0; blank means not counted. "Traes" is
- * optional: blank or 0 with a count saves the count only; a positive amount
- * needs the count and a confirmed Bodega source with enough stock.
- * Client pre-check; the server re-checks atomically.
+ * "Quedan" starts on the saved fridge balance (incl. the last refill). An
+ * untouched row never counts, unless the user confirms it ("Sin cambios") or
+ * brings a positive amount from Bodega, which then uses that saved balance.
+ * A typed value always counts and accepts 0; a cleared one is blank, so a
+ * refill on it asks for the count instead of reapplying the saved amount.
+ * If the saved balance changes under a confirmed or refilled row, the row
+ * stops until the user looks at it again. Client pre-check; the server
+ * re-checks atomically.
  */
 export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck {
-  const rawBefore = draft?.before.trim() ?? "",
-    rawQty = draft?.quantity.trim() ?? "";
+  const rawQty = draft?.quantity.trim() ?? "";
+  const typed = draft?.before ?? null;
+  if (typed === null) {
+    const saved = line.destination.quantity;
+    const quantity = rawQty ? parseQuantity(rawQty) : null;
+    const positive = quantity !== null && quantity !== "0";
+    if (!draft?.confirmed && !positive)
+      return rawQty && quantity === null
+        ? { state: "invalid_quantity" }
+        : { state: "empty" };
+    const base = draft?.base === undefined ? saved : draft.base;
+    if (base !== saved) return { state: "stale_saved", was: base, now: saved };
+    if (saved === null) return { state: "missing_before" };
+    return checkCounted(line, saved, rawQty);
+  }
+  const rawBefore = typed.trim();
   if (!rawBefore && !rawQty) return { state: "empty" };
-  const before = rawBefore ? parseQuantity(rawBefore) : null,
-    quantity = rawQty ? parseQuantity(rawQty) : null;
+  const before = rawBefore ? parseQuantity(rawBefore) : null;
   if (rawBefore && before === null) return { state: "invalid_before" };
-  if (rawQty && quantity === null) return { state: "invalid_quantity" };
+  if (rawQty && parseQuantity(rawQty) === null) return { state: "invalid_quantity" };
   if (before === null) return { state: "missing_before" };
+  return checkCounted(line, before, rawQty);
+}
+
+function checkCounted(line: RefillLine, before: string, rawQty: string): RefillCheck {
+  const quantity = rawQty ? parseQuantity(rawQty) : null;
+  if (rawQty && quantity === null) return { state: "invalid_quantity" };
   if (quantity === null || quantity === "0") return { state: "count", before };
   if (!line.source) return { state: "no_source" };
   const available = line.source.quantity;
@@ -626,6 +662,38 @@ export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck 
     fridgeAfter: fromMilli(milli(before) + milli(quantity)),
     sourceAfter: fromMilli(milli(available) - milli(quantity)),
   };
+}
+
+/** How the Quedan field reads for a row: drives the control and styling. */
+export type QuedanMode = "saved" | "confirmed" | "implicit" | "typed" | "unknown";
+export function quedanMode(line: RefillLine, draft?: RefillDraft): QuedanMode {
+  if (draft && draft.before !== null) return "typed";
+  if (draft?.confirmed) return "confirmed";
+  const q = draft?.quantity.trim() ?? "";
+  const quantity = q ? parseQuantity(q) : null;
+  if (quantity !== null && quantity !== "0") return "implicit";
+  return line.destination.quantity === null ? "unknown" : "saved";
+}
+
+/**
+ * Next draft for an edit, keeping the saved-balance snapshot only while the
+ * row already relies on it (so a later refresh is caught, not substituted).
+ */
+export function patchRefillDraft(
+  line: RefillLine,
+  prev: RefillDraft | undefined,
+  patch: Partial<RefillDraft>,
+): RefillDraft {
+  const current: RefillDraft = prev ?? { before: null, quantity: "" };
+  const mode = quedanMode(line, current);
+  const reliesOnSaved = mode === "confirmed" || mode === "implicit";
+  const base =
+    "base" in patch
+      ? patch.base
+      : reliesOnSaved && current.base !== undefined
+        ? current.base
+        : line.destination.quantity;
+  return { ...current, ...patch, base };
 }
 
 /**
