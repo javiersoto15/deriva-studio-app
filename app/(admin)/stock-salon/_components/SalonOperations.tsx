@@ -522,6 +522,7 @@ export function RefillEditor({
       <p className="salon-help salon-count-lede">
         Cuenta lo que queda en el refrigerador. Si repones, anota cuántas traes
         de Bodega. Deja en blanco lo que no contaste; 0 también es un conteo.
+        «Reg.» es lo último registrado, solo como referencia.
       </p>
       <div className="salon-count-progress" aria-live="polite">
         <strong>
@@ -576,6 +577,7 @@ export function RefillEditor({
                   check.state !== "empty" &&
                   check.state !== "count";
                 const errorId = `refill-error-${d.id}`;
+                const regId = `refill-reg-${d.id}`;
                 const showQty = !!source || (draft?.quantity ?? "").trim() !== "";
                 return (
                   <div
@@ -597,21 +599,36 @@ export function RefillEditor({
                     </div>
                     <label className="salon-refill-field">
                       <span>Quedan</span>
-                      <input
-                        className="salon-input salon-count-input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="—"
-                        aria-invalid={
-                          check.state === "missing_before" ||
-                          check.state === "invalid_before" ||
-                          undefined
-                        }
-                        aria-describedby={bad ? errorId : undefined}
-                        value={draft?.before ?? ""}
-                        onChange={(e) => onChange(d.id, { before: e.target.value })}
-                      />
+                      {/* Last saved fridge balance (includes the previous refill):
+                          a reference only, never a value, a draft or a count. */}
+                      <span className="salon-refill-quedan">
+                        <span className="salon-refill-reg" aria-hidden="true">
+                          Reg. {d.quantity === null ? "—" : formatAmount(d.quantity)}
+                        </span>
+                        <input
+                          className="salon-input salon-count-input"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="—"
+                          aria-invalid={
+                            check.state === "missing_before" ||
+                            check.state === "invalid_before" ||
+                            undefined
+                          }
+                          aria-describedby={
+                            bad ? `${regId} ${errorId}` : regId
+                          }
+                          value={draft?.before ?? ""}
+                          onChange={(e) => onChange(d.id, { before: e.target.value })}
+                        />
+                      </span>
                     </label>
+                    <span id={regId} className="salon-visually-hidden">
+                      {d.quantity === null
+                        ? "Sin registro anterior."
+                        : `Último registro: ${formatAmount(d.quantity)}${d.unit ? ` ${d.unit}` : ""}.`}{" "}
+                      Anota lo que cuentas ahora.
+                    </span>
                     {showQty ? (
                       <label className="salon-refill-field">
                         <span>Traes de Bodega</span>

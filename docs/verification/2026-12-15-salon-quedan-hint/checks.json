@@ -1,0 +1,122 @@
+{
+  "ax120": {
+    "name": "Quedan",
+    "description": "Último registro: 120 unidades. Anota lo que cuentas ahora."
+  },
+  "axNull": {
+    "name": "Quedan",
+    "description": "Sin registro anterior. Anota lo que cuentas ahora."
+  },
+  "w390": {
+    "dbg": [
+      334.546875,
+      49,
+      334.546875,
+      49
+    ],
+    "sameBox": true,
+    "tagClipped": false,
+    "tagW": 101,
+    "boxW": 119.28125,
+    "valueW": 34.328125,
+    "valueRoom": 93.28125,
+    "inputScroll": false,
+    "tagBottom": 18,
+    "valueTop": 20,
+    "overflow": false
+  },
+  "w320": {
+    "dbg": [
+      328.03125,
+      49,
+      328.03125,
+      49
+    ],
+    "sameBox": true,
+    "tagClipped": false,
+    "tagW": 76,
+    "boxW": 94.28125,
+    "valueW": 34.328125,
+    "valueRoom": 68.28125,
+    "inputScroll": false,
+    "tagBottom": 18,
+    "valueTop": 20,
+    "overflow": false
+  },
+  "w375": {
+    "dbg": [
+      334.546875,
+      49,
+      334.546875,
+      49
+    ],
+    "sameBox": true,
+    "tagClipped": false,
+    "tagW": 96,
+    "boxW": 113.921875,
+    "valueW": 34.328125,
+    "valueRoom": 87.921875,
+    "inputScroll": false,
+    "tagBottom": 18,
+    "valueTop": 20,
+    "overflow": false
+  },
+  "w430": {
+    "dbg": [
+      334.359375,
+      49,
+      334.359375,
+      49
+    ],
+    "sameBox": true,
+    "tagClipped": false,
+    "tagW": 116,
+    "boxW": 133.5625,
+    "valueW": 34.328125,
+    "valueRoom": 107.5625,
+    "inputScroll": false,
+    "tagBottom": 18,
+    "valueTop": 20,
+    "overflow": false
+  },
+  "w1440": {
+    "dbg": [
+      361.109375,
+      49,
+      361.109375,
+      49
+    ],
+    "sameBox": true,
+    "tagClipped": false,
+    "tagW": 94,
+    "boxW": 112,
+    "valueW": 34.328125,
+    "valueRoom": 86,
+    "inputScroll": false,
+    "tagBottom": 18,
+    "valueTop": 20,
+    "overflow": false
+  },
+  "previewRows": [
+    {
+      "source_item_id": "salon_storage0",
+      "destination_item_id": "salon_fridge0",
+      "expected_source_revision": 1,
+      "expected_destination_revision": 1,
+      "before_quantity": "118",
+      "quantity": "6"
+    },
+    {
+      "count_only": true,
+      "destination_item_id": "salon_fridge1",
+      "expected_destination_revision": 1,
+      "before_quantity": "0"
+    },
+    {
+      "count_only": true,
+      "destination_item_id": "salon_fridge4",
+      "expected_destination_revision": 1,
+      "before_quantity": "2"
+    }
+  ]
+}

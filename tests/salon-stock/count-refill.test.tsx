@@ -291,3 +291,60 @@ test("editor: unlinked items countable with no refill input; review shows count-
   assert.ok(pure.includes(">Guardar conteo<"));
   assert.ok(pure.includes("Bodega y Limpieza no se tocan"));
 });
+
+test("editor: Quedan shows the last registered balance as a reference, never as a value", () => {
+  const items = lines.map((l) => l.destination);
+  const render = (drafts: Record<string, { before: string; quantity: string }>, override?: Partial<SalonItem>) =>
+    renderToStaticMarkup(
+      createElement(RefillEditor, {
+        lines: lines.map((l, i) =>
+          i === 0 && override ? { ...l, destination: { ...l.destination, ...override } } : l,
+        ),
+        drafts,
+        query: "",
+        locked: false,
+        canConfirmLinks: false,
+        onQuery: () => {},
+        onChange: () => {},
+        onReview: () => {},
+      }),
+    );
+  const first = items[0];
+  // Initial: every Quedan input is empty; a Reg. tag per row; nothing counted.
+  const initial = render({});
+  assert.equal((html(initial).inputs.filter((v) => v !== "")).length, 0);
+  assert.equal((initial.match(/class="salon-refill-reg"/g) ?? []).length, lines.length);
+  assert.ok(initial.includes("0 de 3 contados"));
+  assert.ok(initial.includes(`Reg. ${first.quantity!.replace(".", ",")}`));
+  // Tag is hidden from AT; description is linked instead and is not part of the label.
+  assert.ok(/<span class="salon-refill-reg" aria-hidden="true">/.test(initial));
+  assert.ok(initial.includes(`aria-describedby="refill-reg-${first.id}"`));
+  assert.ok(initial.includes(`id="refill-reg-${first.id}"`));
+  assert.ok(initial.includes("Anota lo que cuentas ahora."));
+  // Typed: value is the typed count; the reference stays.
+  const typed = render({ [first.id]: { before: "2", quantity: "" } });
+  assert.ok(typed.includes('value="2"'));
+  assert.ok(typed.includes(`Reg. ${first.quantity!.replace(".", ",")}`));
+  // 0 registered stays 0; null registered stays unknown.
+  const zero = render({}, { quantity: "0" });
+  assert.ok(zero.includes("Reg. 0<"));
+  assert.ok(zero.includes("Último registro: 0"));
+  const unknown = render({}, { quantity: null });
+  assert.ok(unknown.includes("Reg. —<"));
+  assert.ok(unknown.includes("Sin registro anterior."));
+  // Invalid count keeps both the reference and the error in the description.
+  const bad = render({ [first.id]: { before: "x", quantity: "" } });
+  assert.ok(bad.includes(`aria-describedby="refill-reg-${first.id} refill-error-${first.id}"`));
+});
+
+test("Reg. reference never becomes a count: untouched rows build nothing, partial builds only typed", () => {
+  const { rows } = buildRefillRows({}, lines);
+  assert.equal(rows.length, 0);
+  const partial = buildRefillRows({ [lines[0].destination.id]: { before: "0", quantity: "" } }, lines);
+  assert.equal(partial.rows.length, 1);
+  assert.equal(partial.rows[0].before_quantity, "0");
+});
+
+function html(markup: string) {
+  return { inputs: [...markup.matchAll(/<input[^>]*class="salon-input salon-count-input"[^>]*value="([^"]*)"/g)].map((m) => m[1]) };
+}

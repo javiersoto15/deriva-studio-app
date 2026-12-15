@@ -1125,6 +1125,35 @@
 .salon-refill-unlinked-note {
   margin-top: 16px;
 }
+/* Quedan: last registered balance as a stacked reference line inside the
+   box (top-left, small, muted); the typed count sits on its own line below,
+   right-aligned. Never a value, so it never collides with what is typed. */
+.salon-refill-quedan {
+  position: relative;
+  display: block;
+  margin-top: 7px;
+}
+.salon-refill-quedan .salon-count-input {
+  margin-top: 0;
+  padding-top: 19px;
+  padding-bottom: 6px;
+  line-height: 22px;
+}
+.salon-refill-reg {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 13px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--salon-muted);
+  pointer-events: none;
+}
 .salon-refill-row.is-filled .salon-count-input {
   border-color: var(--salon-brown);
 }
