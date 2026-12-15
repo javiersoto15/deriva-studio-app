@@ -75,7 +75,7 @@ import {
   checkTransfer,
   confirmedItems,
   refillLines,
-  unlinkedFridgeItems,
+  isCountOnly,
   linkExceptions,
   compatibleLocations,
   productInLocation,
@@ -314,7 +314,7 @@ export function SalonWorkspace({
         drafts: Object.fromEntries(
           saved.payload.rows.map((r) => [
             r.destination_item_id,
-            { before: r.before_quantity, quantity: r.quantity },
+            { before: r.before_quantity, quantity: isCountOnly(r) ? "" : r.quantity },
           ]),
         ),
         query: "",
@@ -523,8 +523,12 @@ export function SalonWorkspace({
       case "refill": {
         const counts = d.result?.counts ?? [];
         const n = change.payload.rows.length;
+        const moved = change.payload.rows.filter((r) => !isCountOnly(r)).length;
         const diff = counts.filter((c) => c.status === "discrepancy").length;
-        return `Reposición registrada: ${n} ${n === 1 ? "producto" : "productos"} · conteo guardado y Bodega descontada${diff ? ` · ${diff} con diferencia marcada` : ""}.${replay}`;
+        const what = moved
+          ? `${n} ${n === 1 ? "producto contado" : "productos contados"} · ${moved} ${moved === 1 ? "repuesto" : "repuestos"} desde Bodega`
+          : `${n} ${n === 1 ? "producto" : "productos"} · sin reposición`;
+        return `Conteo guardado: ${what}${diff ? ` · ${diff} con diferencia marcada` : ""}.${replay}`;
       }
       case "transfer":
         return `Reposición registrada: ${first?.name ?? ""} · ${formatAmount(change.payload.quantity)}.${replay}`;
@@ -761,9 +765,7 @@ export function SalonWorkspace({
     });
   }
   /* ── Operations (fridge count, refill, receipt, correction, link) ── */
-  function openCountFlow() {
-    open({ kind: "count", stage: "entry", drafts: {}, query: "", counts: null });
-  }
+  /* The standalone fridge count is retired; its panel stays only to finish a saved pending count. */
   async function reviewCount(event?: FormEvent) {
     event?.preventDefault();
     if (panel?.kind !== "count" || readOnly || !api.previewCount) return;
@@ -831,7 +833,7 @@ export function SalonWorkspace({
       return;
     }
     const sourcesBefore = Object.fromEntries(
-      lines.map((l) => [l.source.id, l.source.quantity]),
+      lines.flatMap((l) => (l.source ? [[l.source.id, l.source.quantity]] : [])),
     );
     const run = ++generation.current;
     busyRef.current = true;
@@ -1121,8 +1123,8 @@ export function SalonWorkspace({
                   : "Contar refrigerador"
                 : panel?.kind === "refill"
                   ? panel.stage === "review"
-                    ? "Revisar reposición"
-                    : "Reponer desde Bodega"
+                    ? "Revisar conteo y reposición"
+                    : "Contar y reponer"
                 : panel?.kind === "links"
                   ? "Vínculos pendientes"
                 : panel?.kind === "transfer"
@@ -1164,22 +1166,13 @@ export function SalonWorkspace({
           )}
         </div>
         <div className="salon-actions">
-          {fridgeOps && (
-            <button
-              className="stock-button"
-              disabled={!snapshot || readOnly}
-              onClick={openCountFlow}
-            >
-              Contar refrigerador
-            </button>
-          )}
           {operations && location !== "cleaning" && (
             <button
               className={`stock-button${fridgeOps ? "" : " stock-button--outline"}`}
               disabled={!snapshot || readOnly}
               onClick={openRefill}
             >
-              {fridgeOps ? "Reponer desde Bodega" : "Reponer refrigerador"}
+              {fridgeOps ? "Contar y reponer" : "Contar y reponer refrigerador"}
             </button>
           )}
           {operations && location !== "fridge" && (
@@ -1755,7 +1748,7 @@ export function SalonWorkspace({
                 <>
                   {panel.stale && (
                     <div className="salon-alert" role="alert">
-                      <strong>Cambió mientras reponías</strong>
+                      <strong>Cambió mientras contabas</strong>
                       <p>
                         Otro registro actualizó el refrigerador o Bodega. Tus
                         cantidades se conservan: revisa de nuevo antes de
@@ -1765,7 +1758,6 @@ export function SalonWorkspace({
                   )}
                   <RefillEditor
                     lines={refillLines(items, operations.links)}
-                    unlinked={unlinkedFridgeItems(items, operations.links)}
                     drafts={panel.drafts}
                     query={panel.query}
                     locked={readOnly}

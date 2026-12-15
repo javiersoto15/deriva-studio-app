@@ -73,7 +73,7 @@ export type TransferPayload = {
   expected_destination_revision: number;
 };
 /** One fridge refill: count what is left, then move `quantity` from Bodega. */
-export type RefillRow = {
+export type TransferRefillRow = {
   source_item_id: string;
   destination_item_id: string;
   expected_source_revision: number;
@@ -81,6 +81,16 @@ export type RefillRow = {
   before_quantity: string;
   quantity: string;
 };
+/** A fridge count with nothing brought from Bodega (also for unlinked items). */
+export type CountOnlyRefillRow = {
+  count_only: true;
+  destination_item_id: string;
+  expected_destination_revision: number;
+  before_quantity: string;
+};
+export type RefillRow = TransferRefillRow | CountOnlyRefillRow;
+export const isCountOnly = (row: RefillRow): row is CountOnlyRefillRow =>
+  "count_only" in row && row.count_only === true;
 export type RefillPayload = { request_id: string; rows: RefillRow[] };
 export const MAX_REFILL_ROWS = 50;
 export type ReceiptPayload = {
@@ -210,11 +220,21 @@ export function normalizeOperationResult(
 }
 
 /**
- * Refill results are positional: counts[i] is row i's pre-refill observation,
- * items[2i], items[2i+1] are row i's final Bodega and fridge items. A preview
- * carries blank observation ids and no movements or transfer ids; a commit
- * carries one transfer id and a fridge_count/transfer_out/transfer_in triple per row.
+ * Refill results are flattened in input order: counts[] has one entry per row;
+ * items[] has [fridge] for a count-only row and [Bodega, fridge] for a transfer
+ * row. A preview carries blank observation ids and no movements or transfer
+ * ids; a commit carries [fridge_count] or [fridge_count, transfer_out,
+ * transfer_in] per row and one transfer id per transfer row (omitted if none).
  */
+export function refillItemSlots(rows: RefillRow[]): { source: number | null; fridge: number }[] {
+  let at = 0;
+  return rows.map((row) => {
+    if (isCountOnly(row)) return { source: null, fridge: at++ };
+    const slot = { source: at, fridge: at + 1 };
+    at += 2;
+    return slot;
+  });
+}
 export function normalizeRefillResult(
   v: unknown,
   rows: RefillRow[],
@@ -224,14 +244,17 @@ export function normalizeRefillResult(
   const fail = () => {
     throw Error("Invalid refill result");
   };
-  if (r.counts.length !== rows.length || r.items.length !== rows.length * 2)
-    fail();
+  const slots = refillItemSlots(rows);
+  const transfers = rows.filter((row) => !isCountOnly(row)).length;
+  const itemCount = rows.length + transfers;
+  if (r.counts.length !== rows.length || r.items.length !== itemCount) fail();
   rows.forEach((row, i) => {
     const c = r.counts[i];
+    const slot = slots[i];
     if (
       c.item.id !== row.destination_item_id ||
-      r.items[2 * i].id !== row.source_item_id ||
-      r.items[2 * i + 1].id !== row.destination_item_id ||
+      r.items[slot.fridge].id !== row.destination_item_id ||
+      (!isCountOnly(row) && r.items[slot.source!].id !== row.source_item_id) ||
       (preview && (c.observation.id !== "" || c.observation.can_correct))
     )
       fail();
@@ -241,18 +264,22 @@ export function normalizeRefillResult(
   } else if (!r.replayed || r.movements.length || r.transfer_ids.length) {
     // A replay may echo the stored result; when it carries movements they must be complete.
     if (
-      r.transfer_ids.length !== rows.length ||
-      new Set(r.transfer_ids).size !== rows.length ||
-      r.movements.length !== rows.length * 3
+      r.transfer_ids.length !== transfers ||
+      new Set(r.transfer_ids).size !== transfers ||
+      r.movements.length !== rows.length + 2 * transfers
     )
       fail();
-    rows.forEach((row, i) => {
-      const [count, out, inn] = r.movements.slice(3 * i, 3 * i + 3);
+    let at = 0;
+    rows.forEach((row) => {
+      const count = r.movements[at++];
+      if (count.kind !== "fridge_count" || count.item_id !== row.destination_item_id)
+        fail();
+      if (isCountOnly(row)) return;
+      const out = r.movements[at++],
+        inn = r.movements[at++];
       if (
-        count.kind !== "fridge_count" ||
         out.kind !== "transfer_out" ||
         inn.kind !== "transfer_in" ||
-        count.item_id !== row.destination_item_id ||
         out.item_id !== row.source_item_id ||
         inn.item_id !== row.destination_item_id
       )
@@ -514,14 +541,14 @@ export function formatSigned(v: string | null): string {
   return (v.startsWith("-") ? "−" + v.slice(1) : v).replace(".", ",");
 }
 
-/* ── Fridge refill from Bodega (count + transfer in one confirmation) ── */
+/* ── Contar y reponer: fridge count with optional refill from Bodega ── */
 
 export type RefillDraft = { before: string; quantity: string };
 export type RefillDraftMap = Record<string, RefillDraft>;
-/** A fridge item with its one confirmed Bodega source. */
-export type RefillLine = { destination: SalonItem; source: SalonItem };
+/** A fridge item with its confirmed Bodega source, or null when unlinked (count only). */
+export type RefillLine = { destination: SalonItem; source: SalonItem | null };
 
-/** Fridge items that can be refilled: confirmed link to a Bodega item. */
+/** Every fridge item, linked or not, by category then name. */
 export function refillLines(
   items: SalonItem[],
   links: ProductLink[],
@@ -531,9 +558,11 @@ export function refillLines(
   for (const destination of items) {
     if (destination.location !== "fridge") continue;
     const link = links.find((l) => l.destination_item_id === destination.id);
-    const source = link && byId.get(link.source_item_id);
-    if (source && source.location === "storage")
-      out.push({ destination, source });
+    const source = link ? byId.get(link.source_item_id) : undefined;
+    out.push({
+      destination,
+      source: source && source.location === "storage" ? source : null,
+    });
   }
   return out.sort(
     (a, b) =>
@@ -544,22 +573,23 @@ export function refillLines(
   );
 }
 
-/** Fridge items with no confirmed Bodega source (shown, never refillable). */
+/** Fridge items with no confirmed Bodega source: countable, never refillable. */
 export function unlinkedFridgeItems(
   items: SalonItem[],
   links: ProductLink[],
 ): SalonItem[] {
-  const linked = new Set(refillLines(items, links).map((l) => l.destination.id));
-  return items
-    .filter((i) => i.location === "fridge" && !linked.has(i.id))
+  return refillLines(items, links)
+    .filter((l) => !l.source)
+    .map((l) => l.destination)
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
 export type RefillCheck =
   | { state: "empty" }
-  | { state: "missing_before" | "missing_quantity" }
-  | { state: "invalid_before" | "invalid_quantity" | "unknown_source" }
+  | { state: "missing_before" }
+  | { state: "invalid_before" | "invalid_quantity" | "unknown_source" | "no_source" }
   | { state: "insufficient"; available: string }
+  | { state: "count"; before: string }
   | {
       state: "ok";
       before: string;
@@ -569,8 +599,10 @@ export type RefillCheck =
     };
 
 /**
- * Both fields are required once either is touched. "Quedan" starts blank and
- * accepts 0; "Traes" must be > 0. Client pre-check; the server re-checks atomically.
+ * "Quedan" is the count and accepts 0; blank means not counted. "Traes" is
+ * optional: blank or 0 with a count saves the count only; a positive amount
+ * needs the count and a confirmed Bodega source with enough stock.
+ * Client pre-check; the server re-checks atomically.
  */
 export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck {
   const rawBefore = draft?.before.trim() ?? "",
@@ -579,10 +611,10 @@ export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck 
   const before = rawBefore ? parseQuantity(rawBefore) : null,
     quantity = rawQty ? parseQuantity(rawQty) : null;
   if (rawBefore && before === null) return { state: "invalid_before" };
-  if (rawQty && (quantity === null || quantity === "0"))
-    return { state: "invalid_quantity" };
+  if (rawQty && quantity === null) return { state: "invalid_quantity" };
   if (before === null) return { state: "missing_before" };
-  if (quantity === null) return { state: "missing_quantity" };
+  if (quantity === null || quantity === "0") return { state: "count", before };
+  if (!line.source) return { state: "no_source" };
   const available = line.source.quantity;
   if (available === null) return { state: "unknown_source" };
   if (milli(available) < milli(quantity))
@@ -597,8 +629,9 @@ export function checkRefill(line: RefillLine, draft?: RefillDraft): RefillCheck 
 }
 
 /**
- * Rows for every touched line, in display order. `issues` lists destination
- * ids that block review; `overLimit` flags more than MAX_REFILL_ROWS rows.
+ * Rows for every completed line, in display order; blank lines are skipped.
+ * `issues` lists destination ids that block review; `overLimit` flags more
+ * than MAX_REFILL_ROWS rows.
  */
 export function buildRefillRows(
   drafts: RefillDraftMap,
@@ -610,13 +643,21 @@ export function buildRefillRows(
   for (const line of lines) {
     const check = checkRefill(line, drafts[line.destination.id]);
     if (check.state === "empty") continue;
-    if (check.state !== "ok") {
+    if (check.state === "count") {
+      rows.push({
+        count_only: true,
+        destination_item_id: line.destination.id,
+        expected_destination_revision: line.destination.revision,
+        before_quantity: check.before,
+      });
+      continue;
+    }
+    if (check.state !== "ok" || !line.source) {
       issues.push(line.destination.id);
       continue;
     }
     // Backend rejects a payload that touches the same item twice.
-    const seen = sources.get(line.source.id);
-    if (seen) {
+    if (sources.has(line.source.id)) {
       issues.push(line.destination.id);
       continue;
     }

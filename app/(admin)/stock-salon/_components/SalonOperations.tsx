@@ -26,6 +26,8 @@ import {
   type RefillLine,
   type RefillRow,
   type StockObservation,
+  isCountOnly,
+  refillItemSlots,
 } from "../../../../src/salon-stock/operations";
 
 const unitLabel = (item: SalonItem) => (item.unit ? ` · ${item.unit}` : "");
@@ -470,19 +472,18 @@ export function TransferEditor({
   );
 }
 
-/* ── Fridge refill: count what is left + bring from Bodega ──────── */
+/* ── Contar y reponer: count the fridge, optionally bring from Bodega ── */
 
 const REFILL_ISSUE: Record<string, string> = {
-  missing_before: "Anota cuántas quedan antes de reponer (0 si no queda ninguna).",
-  missing_quantity: "Anota cuántas traes de Bodega.",
+  missing_before: "Anota cuántas quedan (0 si no queda ninguna) para poder reponer.",
   invalid_before: "Quedan: usa un número desde 0, con hasta tres decimales.",
-  invalid_quantity: "Traes: usa un número mayor que 0, con hasta tres decimales.",
+  invalid_quantity: "Traes: usa un número desde 0, con hasta tres decimales.",
   unknown_source: "Bodega no tiene conteo para este artículo. Cuenta Bodega primero.",
+  no_source: "Sin vínculo con Bodega: solo se guarda el conteo. Borra lo que traes.",
 };
 
 export function RefillEditor({
   lines,
-  unlinked,
   drafts,
   query,
   locked,
@@ -492,7 +493,6 @@ export function RefillEditor({
   onReview,
 }: {
   lines: RefillLine[];
-  unlinked: SalonItem[];
   drafts: RefillDraftMap;
   query: string;
   locked: boolean;
@@ -502,7 +502,12 @@ export function RefillEditor({
   onReview: (e: FormEvent) => void;
 }) {
   const { rows, issues, overLimit } = buildRefillRows(drafts, lines);
-  const usedSource = new Map(rows.map((r) => [r.source_item_id, r.destination_item_id]));
+  const usedSource = new Map(
+    rows.flatMap((r) => (isCountOnly(r) ? [] : [[r.source_item_id, r.destination_item_id]])),
+  );
+  const counted = rows.length;
+  const refilled = rows.filter((r) => !isCountOnly(r)).length;
+  const unlinked = lines.filter((l) => !l.source).length;
   const visible = lines.filter((l) =>
     normalizeName(l.destination.name).includes(normalizeName(query)),
   );
@@ -511,31 +516,45 @@ export function RefillEditor({
       visible.map((l) => [l.destination.category, l.destination.category_label]),
     ).entries(),
   );
-  const ready = rows.length;
+  const total = counted + issues.length;
   return (
     <form className="salon-count salon-refill" onSubmit={onReview}>
       <p className="salon-help salon-count-lede">
-        Por cada producto que repones: cuenta cuántas quedan en el refrigerador
-        antes de reponer y anota cuántas traes de Bodega. Puedes reponer varios
-        productos y confirmar una sola vez.
+        Cuenta lo que queda en el refrigerador. Si repones, anota cuántas traes
+        de Bodega. Deja en blanco lo que no contaste; 0 también es un conteo.
       </p>
-      {lines.length > 6 && (
-        <>
-          <label htmlFor="salon-refill-search" className="salon-visually-hidden">
-            Buscar en el refrigerador
-          </label>
-          <input
-            id="salon-refill-search"
-            className="salon-input"
-            type="search"
-            placeholder="Buscar en el refrigerador…"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
+      <div className="salon-count-progress" aria-live="polite">
+        <strong>
+          {counted} de {lines.length} contados
+        </strong>
+        <span>
+          {refilled === 0
+            ? "Sin reposición"
+            : refilled === 1
+              ? "1 con reposición"
+              : `${refilled} con reposición`}
+        </span>
+        <div className="salon-count-bar" aria-hidden="true">
+          <span
+            style={{
+              width: `${lines.length ? (counted / lines.length) * 100 : 0}%`,
+            }}
           />
-        </>
-      )}
+        </div>
+      </div>
+      <label htmlFor="salon-refill-search" className="salon-visually-hidden">
+        Buscar en el refrigerador
+      </label>
+      <input
+        id="salon-refill-search"
+        className="salon-input"
+        type="search"
+        placeholder="Buscar en el refrigerador…"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+      />
       <fieldset disabled={locked}>
-        <legend className="salon-visually-hidden">Productos a reponer</legend>
+        <legend className="salon-visually-hidden">Conteo y reposición</legend>
         {groups.map(([gid, label]) => (
           <section className="salon-count-group" key={gid}>
             <h3>
@@ -545,12 +564,19 @@ export function RefillEditor({
               .filter((l) => l.destination.category === gid)
               .map((line) => {
                 const d = line.destination;
+                const source = line.source;
                 const draft = drafts[d.id];
                 const check = checkRefill(line, draft);
                 const duplicate =
-                  check.state === "ok" && usedSource.get(line.source.id) !== d.id;
-                const bad = check.state !== "ok" && check.state !== "empty";
+                  check.state === "ok" &&
+                  !!source &&
+                  usedSource.get(source.id) !== d.id;
+                const bad =
+                  check.state !== "ok" &&
+                  check.state !== "empty" &&
+                  check.state !== "count";
                 const errorId = `refill-error-${d.id}`;
+                const showQty = !!source || (draft?.quantity ?? "").trim() !== "";
                 return (
                   <div
                     key={d.id}
@@ -559,12 +585,18 @@ export function RefillEditor({
                     <div className="salon-refill-name">
                       <strong>{d.name}</strong>
                       <small>
-                        En Bodega: {formatAmount(line.source.quantity)}
-                        {line.source.unit ? ` ${line.source.unit}` : ""}
+                        {source ? (
+                          <>
+                            En Bodega: {formatAmount(source.quantity)}
+                            {source.unit ? ` ${source.unit}` : ""}
+                          </>
+                        ) : (
+                          "Sin vínculo con Bodega · solo conteo"
+                        )}
                       </small>
                     </div>
                     <label className="salon-refill-field">
-                      <span>Quedan antes de reponer</span>
+                      <span>Quedan</span>
                       <input
                         className="salon-input salon-count-input"
                         inputMode="decimal"
@@ -580,28 +612,39 @@ export function RefillEditor({
                         onChange={(e) => onChange(d.id, { before: e.target.value })}
                       />
                     </label>
-                    <label className="salon-refill-field">
-                      <span>Traes de Bodega</span>
-                      <input
-                        className="salon-input salon-count-input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="—"
-                        aria-invalid={
-                          check.state === "missing_quantity" ||
-                          check.state === "invalid_quantity" ||
-                          check.state === "insufficient" ||
-                          undefined
-                        }
-                        aria-describedby={bad ? errorId : undefined}
-                        value={draft?.quantity ?? ""}
-                        onChange={(e) => onChange(d.id, { quantity: e.target.value })}
-                      />
-                    </label>
+                    {showQty ? (
+                      <label className="salon-refill-field">
+                        <span>Traes de Bodega</span>
+                        <input
+                          className="salon-input salon-count-input"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="—"
+                          aria-invalid={
+                            check.state === "invalid_quantity" ||
+                            check.state === "insufficient" ||
+                            check.state === "no_source" ||
+                            undefined
+                          }
+                          aria-describedby={bad ? errorId : undefined}
+                          value={draft?.quantity ?? ""}
+                          onChange={(e) => onChange(d.id, { quantity: e.target.value })}
+                        />
+                      </label>
+                    ) : (
+                      <div className="salon-refill-field salon-refill-field--none">
+                        <span>Traes de Bodega</span>
+                        <em>No se repone</em>
+                      </div>
+                    )}
                     <div className="salon-refill-after" aria-live="polite">
-                      <span>Refrigerador después</span>
+                      <span>Refrigerador queda</span>
                       <strong>
-                        {check.state === "ok" ? formatAmount(check.fridgeAfter) : "—"}
+                        {check.state === "ok"
+                          ? formatAmount(check.fridgeAfter)
+                          : check.state === "count"
+                            ? formatAmount(check.before)
+                            : "—"}
                       </strong>
                     </div>
                     {(bad || duplicate) && (
@@ -631,42 +674,26 @@ export function RefillEditor({
           </section>
         ))}
         {lines.length === 0 && (
-          <p className="salon-help">
-            Ningún producto del refrigerador está vinculado con Bodega todavía.
-          </p>
+          <p className="salon-help">No hay productos en el refrigerador.</p>
         )}
         {lines.length > 0 && visible.length === 0 && (
           <p className="salon-help">No hay artículos con ese nombre.</p>
         )}
       </fieldset>
-      {unlinked.length > 0 && (
-        <details className="salon-refill-unlinked">
-          <summary>
-            {unlinked.length === 1
-              ? "1 producto sin vínculo con Bodega"
-              : `${unlinked.length} productos sin vínculo con Bodega`}
-          </summary>
-          <p className="salon-help">
-            {canConfirmLinks
-              ? "No se reponen hasta tener su artículo de Bodega confirmado. Vincúlalos desde «Vínculos pendientes», fuera de la reposición."
-              : "No se reponen hasta tener su artículo de Bodega confirmado. Pídele a un encargado que los vincule."}
-          </p>
-          <ul>
-            {unlinked.map((d) => (
-              <li key={d.id}>
-                <div>
-                  <strong>{d.name}</strong>
-                  <small>{d.unit ?? "Unidad sin indicar"}</small>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {unlinked > 0 && (
+        <p className="salon-help salon-refill-unlinked-note">
+          {unlinked === 1
+            ? "1 producto no tiene artículo de Bodega confirmado: se cuenta, pero no se repone desde aquí."
+            : `${unlinked} productos no tienen artículo de Bodega confirmado: se cuentan, pero no se reponen desde aquí.`}{" "}
+          {canConfirmLinks
+            ? "Vincúlalos desde «Vínculos pendientes»."
+            : "Pídele a un encargado que los vincule."}
+        </p>
       )}
       <div className="salon-sticky-foot">
         {overLimit && (
           <p className="salon-field-error" role="alert">
-            Máximo {MAX_REFILL_ROWS} productos por reposición. Confirma estos y
+            Máximo {MAX_REFILL_ROWS} productos por registro. Confirma estos y
             sigue con el resto.
           </p>
         )}
@@ -679,11 +706,11 @@ export function RefillEditor({
         )}
         <button
           className="stock-button salon-submit"
-          disabled={locked || ready === 0 || issues.length > 0 || overLimit}
+          disabled={locked || counted === 0 || issues.length > 0 || overLimit}
         >
-          {ready + issues.length === 0
-            ? "Anota al menos un producto"
-            : `Revisar ${ready + issues.length === 1 ? "reposición" : `${ready + issues.length} reposiciones`}`}
+          {total === 0
+            ? "Cuenta al menos un producto"
+            : `Revisar ${total === 1 ? "1 producto" : `${total} productos`}`}
         </button>
         <p className="salon-help">
           Al revisar, el sistema calcula la salida sin guardar nada todavía.
@@ -704,7 +731,7 @@ export function RefillReview({
   onConfirm,
 }: {
   rows: RefillRow[];
-  /** Server preview: counts[i] and items[2i], items[2i+1] belong to rows[i]. */
+  /** Server preview: counts[i] belongs to rows[i]; items are flattened per row. */
   counts: CountResult[];
   items: SalonItem[];
   /** Bodega balances shown before the refill, by source id. */
@@ -715,11 +742,13 @@ export function RefillReview({
   onConfirm: () => void;
 }) {
   const discrepancies = counts.filter((c) => c.status === "discrepancy");
+  const slots = refillItemSlots(rows);
+  const refilled = rows.filter((r) => !isCountOnly(r)).length;
   return (
     <div className="salon-review">
       <p className="salon-help">
-        Salida observada = conteo anterior + repuesto − lo que quedaba antes de
-        reponer. No son ventas.
+        Salida observada = conteo anterior + repuesto − lo que quedaba ahora. No
+        son ventas.
       </p>
       {discrepancies.length > 0 && (
         <div className="salon-exception" role="note">
@@ -737,7 +766,7 @@ export function RefillReview({
       <div
         className="salon-lanes salon-lanes--refill"
         role="table"
-        aria-label="Revisión de la reposición"
+        aria-label="Revisión del conteo y la reposición"
       >
         <div className="salon-lanes-head" role="row">
           <span role="columnheader">Artículo</span>
@@ -749,8 +778,9 @@ export function RefillReview({
         </div>
         {rows.map((row, i) => {
           const c = counts[i];
-          const source = items[2 * i];
-          const fridge = items[2 * i + 1];
+          const slot = slots[i];
+          const source = slot.source === null ? null : items[slot.source];
+          const fridge = items[slot.fridge];
           const prev = c.previous_observation;
           return (
             <div role="row" key={row.destination_item_id} className={`salon-lane is-${c.status}`}>
@@ -769,15 +799,24 @@ export function RefillReview({
               <span role="cell" aria-label="Quedaban">
                 {formatAmount(row.before_quantity)}
               </span>
-              <span role="cell" aria-label="Traes">
-                +{formatAmount(row.quantity)}
+              <span
+                role="cell"
+                aria-label="Traes"
+                className={isCountOnly(row) ? "is-muted" : ""}
+              >
+                {isCountOnly(row) ? "—" : `+${formatAmount(row.quantity)}`}
               </span>
               <strong role="cell" aria-label="Refri queda">
                 {formatAmount(fridge.quantity)}
               </strong>
-              <span role="cell" aria-label="Bodega" className="salon-lane-pair">
-                {formatAmount(sourcesBefore.get(source.id) ?? null)} →{" "}
-                {formatAmount(source.quantity)}
+              <span
+                role="cell"
+                aria-label="Bodega"
+                className={source ? "salon-lane-pair" : "salon-lane-pair is-muted"}
+              >
+                {source
+                  ? `${formatAmount(sourcesBefore.get(source.id) ?? null)} → ${formatAmount(source.quantity)}`
+                  : "—"}
               </span>
               <strong role="cell" aria-label="Salida observada">
                 {formatSigned(c.net_out)}
@@ -797,16 +836,19 @@ export function RefillReview({
         <button className="stock-button salon-submit" disabled={locked} onClick={onConfirm}>
           {busy
             ? "Guardando…"
-            : rows.length === 1
-              ? "Confirmar reposición"
-              : `Confirmar reposición de ${rows.length} productos`}
+            : refilled === 0
+              ? rows.length === 1
+                ? "Guardar conteo"
+                : `Guardar conteo de ${rows.length} productos`
+              : `Confirmar ${rows.length === 1 ? "1 producto" : `${rows.length} productos`}`}
         </button>
         <button className="stock-text-button" disabled={locked} onClick={onBack}>
           Volver a editar
         </button>
         <p className="salon-help">
-          Un solo registro: guarda lo que quedaba, descuenta Bodega y suma al
-          refrigerador.
+          {refilled === 0
+            ? "Un solo registro: guarda lo que quedaba. Bodega y Limpieza no se tocan."
+            : `Un solo registro: guarda lo que quedaba y, en ${refilled === 1 ? "1 producto" : `${refilled} productos`}, descuenta Bodega y suma al refrigerador.`}
         </p>
       </div>
     </div>

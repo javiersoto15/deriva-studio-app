@@ -302,7 +302,7 @@ test("operation proxies require caller auth and forward exact bodies to their sa
   }
 });
 
-test("fridge with operations: count + refill actions, Detalle rows, still no Registrar retiro", () => {
+test("fridge with operations: one Contar y reponer action, Detalle rows, still no Registrar retiro", () => {
   const html = renderToStaticMarkup(
     createElement(SalonWorkspace, {
       initialSnapshot: snapshot,
@@ -312,8 +312,9 @@ test("fridge with operations: count + refill actions, Detalle rows, still no Reg
       }),
     }),
   );
-  assert.ok(html.includes(">Contar refrigerador<"));
-  assert.ok(html.includes(">Reponer desde Bodega<"));
+  assert.equal((html.match(/>Contar y reponer</g) ?? []).length, 1);
+  assert.ok(!html.includes(">Contar refrigerador<"));
+  assert.ok(!html.includes(">Reponer desde Bodega<"));
   assert.ok(html.includes(">Detalle<"));
   assert.ok(html.includes("Contado "));
   assert.ok(html.includes("Sin conteo de refrigerador"));
@@ -333,6 +334,7 @@ test("legacy backend (no operations) keeps the legacy views untouched", () => {
     assert.ok(!html.includes("Ingreso de proveedor"));
     assert.ok(!html.includes("Reponer desde Bodega"));
     assert.ok(!html.includes("Reponer refrigerador"));
+    assert.ok(!html.includes("Contar y reponer"));
     assert.ok(html.includes(">Conteo<"));
   }
 });
@@ -347,7 +349,7 @@ test("storage with operations offers supplier receipt, fridge refill and cleanin
   );
   assert.equal((html.match(/>Registrar retiro</g) ?? []).length, 1);
   assert.ok(html.includes(">Ingreso de proveedor<"));
-  assert.ok(html.includes(">Reponer refrigerador<"));
+  assert.ok(html.includes(">Contar y reponer refrigerador<"));
   assert.ok(html.includes(">Reponer Limpieza<"));
 });
 
