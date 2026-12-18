@@ -130,3 +130,18 @@ test("/icon is shared infra on the apex and the companion host", () => {
     assert.equal(r.location, null);
   }
 });
+
+// --- /promo (Trading Fest flyer QR, printed) -------------------------------
+
+test("apex /promo?evento=tgc is served on the landing surface", () => {
+  const res = call("derivastudio.cl", "/promo?evento=tgc");
+  assert.equal(res.status, 200);
+  assert.equal(res.location, null);
+  assert.equal(res.rewrite, null);
+  assert.equal(res.surface, "landing");
+});
+
+test("app host no longer serves /promo as shared infra", () => {
+  const res = call("app.derivastudio.cl", "/promo?evento=tgc");
+  assert.equal(res.status, 302);
+});

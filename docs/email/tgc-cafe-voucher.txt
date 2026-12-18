@@ -1,0 +1,19 @@
+TU CAFÉ VA POR NOSOTROS.
+Trading Fest · Café de regalo
+
+Ven a Magnere 1570, Local 105, Providencia, y muestra este código en la barra.
+Puedes enseñar el QR (imagen adjunta) o dictar el código.
+
+Código:        {{.Code}}
+Válido hasta:  {{.Expiry}}
+
+Condiciones
+01  Un café gratis por correo.
+02  Se canjea solo en el local: Magnere 1570, Local 105, Providencia.
+03  Un solo uso.
+04  Válido por un mes calendario desde que te inscribes.
+
+Horario: Lun–Vie 08:00–21:00 · Sáb 10:00–21:00 · Dom cerrado
+
+Recibes este correo porque pediste tu café en derivastudio.cl. No te inscribimos en ningún newsletter.
+Deriva Coffee Studio · Magnere 1570, Local 105, Providencia

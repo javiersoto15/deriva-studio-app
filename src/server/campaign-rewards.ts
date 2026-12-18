@@ -10,7 +10,15 @@ import {
 export type RewardCardState =
   | { status: "idle" }
   | { status: "locked" }
-  | { status: "found"; reward: CampaignReward }
+  | {
+      status: "found";
+      reward: CampaignReward;
+      // Set only by a redeem attempt. "redeemed_now" = this tap redeemed it;
+      // "already_redeemed" (409) / "expired" (410) = it was refused, and the
+      // card shows the re-fetched state with an explicit refusal so a reused
+      // code never looks like this operator's own successful canje.
+      outcome?: "redeemed_now" | "already_redeemed" | "expired";
+    }
   | { status: "not_found" }
   | { status: "unauthorized" }
   | { status: "unconfigured" }
@@ -60,14 +68,21 @@ export async function redeemRewardAction(
   const notes = typeof formData.get("notes") === "string" ? (formData.get("notes") as string).trim() : "";
 
   const result = await redeemReward(c, notes || undefined);
-  if (result.ok) return { status: "found", reward: result.reward };
+  if (result.ok) return { status: "found", reward: result.reward, outcome: "redeemed_now" };
   switch (result.kind) {
     case "already_redeemed":
     case "expired": {
-      // Re-fetch so the card reflects the authoritative current state.
+      // Re-fetch so the card reflects the authoritative current state, and
+      // keep the refusal so the UI never reads it as a fresh canje.
       const fresh = await validateReward(c);
-      if (fresh.ok) return { status: "found", reward: fresh.reward };
-      return { status: "error", message: COPY.generic };
+      if (fresh.ok) return { status: "found", reward: fresh.reward, outcome: result.kind };
+      return {
+        status: "error",
+        message:
+          result.kind === "already_redeemed"
+            ? "Este código ya fue canjeado. No entregues el café."
+            : "Este código expiró. No entregues el café."
+      };
     }
     case "not_found":
       return { status: "not_found" };

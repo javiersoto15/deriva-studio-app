@@ -1,27 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   lookupRewardAction,
   redeemRewardAction,
   type RewardCardState
 } from "../../../../src/server/campaign-rewards";
-
-function tz(iso?: string): string {
-  if (!iso) return "";
-  try {
-    return new Intl.DateTimeFormat("es-CL", {
-      timeZone: "America/Santiago",
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
+import {
+  formatRewardDate as tz,
+  personalStart,
+  redeemWhere
+} from "../../../../src/lib/reward-display";
 
 const STATUS_LABEL: Record<string, string> = {
   issued: "Vigente",
@@ -36,23 +26,47 @@ export function RewardValidator({
   initialCode?: string;
   initialState: RewardCardState;
 }) {
-  const [lookupState, lookupAction] = useActionState(
-    lookupRewardAction,
-    initialState
+  // "Validar otro código" remounts the validator with a clean state, so a
+  // finished card (redeemed, expired, error) never blocks the next lookup.
+  const [round, setRound] = useState(0);
+  const fresh = round > 0;
+  return (
+    <Validator
+      key={round}
+      initialCode={fresh ? "" : initialCode}
+      initialState={fresh ? { status: "idle" } : initialState}
+      onReset={() => setRound((r) => r + 1)}
+    />
   );
-  const [redeemState, redeemAction] = useActionState(
-    redeemRewardAction,
-    { status: "idle" } as RewardCardState
-  );
+}
 
-  // The redeem result (when present) supersedes the lookup result.
-  const state = redeemState.status !== "idle" ? redeemState : lookupState;
+// One action state for both forms: whichever ran last wins. (Two separate
+// states let a stale redeem result hide every later manual lookup.)
+async function rewardAction(
+  prev: RewardCardState,
+  formData: FormData
+): Promise<RewardCardState> {
+  return formData.get("intent") === "redeem"
+    ? redeemRewardAction(prev, formData)
+    : lookupRewardAction(prev, formData);
+}
+
+function Validator({
+  initialCode,
+  initialState,
+  onReset
+}: {
+  initialCode: string;
+  initialState: RewardCardState;
+  onReset: () => void;
+}) {
+  const [state, action] = useActionState(rewardAction, initialState);
 
   return (
     <div className="redeem">
-      {/* Lookup form — hidden once we already have a reward from the URL token. */}
       {state.status !== "found" && (
-        <form className="redeem__lookup" action={lookupAction} noValidate>
+        <form className="redeem__lookup" action={action} noValidate>
+          <input type="hidden" name="intent" value="lookup" />
           <label className="redeem__label" htmlFor="redeem-code">
             Código de la recompensa
           </label>
@@ -73,20 +87,30 @@ export function RewardValidator({
       )}
 
       {state.status === "found" && (
-        <RewardCard reward={state.reward} redeemAction={redeemAction} />
+        <>
+          <RewardCard reward={state.reward} outcome={state.outcome} redeemAction={action} />
+          <button type="button" className="redeem__btn redeem__btn--ghost redeem__next" onClick={onReset}>
+            Validar otro código
+          </button>
+        </>
       )}
     </div>
   );
 }
 
+type Found = Extract<RewardCardState, { status: "found" }>;
+
 function RewardCard({
   reward,
+  outcome,
   redeemAction
 }: {
-  reward: NonNullable<Extract<RewardCardState, { status: "found" }>["reward"]>;
+  reward: Found["reward"];
+  outcome?: Found["outcome"];
   redeemAction: (formData: FormData) => void;
 }) {
   const redeemable = reward.status === "issued";
+  const where = redeemWhere(reward);
   return (
     <div className="redeem__card">
       <div className="redeem__head">
@@ -112,9 +136,15 @@ function RewardCard({
           <dt>Correo</dt>
           <dd>{reward.email}</dd>
         </div>
+        {where && (
+          <div>
+            <dt>Dónde</dt>
+            <dd>{where}</dd>
+          </div>
+        )}
         <div>
           <dt>Válido desde</dt>
-          <dd>{tz(reward.valid_from)}</dd>
+          <dd>{tz(personalStart(reward))}</dd>
         </div>
         <div>
           <dt>Válido hasta</dt>
@@ -130,6 +160,7 @@ function RewardCard({
 
       {redeemable ? (
         <form action={redeemAction} className="redeem__redeem">
+          <input type="hidden" name="intent" value="redeem" />
           <input type="hidden" name="code" value={reward.short_code} />
           <input
             name="notes"
@@ -140,12 +171,18 @@ function RewardCard({
           />
           <RedeemButton />
         </form>
+      ) : outcome === "redeemed_now" ? (
+        <p className="redeem__stamp" role="status">
+          Canje registrado ahora · {tz(reward.redeemed_at) || "entrega el café"}
+        </p>
       ) : reward.status === "redeemed" ? (
-        <p className="redeem__stamp">
-          Canjeado · {tz(reward.redeemed_at) || "registrado"}
+        <p className="redeem__refused" role="alert">
+          Ya canjeado el {tz(reward.redeemed_at) || "—"}. No entregues el café.
         </p>
       ) : (
-        <p className="redeem__closed">Esta recompensa expiró.</p>
+        <p className="redeem__closed" role="alert">
+          Esta recompensa expiró. No entregues el café.
+        </p>
       )}
     </div>
   );
@@ -182,6 +219,12 @@ function ResultMessage({ state }: { state: RewardCardState }) {
     return (
       <p className="redeem__msg" role="alert">
         Código no encontrado.
+      </p>
+    );
+  if (state.status === "locked")
+    return (
+      <p className="redeem__msg" role="alert">
+        La sesión de barra expiró. Recarga la página e ingresa el código de la barra.
       </p>
     );
   if (state.status === "unauthorized")

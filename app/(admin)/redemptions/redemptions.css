@@ -278,3 +278,25 @@
     transition: none;
   }
 }
+
+/* "Validar otro código" — under the card, full width, so the next guest's QR
+   is one tap away after a redeem or an expired/used card. */
+.redeem__next {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Refused: the code was already used (409 or a scan of a used code). Loud on
+   purpose — a heavy ink box, never the green "registrado" stamp. Stays inside
+   Direction A (no red on this card). */
+.redeem__refused {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}

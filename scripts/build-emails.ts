@@ -13,6 +13,39 @@ import AperturaReminder, {
   AperturaReminderSubject,
   AperturaReminderPreview,
 } from "../src/emails/AperturaReminder";
+import TgcCoffeeVoucher, {
+  TgcCoffeeVoucherSubject,
+  TgcCoffeeVoucherPreview,
+} from "../src/emails/TgcCoffeeVoucher";
+
+const tgcVoucherText = [
+  "TU CAFÉ VA POR NOSOTROS.",
+  "Trading Fest · Café de regalo",
+  "",
+  "Ven a Magnere 1570, Local 105, Providencia, y muestra este código en la barra.",
+  "Puedes enseñar el QR (imagen adjunta) o dictar el código.",
+  "",
+  "Código:        {{.Code}}",
+  "Válido hasta:  {{.Expiry}}",
+  "",
+  "Condiciones",
+  "01  Un café gratis por correo.",
+  "02  Se canjea solo en el local: Magnere 1570, Local 105, Providencia.",
+  "03  Un solo uso.",
+  "04  Válido por un mes calendario desde que te inscribes.",
+  "",
+  "Horario: Lun–Vie 08:00–21:00 · Sáb 10:00–21:00 · Dom cerrado",
+  "",
+  "Recibes este correo porque pediste tu café en derivastudio.cl. No te inscribimos en ningún newsletter.",
+  "Deriva Coffee Studio · Magnere 1570, Local 105, Providencia",
+  "",
+].join("\n");
+
+// Go html/template drops HTML comments anyway; strip React's markers so the
+// handed-over file is exactly what Go will send.
+function stripReactComments(html: string): string {
+  return html.replace(/<!--(?!\[if)[\s\S]*?-->/g, "");
+}
 
 function stripImagePreloads(html: string): string {
   return html.replace(
@@ -76,6 +109,24 @@ const templates: Template[] = [
           await render(AperturaReminder(props), { pretty: true }),
         ),
         text: await render(AperturaReminder(props), { plainText: true }),
+      };
+    },
+  },
+  {
+    name: "TGC Coffee Voucher (Go html/template)",
+    subject: TgcCoffeeVoucherSubject,
+    preview: TgcCoffeeVoucherPreview,
+    htmlOut: resolve("docs/email/tgc-cafe-voucher.html"),
+    txtOut: resolve("docs/email/tgc-cafe-voucher.txt"),
+    render: async () => {
+      // Literal {{.Code}} / {{.Expiry}} stay in the output for Go to fill.
+      const props = TgcCoffeeVoucher.PreviewProps;
+      return {
+        html: stripReactComments(
+          stripImagePreloads(await render(TgcCoffeeVoucher(props), { pretty: true })),
+        ),
+        // Hand-set plain text: the auto version runs the numbered conditions together.
+        text: tgcVoucherText,
       };
     },
   },

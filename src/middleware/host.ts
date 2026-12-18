@@ -32,8 +32,7 @@ const SHARED_INFRA_PREFIXES = [
   // Static assets served from public/ that both surfaces reference (logos,
   // isotipos, OG fallbacks, email artwork). Any new top-level public/ folder
   // accessed from both hosts needs to be added here.
-  "/brand",
-  "/promo"
+  "/brand"
 ] as const;
 
 // Top-level path segments owned by the landing surface (apex host).
@@ -57,7 +56,11 @@ const LANDING_PREFIXES = [
   // card QR points at. Print collateral hard-codes this URL; never rename.
   "/eventos",
   "/unsubscribe",
-  "/companion"
+  "/companion",
+  // Event promo landings (/promo?evento=tgc). The Trading Fest flyer QR is
+  // printed with this URL; never rename. Was listed as shared infra for a
+  // public/promo folder that never existed, which also served it on app.
+  "/promo"
 ] as const;
 
 // Top-level path segments owned by the companion surface (app. host).
