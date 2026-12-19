@@ -10,11 +10,14 @@ import "./ruleta.css";
 // token in the fragment; the page moves it to sessionStorage before anything
 // else runs, then the visitor explicitly spins. The server picks the result.
 //
-// References (Paper page "Ruleta · TGC"): Gotcha free-crate dialog (say
-// what's inside, one explicit action before anything happens), Turf prizes
-// list (prize name left, detail right, one row each), Gotcha reward card +
-// Duolingo gems (one centred result, nothing else competing), Blackbird and
-// the TGC voucher (mono expiry beside the code). Flat, no casino lights.
+// References (Paper page "Ruleta · TGC"). v1: Gotcha free-crate dialog,
+// Turf prizes list, Gotcha reward card + Duolingo gems, Blackbird voucher.
+// v2 wheel (Mobbin + Refero): Fanatics Live collectible wheel (peg ring on
+// the rim, logo hub, pin pointer at 12), SHEIN and Temu (crafted rim, bolted
+// pointer mount, spin button in the hub), Yami (artwork inside each sector),
+// Gotcha crate reveal (ray burst behind one raised reward), WishWish and
+// Carbon (the object shown whole and inviting before any action). Built as
+// flat printed planes, no gradients, bulbs or casino trim.
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],

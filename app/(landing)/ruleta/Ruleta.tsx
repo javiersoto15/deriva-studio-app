@@ -14,6 +14,9 @@ import {
   isExpired,
   landingRotation,
   readCachedResult,
+  segmentAtRotation,
+  spinDuration,
+  spinPlan,
   serializeResult,
   tokenFromHash,
   type RequestState,
@@ -22,7 +25,9 @@ import {
   type SpinState
 } from "../../../src/lib/tgc-ruleta";
 import { requestRuletaLink, spinRuleta } from "../../../src/server/tgc-ruleta";
-import { SLICE_FILL, Wheel } from "./Wheel";
+import { Confetti, Rays } from "./Celebration";
+import { PackIcon, Wheel, type WheelHandle } from "./Wheel";
+import { createWheelSound, resumeWheelSound, silenceWheelSound } from "./wheel-sound";
 
 type Phase =
   | { kind: "boot" }
@@ -33,8 +38,7 @@ type Phase =
   | { kind: "soldout" }
   | { kind: "closed" };
 
-const SPIN_MS = 5200;
-const REDUCED_SPIN_MS = 700;
+const SOUND_KEY = "deriva.tgc.ruleta.sound";
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,11 +74,16 @@ function useCountdown(seconds: number, key: unknown): number {
 
 export function Ruleta() {
   const [phase, setPhase] = useState<Phase>({ kind: "boot" });
-  const [rotation, setRotation] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const [fresh, setFresh] = useState(false); // a win revealed by this spin, not a replay
+  const [sound, setSound] = useState(true);
   const tokenRef = useRef<string | null>(null);
   const settleTimer = useRef<number | null>(null);
+  const wheelRef = useRef<WheelHandle>(null);
+  const soundRef = useRef(true);
+  soundRef.current = sound;
+  const spinIdRef = useRef(0); // completion runs once per spin
 
   // Boot: the inline script already moved #token= into sessionStorage. This
   // repeats it in case that script didn't run, then decides the first view.
@@ -91,9 +100,17 @@ export function Ruleta() {
     const token = fromHash ?? store?.getItem(RULETA_TOKEN_KEY) ?? null;
     tokenRef.current = token;
 
+    try {
+      if (window.localStorage.getItem(SOUND_KEY) === "off") setSound(false);
+    } catch {
+      /* storage blocked: keep the default */
+    }
+
     const cached = readCachedResult(store?.getItem(RULETA_RESULT_KEY) ?? null);
     if (cached) {
-      setRotation(landingRotation(cached.outcome, 0, Math.random(), 0));
+      const at = landingRotation(cached.outcome, 0, Math.random(), 0);
+      wheelRef.current?.setAngle(at);
+      setHighlight(segmentAtRotation(at));
       setPhase({ kind: "result", result: cached });
     } else {
       store?.removeItem(RULETA_RESULT_KEY);
@@ -106,11 +123,35 @@ export function Ruleta() {
     tokenRef.current = null;
   }, []);
 
-  const reveal = useCallback((result: SpinResult) => {
+  const reveal = useCallback((result: SpinResult, at: number, celebrate: boolean, spinId?: number) => {
+    // The animation promise and the hidden-tab fallback both call this; the
+    // first one for a given spin wins, the second is ignored.
+    if (spinId !== undefined) {
+      if (spinId !== spinIdRef.current) return;
+      spinIdRef.current += 1;
+    }
     if (settleTimer.current) window.clearTimeout(settleTimer.current);
     settleTimer.current = null;
-    setPhase({ kind: "result", result });
+    setHighlight(segmentAtRotation(at));
+    setPhase((p) => (p.kind === "result" ? p : { kind: "result", result }));
+    if (celebrate && result.outcome !== "none") {
+      setFresh(true);
+      if (soundRef.current) createWheelSound()?.chime();
+    }
   }, []);
+
+  const toggleSound = () => {
+    setSound((on) => {
+      try {
+        window.localStorage.setItem(SOUND_KEY, on ? "off" : "on");
+      } catch {
+        /* ignore */
+      }
+      if (on) silenceWheelSound();
+      else resumeWheelSound();
+      return !on;
+    });
+  };
 
   async function spin() {
     const token = tokenRef.current;
@@ -128,17 +169,27 @@ export function Ruleta() {
       case "result": {
         const result = state.result;
         session()?.setItem(RULETA_RESULT_KEY, serializeResult(result));
+        const wheel = wheelRef.current;
         const reduced = prefersReducedMotion();
-        const ms = result.replay ? 0 : reduced ? REDUCED_SPIN_MS : SPIN_MS;
-        setDuration(ms);
-        setRotation((from) => landingRotation(result.outcome, from, Math.random(), result.replay || reduced ? 1 : 6));
-        if (ms === 0) {
-          reveal(result);
-        } else {
-          setPhase({ kind: "spinning", result });
-          // Fallback if transitionend never fires (tab hidden, etc.).
-          settleTimer.current = window.setTimeout(() => reveal(result), ms + 600);
+        const from = wheel?.angle() ?? 0;
+        if (result.replay || reduced || !wheel) {
+          // A replay (already decided today) or reduced motion: show the
+          // settled result directly, no spin and no confetti.
+          const at = landingRotation(result.outcome, from, Math.random(), 0);
+          wheel?.setAngle(at);
+          reveal(result, at, false);
+          return;
         }
+        const to = landingRotation(result.outcome, from, Math.random(), 6);
+        const id = spinIdRef.current;
+        setHighlight(null);
+        setPhase({ kind: "spinning", result });
+        // Fallback in case animation frames stall (tab hidden mid-spin).
+        settleTimer.current = window.setTimeout(
+          () => reveal(result, to, true, id),
+          spinDuration(spinPlan(from, to)) + 800
+        );
+        void wheel.spin(to).then(() => reveal(result, to, true, id));
         return;
       }
       case "badlink":
@@ -157,9 +208,27 @@ export function Ruleta() {
   }
 
   const spinning = phase.kind === "spinning";
+  const won = phase.kind === "result" && phase.result.outcome !== "none" ? phase.result.outcome : null;
+  const canSpin = phase.kind === "ready" && !busy && !(phase.error && "retryAfter" in phase.error);
+  const hub =
+    phase.kind === "ready" ? (
+      <button
+        type="button"
+        className="rl-hub rl-hub--go"
+        onClick={spin}
+        disabled={!canSpin}
+        aria-label="Girar la ruleta"
+      >
+        {busy ? "…" : "Girar"}
+      </button>
+    ) : (
+      <span className="rl-hub" aria-hidden="true">
+        §
+      </span>
+    );
 
   return (
-    <>
+    <div className="rl-layout">
       <section className="rl-hero" aria-labelledby="rl-title">
         <p className="rl-kicker">§ Trading Fest · Ruleta</p>
         <h1 id="rl-title" className="rl-title">
@@ -174,14 +243,33 @@ export function Ruleta() {
       </section>
 
       <div className="rl-stage">
+        {won && <Rays tier={won} />}
         <Wheel
-          rotation={rotation}
-          durationMs={duration}
-          dim={phase.kind === "request" || phase.kind === "boot" || phase.kind === "soldout" || phase.kind === "closed"}
-          onSettled={() => {
-            if (phase.kind === "spinning") reveal(phase.result);
-          }}
+          ref={wheelRef}
+          idle={phase.kind === "boot" || phase.kind === "request" || phase.kind === "ready"}
+          dim={phase.kind === "soldout" || phase.kind === "closed"}
+          highlight={phase.kind === "result" ? highlight : null}
+          celebrate={Boolean(won)}
+          hub={hub}
+          muted={!sound}
         />
+        <Confetti run={fresh && Boolean(won)} />
+        <button
+          type="button"
+          className="rl-sound"
+          onClick={toggleSound}
+          aria-pressed={sound}
+          aria-label={sound ? "Silenciar la ruleta" : "Activar sonido de la ruleta"}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor" />
+            {sound ? (
+              <path d="M16 9 C17.5 10.5 17.5 13.5 16 15 M18.5 6.5 C21.5 9.5 21.5 14.5 18.5 17.5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            ) : (
+              <path d="M16 9 L21 15 M21 9 L16 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            )}
+          </svg>
+        </button>
         <p className="rl-sr" role="status" aria-live="polite">
           {spinning ? "Girando la ruleta…" : ""}
         </p>
@@ -198,7 +286,7 @@ export function Ruleta() {
             onSpin={spin}
           />
         )}
-        {phase.kind === "result" && <ResultCard result={phase.result} />}
+        {phase.kind === "result" && <ResultCard result={phase.result} fresh={fresh} />}
         {phase.kind === "soldout" && (
           <div className="rl-card" role="status">
             <p className="rl-label rl-label--ochre">Premios agotados</p>
@@ -218,6 +306,7 @@ export function Ruleta() {
         )}
       </div>
 
+      <div className="rl-info">
       <Prizes />
 
       <section className="rl-terms" aria-labelledby="rl-terms-title">
@@ -235,7 +324,8 @@ export function Ruleta() {
           ))}
         </ol>
       </section>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -249,7 +339,9 @@ function Prizes() {
       <ul className="rl-prizes__list">
         {rows.map((o) => (
           <li key={o}>
-            <span className="rl-swatch" style={{ background: SLICE_FILL[o] }} aria-hidden="true" />
+            <span className="rl-prizes__icon" aria-hidden="true">
+              <PackIcon tier={o} size={o === "none" ? 28 : o === "legendary" ? 24 : 20} />
+            </span>
             <span className="rl-prizes__name">{PRIZES[o].label}</span>
             <span className="rl-prizes__qty">
               {o === "none" ? "La mayoría" : `10 · ${PRIZES[o].detail.toLowerCase()}`}
@@ -304,10 +396,10 @@ function SpinCard({
   );
 }
 
-function ResultCard({ result }: { result: SpinResult }) {
+function ResultCard({ result, fresh }: { result: SpinResult; fresh: boolean }) {
   if (result.outcome === "none") {
     return (
-      <div className="rl-card" role="status">
+      <div className="rl-card rl-card--enter" role="status">
         <p className="rl-label">Resultado</p>
         <h2 className="rl-card__title">Esta vez no hubo pull.</h2>
         <p className="rl-card__body">
@@ -317,7 +409,7 @@ function ResultCard({ result }: { result: SpinResult }) {
       </div>
     );
   }
-  return <WinCard result={result} />;
+  return <WinCard result={result} fresh={fresh} />;
 }
 
 // Hides the QR the moment pickup closes: one timer aimed at expires_at, plus
@@ -348,7 +440,7 @@ function useExpired(result: SpinResult): boolean {
   return expired;
 }
 
-function WinCard({ result }: { result: SpinResult }) {
+function WinCard({ result, fresh }: { result: SpinResult; fresh: boolean }) {
   const prize = PRIZES[result.outcome];
   const until = formatRewardDate(result.expiresAt);
   const expired = useExpired(result);
@@ -367,9 +459,14 @@ function WinCard({ result }: { result: SpinResult }) {
     );
   }
   return (
-    <div className="rl-card rl-card--win" role="status">
-      <p className="rl-label rl-label--ochre">{result.replay ? "Tu premio de hoy" : "Ganaste"}</p>
-      <h2 className="rl-card__title">{prize.label}</h2>
+    <div className={`rl-card rl-card--win rl-card--${result.outcome}${fresh ? " rl-card--enter" : ""}`} role="status">
+      <div className="rl-win__head">
+        <PackIcon tier={result.outcome} size={result.outcome === "legendary" ? 44 : 38} className="rl-win__pack" />
+        <div>
+          <p className="rl-label rl-label--ochre">{result.replay ? "Tu premio de hoy" : "Ganaste"}</p>
+          <h2 className="rl-card__title">{prize.label}</h2>
+        </div>
+      </div>
       <p className="rl-card__body">{prize.detail}. Muestra este QR en el carro para retirarlo.</p>
       {result.qrPayloadUrl && (
         <div className="rl-qr">

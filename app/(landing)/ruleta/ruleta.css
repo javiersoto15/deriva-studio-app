@@ -47,7 +47,7 @@
 }
 
 .rl-hero {
-  padding: 36px var(--rl-gutter) 0;
+  padding: 26px var(--rl-gutter) 0;
 }
 .rl-kicker {
   margin: 0 0 12px;
@@ -69,7 +69,7 @@
   color: var(--rl-ochre);
 }
 .rl-deck {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   max-width: 34ch;
   font-weight: 500;
   font-size: 17px;
@@ -77,53 +77,212 @@
   color: var(--rl-sand);
 }
 
-/* — Wheel ——————————————————————————————————————————————— */
+/* — Wheel ———————————————————————————————————————————————
+   Layered flat planes; see Wheel.tsx. The face and the flapper are the only
+   moving elements and each is its own compositor layer. */
 .rl-stage {
-  padding: 28px var(--rl-gutter) 0;
-  display: flex;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px var(--rl-gutter) 0;
+  isolation: isolate;
 }
 .rl-wheel {
   position: relative;
-  width: min(78vw, 320px);
-  aspect-ratio: 1;
-  transition: opacity 240ms ease-out;
+  width: min(100%, 92vw, 400px);
+  aspect-ratio: 400 / 440;
+  transition: opacity 240ms ease-out, filter 240ms ease-out;
 }
 .rl-wheel--dim {
-  opacity: 0.55;
+  opacity: 0.5;
+  filter: grayscale(0.6);
 }
-.rl-wheel__disc {
+.rl-wheel__layer {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  transition-property: transform;
-  transition-timing-function: cubic-bezier(0.12, 0.72, 0.1, 1);
+  overflow: visible;
+}
+.rl-wheel__face {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.rl-wheel__flap {
+  position: absolute;
+  z-index: 2;
   will-change: transform;
 }
-.rl-wheel__pointer {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  z-index: 1;
-  transform: translateX(-50%);
-  filter: drop-shadow(0 0 0 #140d09);
+.rl-wheel__flap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
+.rl-wheel__label {
+  font-family: var(--rl-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+}
+.rl-wheel__tier {
+  font-family: var(--rl-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.rl-wheel__plate {
+  font-family: var(--rl-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+.rl-wheel__hit {
+  animation: rl-hit 900ms ease-out 1;
+}
+@keyframes rl-hit {
+  0%,
+  40% {
+    stroke-opacity: 0;
+  }
+  50%,
+  70% {
+    stroke-opacity: 1;
+  }
+  60% {
+    stroke-opacity: 0.2;
+  }
+  100% {
+    stroke-opacity: 1;
+  }
+}
+
+/* Hub: flat-built brass and espresso disc; the § is the one green moment.
+   On a ready wheel it becomes the spin button. */
 .rl-wheel__hub {
+  position: absolute;
+  left: 50%;
+  z-index: 3;
+  width: 25%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.rl-hub {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 3px solid var(--rl-ochre);
+  border-radius: 50%;
+  background: #1c130d;
+  box-shadow:
+    0 4px 0 #0b0705,
+    inset 0 0 0 5px #1c130d,
+    inset 0 0 0 6px rgba(232, 223, 203, 0.28);
+  font: 800 clamp(28px, 9vw, 40px) / 1 var(--rl-display);
+  color: var(--rl-sage);
+}
+.rl-hub--go {
+  background: var(--rl-ochre);
+  border-color: #1c130d;
+  box-shadow:
+    0 5px 0 #0b0705,
+    inset 0 0 0 4px var(--rl-ochre),
+    inset 0 0 0 5.5px rgba(20, 13, 9, 0.45);
+  font-size: clamp(17px, 5vw, 22px);
+  letter-spacing: -0.01em;
+  color: var(--rl-ground);
+  cursor: pointer;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  animation: rl-breathe 2.4s ease-in-out infinite;
+}
+.rl-hub--go:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #0b0705,
+    inset 0 0 0 4px var(--rl-ochre),
+    inset 0 0 0 5.5px rgba(20, 13, 9, 0.45);
+}
+.rl-hub--go:focus-visible {
+  outline: 3px solid var(--rl-ink);
+  outline-offset: 4px;
+}
+.rl-hub--go:disabled {
+  cursor: default;
+  animation: none;
+  opacity: 0.75;
+}
+@keyframes rl-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+.rl-sound {
+  position: absolute;
+  top: 8px;
+  right: max(8px, calc(var(--rl-gutter) - 12px));
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rl-hair);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rl-muted);
+  cursor: pointer;
+}
+.rl-sound[aria-pressed="true"] {
+  color: var(--rl-ochre);
+}
+.rl-sound:focus-visible {
+  outline: 2px solid var(--rl-ink);
+  outline-offset: 2px;
+}
+
+/* Win: printed rays behind the wheel, confetti canvas over the stage. */
+.rl-rays {
   position: absolute;
   top: 50%;
   left: 50%;
-  display: grid;
-  place-items: center;
-  width: 23%;
+  z-index: -1;
+  width: min(128%, 620px);
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border: 1.5px solid rgba(232, 223, 203, 0.35);
-  border-radius: 50%;
-  background: var(--rl-ground);
-  font-weight: 800;
-  font-size: clamp(26px, 8vw, 36px);
-  line-height: 1;
-  color: var(--rl-sage);
+  transform: translate(-50%, -52%);
+  clip-path: circle(50%);
+  fill: var(--rl-ochre);
+  opacity: 0.14;
+  animation: rl-rays 40s linear infinite;
+  pointer-events: none;
+}
+.rl-rays--rare {
+  fill: var(--rl-sand);
+  opacity: 0.09;
+}
+@keyframes rl-rays {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+.rl-confetti {
+  position: absolute;
+  inset: -40px 0 -80px;
+  z-index: 5;
+  width: 100%;
+  height: calc(100% + 120px);
+  pointer-events: none;
 }
 .rl-sr {
   position: absolute;
@@ -135,7 +294,7 @@
 
 /* — Panel / cards —————————————————————————————————————— */
 .rl-panel {
-  padding: 28px var(--rl-gutter) 0;
+  padding: 18px var(--rl-gutter) 0;
 }
 .rl-skeleton {
   min-height: 180px;
@@ -166,6 +325,41 @@
 }
 .rl-card--win {
   border: 2px solid var(--rl-ochre);
+}
+.rl-card--enter {
+  animation: rl-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rl-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.rl-win__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.rl-win__pack {
+  display: block;
+  filter: drop-shadow(3px 4px 0 #0b0705);
+}
+.rl-card--legendary .rl-win__pack {
+  animation: rl-pack 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rl-pack {
+  0% {
+    transform: rotate(-14deg) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: rotate(4deg) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-4deg) scale(1);
+  }
 }
 .rl-card__title {
   margin: 8px 0 10px;
@@ -346,17 +540,20 @@
 }
 .rl-prizes__list li {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  min-height: 44px;
+  min-height: 52px;
   border-bottom: 1px solid var(--rl-hair);
 }
-.rl-swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(232, 223, 203, 0.35);
+.rl-prizes__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 34px;
+}
+.rl-prizes__icon svg {
+  display: block;
 }
 .rl-prizes__name {
   font-weight: 800;
@@ -421,17 +618,60 @@
 
 @media (min-width: 960px) {
   .rl-col {
-    max-width: 520px;
+    max-width: 1160px;
   }
   .rl-mast {
     padding-top: 40px;
+  }
+  /* Desktop: the wheel holds the left half like an object on a counter;
+     the story, the action and the rules read down the right. */
+  .rl-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "stage hero"
+      "stage panel"
+      "stage info";
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(32px, 5vw, 72px);
+  }
+  .rl-hero {
+    grid-area: hero;
+    padding-top: 56px;
+  }
+  .rl-stage {
+    grid-area: stage;
+    align-self: start;
+    position: sticky;
+    top: 24px;
+    padding-top: 48px;
+  }
+  .rl-wheel {
+    width: min(100%, 520px);
+  }
+  .rl-panel {
+    grid-area: panel;
+  }
+  .rl-info {
+    grid-area: info;
+  }
+  .rl-title {
+    font-size: 72px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rl-btn,
   .rl-input,
-  .rl-wheel {
+  .rl-wheel,
+  .rl-hub--go {
     transition: none;
+    animation: none;
+  }
+  .rl-rays,
+  .rl-card--enter,
+  .rl-win__pack,
+  .rl-wheel__hit {
+    animation: none !important;
   }
 }

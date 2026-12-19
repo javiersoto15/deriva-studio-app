@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  PEG_ANGLES,
   SEGMENTS,
+  SEGMENT_STARTS,
   STRIP_TOKEN_SCRIPT,
+  segmentAtRotation,
+  spinAngleAt,
+  spinDuration,
+  spinPlan,
   landingRotation,
   outcomeAtRotation,
   parseSpinBody,
@@ -34,6 +40,50 @@ test("landing rotation always stops on the server's outcome", () => {
       from = r;
     }
   }
+});
+
+test("spin timeline ends exactly on the target, through every overshoot", () => {
+  const outcomes: RuletaOutcome[] = ["legendary", "rare", "none"];
+  for (const reduced of [false, true]) {
+    for (const o of outcomes) {
+      let from = 0;
+      for (let i = 0; i < 120; i++) {
+        const to = landingRotation(o, from, i / 120, reduced ? 1 : 6);
+        const plan = spinPlan(from, to, reduced);
+        const end = spinDuration(plan);
+        assert.equal(spinAngleAt(plan, 0), from);
+        assert.equal(spinAngleAt(plan, end), to);
+        assert.equal(spinAngleAt(plan, end + 5000), to);
+        // The settle never shows a different face than the result.
+        const target = segmentAtRotation(to);
+        assert.equal(SEGMENTS[target].outcome, o);
+        for (let ms = end - plan.settleMs - (reduced ? 0 : 400); ms <= end; ms += 16) {
+          assert.equal(segmentAtRotation(spinAngleAt(plan, ms)), target, `${o} at ${ms}ms`);
+        }
+        from = to;
+      }
+    }
+  }
+});
+
+test("spin run decelerates without reversing", () => {
+  const plan = spinPlan(40, landingRotation("rare", 40, 0.3));
+  let prev = spinAngleAt(plan, plan.windupMs);
+  let prevStep = Infinity;
+  for (let ms = plan.windupMs + 16; ms <= plan.windupMs + plan.runMs; ms += 16) {
+    const a = spinAngleAt(plan, ms);
+    const step = a - prev;
+    assert.ok(step >= 0, "never runs backwards mid-spin");
+    assert.ok(step <= prevStep + 1e-9, "friction only slows it down");
+    prevStep = step;
+    prev = a;
+  }
+});
+
+test("pegs sit on every slice boundary, inside the rim", () => {
+  for (const start of SEGMENT_STARTS) assert.ok(PEG_ANGLES.includes(start));
+  assert.ok(PEG_ANGLES.every((a) => a >= 0 && a < 360));
+  assert.equal(new Set(PEG_ANGLES).size, PEG_ANGLES.length);
 });
 
 test("request status mapping", () => {

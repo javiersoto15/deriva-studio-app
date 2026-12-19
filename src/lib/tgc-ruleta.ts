@@ -239,6 +239,81 @@ export function outcomeAtRotation(rotation: number): RuletaOutcome {
   return SEGMENTS[0].outcome;
 }
 
+/** Index of the slice under the top pointer for a given rotation. */
+export function segmentAtRotation(rotation: number): number {
+  const angle = ((360 - (rotation % 360)) % 360 + 360) % 360;
+  for (let i = SEGMENTS.length - 1; i >= 0; i--) {
+    if (angle >= SEGMENT_STARTS[i]) return i;
+  }
+  return 0;
+}
+
+/**
+ * Peg positions on the rim (deg clockwise from top, wheel frame): one on
+ * every slice boundary, and the long "sin premio" arcs split into equal
+ * steps so the pointer clicks at a steady rhythm all the way round.
+ */
+export const PEG_ANGLES: readonly number[] = SEGMENTS.flatMap((s, i) => {
+  const start = SEGMENT_STARTS[i];
+  const steps = s.outcome === "none" ? 4 : 1;
+  return Array.from({ length: steps }, (_v, k) => start + (s.deg * k) / steps);
+});
+
+// — Spin timeline ————————————————————————————————————————————————————
+
+/**
+ * One spin, as a pure function of elapsed time: a short pull-back (the hand
+ * winding up), a long decelerating run that slightly overshoots, and a small
+ * settle back onto `to`. The run always ends exactly on `to`, the rotation
+ * `landingRotation` chose for the server's outcome.
+ */
+export type SpinPlan = {
+  from: number;
+  to: number;
+  windupDeg: number;
+  windupMs: number;
+  runMs: number;
+  overshootDeg: number;
+  settleMs: number;
+};
+
+export function spinPlan(from: number, to: number, reduced = false): SpinPlan {
+  if (reduced) {
+    return { from, to, windupDeg: 0, windupMs: 0, runMs: 900, overshootDeg: 0, settleMs: 0 };
+  }
+  // Overshoot stays below a quarter of the thinnest slice, so the settle can
+  // never cross into the neighbouring face.
+  return { from, to, windupDeg: 7, windupMs: 280, runMs: 5600, overshootDeg: 0.9, settleMs: 420 };
+}
+
+export function spinDuration(plan: SpinPlan): number {
+  return plan.windupMs + plan.runMs + plan.settleMs;
+}
+
+export function spinAngleAt(plan: SpinPlan, ms: number): number {
+  const { from, to, windupDeg, windupMs, runMs, overshootDeg, settleMs } = plan;
+  if (ms <= 0) return from;
+  if (ms < windupMs) {
+    const u = ms / windupMs;
+    return from - windupDeg * (0.5 - 0.5 * Math.cos(Math.PI * u));
+  }
+  const runStart = from - windupDeg;
+  const runEnd = to + overshootDeg;
+  const t = ms - windupMs;
+  if (t < runMs) {
+    const u = t / runMs;
+    // Quartic ease-out: the flick, then friction bleeding the speed away.
+    return runStart + (runEnd - runStart) * (1 - (1 - u) ** 4);
+  }
+  const s = t - runMs;
+  if (s < settleMs) {
+    const u = s / settleMs;
+    const e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+    return runEnd - overshootDeg * e;
+  }
+  return to;
+}
+
 /** A won prize past its expires_at (pickup closes 20:00 the same day). */
 export function isExpired(result: SpinResult, now: number = Date.now()): boolean {
   if (result.outcome === "none" || !result.expiresAt) return false;
