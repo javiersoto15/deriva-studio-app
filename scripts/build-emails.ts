@@ -17,6 +17,30 @@ import TgcCoffeeVoucher, {
   TgcCoffeeVoucherSubject,
   TgcCoffeeVoucherPreview,
 } from "../src/emails/TgcCoffeeVoucher";
+import TgcRuletaLink, {
+  TgcRuletaLinkSubject,
+  TgcRuletaLinkPreview,
+} from "../src/emails/TgcRuletaLink";
+import { RULETA_TERMS } from "../src/lib/tgc-ruleta";
+
+const tgcRuletaText = [
+  "TU GIRO TE ESPERA.",
+  "Trading Fest · Ruleta",
+  "",
+  "Abre el enlace en tu teléfono y gira la ruleta. Puedes ganar un pull legendario (sobre grande) o un pull raro (sobre chico).",
+  "",
+  "Abrir la ruleta:",
+  "{{.Link}}",
+  "",
+  "El enlace dura 15 minutos y es solo para ti. Si vence, pide otro en la página: tu resultado no cambia.",
+  "",
+  "Cómo funciona",
+  ...RULETA_TERMS.map((t, i) => `${String(i + 1).padStart(2, "0")}  ${t}`),
+  "",
+  "Recibes este correo porque pediste un giro en derivastudio.cl/ruleta. Si no fuiste tú, ignóralo. No te inscribimos en ningún newsletter.",
+  "Deriva Coffee Studio · Magnere 1570, Local 105, Providencia",
+  "",
+].join("\n");
 
 const tgcVoucherText = [
   "TU CAFÉ VA POR NOSOTROS.",
@@ -127,6 +151,23 @@ const templates: Template[] = [
         ),
         // Hand-set plain text: the auto version runs the numbered conditions together.
         text: tgcVoucherText,
+      };
+    },
+  },
+  {
+    name: "TGC Ruleta link (Go html/template)",
+    subject: TgcRuletaLinkSubject,
+    preview: TgcRuletaLinkPreview,
+    htmlOut: resolve("docs/email/tgc-ruleta-link.html"),
+    txtOut: resolve("docs/email/tgc-ruleta-link.txt"),
+    render: async () => {
+      // Literal {{.Link}} stays in the output for Go to fill.
+      const props = TgcRuletaLink.PreviewProps;
+      return {
+        html: stripReactComments(
+          stripImagePreloads(await render(TgcRuletaLink(props), { pretty: true })),
+        ),
+        text: tgcRuletaText,
       };
     },
   },

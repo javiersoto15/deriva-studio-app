@@ -1,0 +1,240 @@
+// Trading Fest (TGC) prize roulette — /ruleta. Shared facts, the pure mapping
+// from the Go endpoints' HTTP status to UI states, and the wheel geometry.
+// Free of server-only imports so tests and the client page can both use it.
+//
+// BACKEND CONTRACT (owned by 13_companion_backend — Go decides everything):
+//   POST /public/campaigns/tgc/roulette/request  JSON { email }
+//     202 { status: "accepted" } (also for repeats — no enumeration)
+//     → emails a link https://derivastudio.cl/ruleta#token=…
+//   POST /public/campaigns/tgc/roulette/spin     JSON { token }
+//     200 { outcome: "legendary"|"rare"|"none", replay: boolean,
+//           short_code?, qr_payload_url?, expires_at? }
+//   400 invalid · 403 invalid link · 409 sold out · 410 closed
+//   429 throttled · 503 unavailable (retry after ~30 s)
+// The server picks the outcome; the wheel only animates to what it returned.
+
+import { DEFAULT_RETRY_AFTER_S, parseRetryAfter } from "./tgc-promo";
+
+export const RULETA_TOKEN_KEY = "deriva.tgc.ruleta.token";
+
+export type RuletaOutcome = "legendary" | "rare" | "none";
+
+export const PRIZES: Record<RuletaOutcome, { label: string; detail: string }> = {
+  legendary: { label: "Pull legendario", detail: "Sobre grande" },
+  rare: { label: "Pull raro", detail: "Sobre chico" },
+  none: { label: "Sin premio", detail: "Esta vez no" }
+};
+
+/** Where and when a won pack is handed over (provisional, founder to confirm). */
+export const RULETA_PICKUP = "en el carro de Deriva en Estación Mapocho";
+export const RULETA_PICKUP_DEADLINE = "el mismo día, antes de las 20:00";
+
+/** Spin window (Santiago), copy only — Go answers 410 outside it. */
+export const RULETA_WINDOW_LABEL =
+  "sábado 19 y domingo 20 de diciembre, de 11:00 a 20:00";
+
+/** Seconds before the page offers to send the link again. */
+export const RESEND_COOLDOWN_S = 60;
+
+/** Session-only memory of the last result, so the QR survives a reload. */
+export const RULETA_RESULT_KEY = "deriva.tgc.ruleta.result";
+
+/** One line per rule, shown on the page (provisional until final odds). */
+export const RULETA_TERMS = [
+  "Un giro por correo verificado, cada día.",
+  "Hay 10 pulls legendarios y 10 raros por día. La mayoría de los giros no tiene premio.",
+  "El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.",
+  `Retira tu premio ${RULETA_PICKUP}, ${RULETA_PICKUP_DEADLINE}.`
+] as const;
+
+// — Request (email) ———————————————————————————————————————————————
+
+export type RequestState =
+  | { status: "idle" }
+  | { status: "accepted"; email: string }
+  | { status: "invalid" }
+  | { status: "soldout" }
+  | { status: "closed" }
+  | { status: "throttled"; retryAfter: number }
+  | { status: "unavailable"; retryAfter: number }
+  | { status: "error" };
+
+export function requestStateFromStatus(
+  status: number,
+  email: string,
+  retryAfterHeader: string | null = null
+): RequestState {
+  switch (status) {
+    case 200:
+    case 201:
+    case 202:
+      return { status: "accepted", email };
+    case 400:
+    case 422:
+      return { status: "invalid" };
+    case 409:
+      return { status: "soldout" };
+    case 410:
+      return { status: "closed" };
+    case 429:
+      return { status: "throttled", retryAfter: parseRetryAfter(retryAfterHeader, DEFAULT_RETRY_AFTER_S.throttled) };
+    case 503:
+      return { status: "unavailable", retryAfter: parseRetryAfter(retryAfterHeader, DEFAULT_RETRY_AFTER_S.unavailable) };
+    default:
+      return { status: "error" };
+  }
+}
+
+// — Spin ——————————————————————————————————————————————————————————
+
+export type SpinResult = {
+  outcome: RuletaOutcome;
+  replay: boolean;
+  shortCode?: string;
+  qrPayloadUrl?: string;
+  expiresAt?: string;
+};
+
+export type SpinState =
+  | { status: "result"; result: SpinResult }
+  | { status: "badlink" } // 400 / 403 — token missing, malformed or not valid
+  | { status: "soldout" }
+  | { status: "closed" }
+  | { status: "throttled"; retryAfter: number }
+  | { status: "unavailable"; retryAfter: number }
+  | { status: "error" };
+
+const OUTCOMES: readonly RuletaOutcome[] = ["legendary", "rare", "none"];
+
+/** Only an https link on our own domains may become a scannable QR. */
+export function safeQrUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || raw.length > 512) return undefined;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return undefined;
+    if (u.hostname !== "derivastudio.cl" && !u.hostname.endsWith(".derivastudio.cl")) return undefined;
+    return u.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Validates a 200 body. Anything that is not exactly one of the three
+ * outcomes is an error — never a win. A win without a code or QR to show
+ * staff is also an error, so the page can't celebrate a prize nobody can
+ * redeem.
+ */
+export function parseSpinBody(body: unknown): SpinResult | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const outcome = b.outcome;
+  if (typeof outcome !== "string" || !OUTCOMES.includes(outcome as RuletaOutcome)) return null;
+  const result: SpinResult = {
+    outcome: outcome as RuletaOutcome,
+    replay: b.replay === true
+  };
+  if (result.outcome === "none") return result;
+  const shortCode = typeof b.short_code === "string" ? b.short_code.trim() : "";
+  const qr = safeQrUrl(b.qr_payload_url);
+  if (!shortCode && !qr) return null;
+  if (shortCode) result.shortCode = shortCode.slice(0, 32);
+  if (qr) result.qrPayloadUrl = qr;
+  if (typeof b.expires_at === "string" && !Number.isNaN(Date.parse(b.expires_at))) {
+    result.expiresAt = b.expires_at;
+  }
+  return result;
+}
+
+export function spinStateFromResponse(
+  status: number,
+  body: unknown,
+  retryAfterHeader: string | null = null
+): SpinState {
+  switch (status) {
+    case 200: {
+      const result = parseSpinBody(body);
+      return result ? { status: "result", result } : { status: "error" };
+    }
+    case 400:
+    case 403:
+    case 422:
+      return { status: "badlink" };
+    case 409:
+      return { status: "soldout" };
+    case 410:
+      return { status: "closed" };
+    case 429:
+      return { status: "throttled", retryAfter: parseRetryAfter(retryAfterHeader, DEFAULT_RETRY_AFTER_S.throttled) };
+    case 503:
+      return { status: "unavailable", retryAfter: parseRetryAfter(retryAfterHeader, DEFAULT_RETRY_AFTER_S.unavailable) };
+    default:
+      return { status: "error" };
+  }
+}
+
+/** Pulls `token` out of a location hash like `#token=abc`. */
+export function tokenFromHash(hash: string): string | null {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  const value = new URLSearchParams(raw).get("token");
+  if (!value) return null;
+  const t = value.trim();
+  return /^[A-Za-z0-9._~-]{8,512}$/.test(t) ? t : null;
+}
+
+// — Wheel geometry ——————————————————————————————————————————————————
+
+/**
+ * Wheel faces, clockwise from 12 o'clock, with their arc in degrees. The
+ * prize slices are deliberately thin so the wheel never suggests equal odds
+ * (real odds start near 2% / 2% / 96% and move with the day's stock — the
+ * backend decides). Sums to 360.
+ */
+export const SEGMENTS: readonly { outcome: RuletaOutcome; deg: number }[] = [
+  { outcome: "legendary", deg: 14 },
+  { outcome: "none", deg: 76 },
+  { outcome: "rare", deg: 14 },
+  { outcome: "none", deg: 76 },
+  { outcome: "legendary", deg: 14 },
+  { outcome: "none", deg: 76 },
+  { outcome: "rare", deg: 14 },
+  { outcome: "none", deg: 76 }
+];
+
+/** Start angle (deg clockwise from top) of each slice. */
+export const SEGMENT_STARTS: readonly number[] = SEGMENTS.reduce<number[]>(
+  (acc, _s, i) => [...acc, i === 0 ? 0 : acc[i - 1] + SEGMENTS[i - 1].deg],
+  []
+);
+
+/**
+ * Final wheel rotation (deg, clockwise) that lands the fixed top pointer on
+ * a slice of `outcome`. `pick` (0..1) chooses which matching slice and where
+ * inside it, staying clear of the edges (25–75% of the arc) so a landing
+ * never reads ambiguous. Always at least `turns` full turns past `from`.
+ */
+export function landingRotation(
+  outcome: RuletaOutcome,
+  from: number,
+  pick: number,
+  turns = 6
+): number {
+  const matches = SEGMENTS.map((s, i) => (s.outcome === outcome ? i : -1)).filter((i) => i >= 0);
+  const p = Math.min(Math.max(pick, 0), 0.999999);
+  const index = matches[Math.floor(p * matches.length)];
+  const within = ((p * matches.length) % 1) * 0.5 + 0.25;
+  const sliceAngle = SEGMENT_STARTS[index] + within * SEGMENTS[index].deg;
+  const target = (360 - sliceAngle) % 360; // rotate that point under the pointer
+  const base = from + turns * 360;
+  const delta = (target - (base % 360) + 360) % 360;
+  return base + delta;
+}
+
+/** Which outcome sits under the top pointer for a given rotation. */
+export function outcomeAtRotation(rotation: number): RuletaOutcome {
+  const angle = ((360 - (rotation % 360)) % 360 + 360) % 360;
+  for (let i = SEGMENTS.length - 1; i >= 0; i--) {
+    if (angle >= SEGMENT_STARTS[i]) return SEGMENTS[i].outcome;
+  }
+  return SEGMENTS[0].outcome;
+}

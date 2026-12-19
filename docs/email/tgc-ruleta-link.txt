@@ -1,0 +1,18 @@
+TU GIRO TE ESPERA.
+Trading Fest · Ruleta
+
+Abre el enlace en tu teléfono y gira la ruleta. Puedes ganar un pull legendario (sobre grande) o un pull raro (sobre chico).
+
+Abrir la ruleta:
+{{.Link}}
+
+El enlace dura 15 minutos y es solo para ti. Si vence, pide otro en la página: tu resultado no cambia.
+
+Cómo funciona
+01  Un giro por correo verificado, cada día.
+02  Hay 10 pulls legendarios y 10 raros por día. La mayoría de los giros no tiene premio.
+03  El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.
+04  Retira tu premio en el carro de Deriva en Estación Mapocho, el mismo día, antes de las 20:00.
+
+Recibes este correo porque pediste un giro en derivastudio.cl/ruleta. Si no fuiste tú, ignóralo. No te inscribimos en ningún newsletter.
+Deriva Coffee Studio · Magnere 1570, Local 105, Providencia
