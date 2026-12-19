@@ -291,10 +291,10 @@ export function Ruleta() {
         {phase.kind === "soldout" && (
           <div className="rl-card" role="status">
             <p className="rl-label rl-label--ochre">Premios agotados</p>
-            <h2 className="rl-card__title">Se acabaron los pulls de hoy.</h2>
+            <h2 className="rl-card__title">Se acabaron los pulls.</h2>
             <p className="rl-card__body">
-              Ya entregamos los 10 legendarios y los 10 raros del día. No quedan más
-              premios hoy.
+              Ya entregamos los 5 legendarios y los 5 raros. No quedan más
+              premios.
             </p>
           </div>
         )}
@@ -335,7 +335,7 @@ function Prizes() {
   return (
     <section className="rl-prizes" aria-labelledby="rl-prizes-title">
       <h2 id="rl-prizes-title" className="rl-label">
-        Premios por día
+        Premios · domingo 20 de diciembre
       </h2>
       <ul className="rl-prizes__list">
         {rows.map((o) => (
@@ -345,7 +345,7 @@ function Prizes() {
             </span>
             <span className="rl-prizes__name">{PRIZES[o].label}</span>
             <span className="rl-prizes__qty">
-              {o === "none" ? "La mayoría" : `10 · ${PRIZES[o].detail.toLowerCase()}`}
+              {o === "none" ? "La mayoría" : `5 · ${PRIZES[o].detail.toLowerCase()}`}
             </span>
           </li>
         ))}
@@ -527,9 +527,9 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
     return (
       <div className="rl-card" role="status">
         <p className="rl-label rl-label--ochre">Premios agotados</p>
-        <h2 className="rl-card__title">Se acabaron los pulls de hoy.</h2>
+        <h2 className="rl-card__title">Se acabaron los pulls.</h2>
         <p className="rl-card__body">
-          Ya entregamos los 10 legendarios y los 10 raros del día. No quedan más premios hoy.
+          Ya entregamos los 5 legendarios y los 5 raros. No quedan más premios.
         </p>
       </div>
     );

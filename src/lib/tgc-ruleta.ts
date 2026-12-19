@@ -31,7 +31,7 @@ export const RULETA_PICKUP_DEADLINE = "el mismo día, antes de las 20:00";
 
 /** Spin window (Santiago), copy only — Go answers 410 outside it. */
 export const RULETA_WINDOW_LABEL =
-  "sábado 19 y domingo 20 de diciembre, de 11:00 a 20:00";
+  "domingo 20 de diciembre, de 11:00 a 20:00";
 
 /** Seconds before the page offers to send the link again. */
 export const RESEND_COOLDOWN_S = 60;
@@ -43,7 +43,7 @@ export const RULETA_RESULT_KEY = "deriva.tgc.ruleta.result";
 export const RULETA_TERMS = [
   "Cada giro necesita una compra de hoy en Deriva, entre 11:00 y 20:00. Cada compra sirve para un solo giro.",
   "Un giro por correo verificado, cada día.",
-  "Hay 10 pulls legendarios y 10 raros por día. La mayoría de los giros no tiene premio.",
+  "El domingo 20 de diciembre hay 5 pulls legendarios y 5 raros en total. La mayoría de los giros no tiene premio.",
   "El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.",
   `Retira tu premio ${RULETA_PICKUP}, ${RULETA_PICKUP_DEADLINE}.`
 ] as const;
@@ -206,7 +206,8 @@ export function tokenFromHash(hash: string): string | null {
 /**
  * Wheel faces, clockwise from 12 o'clock, with their arc in degrees. The
  * prize slices are deliberately thin so the wheel never suggests equal odds
- * (real odds start near 2% / 2% / 96% and move with the day's stock — the
+ * (real odds start at 5/180 each — 5 packs per tier over ~180 expected
+ * verified spins, about 2.8% / 2.8% / 94.4% — and move with the stock left; the
  * backend decides). Sums to 360.
  */
 export const SEGMENTS: readonly { outcome: RuletaOutcome; deg: number }[] = [

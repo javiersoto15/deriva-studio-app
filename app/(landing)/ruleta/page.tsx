@@ -5,7 +5,7 @@ import { LogoLockup } from "../../../src/ui/LogoLockup";
 import { Ruleta } from "./Ruleta";
 import "./ruleta.css";
 
-// /ruleta — Trading Fest prize roulette (19–20 Dec 2026). Separate from
+// /ruleta — Trading Fest prize roulette (Sun 20 Dec 2026; Sat closed). Separate from
 // /promo?evento=tgc. Email-verified: the Go backend mails a link with the
 // token in the fragment; the page moves it to sessionStorage before anything
 // else runs, then the visitor explicitly spins. The server picks the result.
@@ -62,7 +62,7 @@ export default function RuletaPage() {
 
         <footer className="rl-foot">
           <p>Deriva On Wheels · Estación Mapocho</p>
-          <p>Sáb 19 y dom 20 dic · 11:00–20:00</p>
+          <p>Dom 20 dic · 11:00–20:00</p>
         </footer>
       </div>
     </main>
