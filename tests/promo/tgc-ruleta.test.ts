@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  SEGMENTS,
+  STRIP_TOKEN_SCRIPT,
+  landingRotation,
+  outcomeAtRotation,
+  parseSpinBody,
+  readCachedResult,
+  requestStateFromStatus,
+  safeQrUrl,
+  santiagoDay,
+  serializeResult,
+  spinStateFromResponse,
+  tokenFromHash,
+  type RuletaOutcome
+} from "../../src/lib/tgc-ruleta";
+
+test("wheel slices sum to 360 and prize slices are thin", () => {
+  assert.equal(SEGMENTS.reduce((a, s) => a + s.deg, 0), 360);
+  const prizeDeg = SEGMENTS.filter((s) => s.outcome !== "none").reduce((a, s) => a + s.deg, 0);
+  assert.ok(prizeDeg / 360 < 0.2, "prize slices must not read as even odds");
+});
+
+test("landing rotation always stops on the server's outcome", () => {
+  const outcomes: RuletaOutcome[] = ["legendary", "rare", "none"];
+  for (const o of outcomes) {
+    let from = 0;
+    for (let i = 0; i < 200; i++) {
+      const pick = i / 200;
+      const r = landingRotation(o, from, pick);
+      assert.equal(outcomeAtRotation(r), o, `${o} pick=${pick}`);
+      assert.ok(r >= from + 6 * 360, "spins at least six turns");
+      from = r;
+    }
+  }
+});
+
+test("request status mapping", () => {
+  assert.deepEqual(requestStateFromStatus(202, "a@b.cl"), { status: "accepted", email: "a@b.cl" });
+  assert.equal(requestStateFromStatus(400, "x").status, "invalid");
+  assert.equal(requestStateFromStatus(409, "x").status, "soldout");
+  assert.equal(requestStateFromStatus(410, "x").status, "closed");
+  assert.deepEqual(requestStateFromStatus(429, "x", "60"), { status: "throttled", retryAfter: 60 });
+  assert.deepEqual(requestStateFromStatus(503, "x"), { status: "unavailable", retryAfter: 30 });
+  assert.equal(requestStateFromStatus(500, "x").status, "error");
+});
+
+test("spin status mapping, including 403 as a bad link", () => {
+  assert.equal(spinStateFromResponse(400, null).status, "badlink");
+  assert.equal(spinStateFromResponse(403, null).status, "badlink");
+  assert.equal(spinStateFromResponse(409, null).status, "soldout");
+  assert.equal(spinStateFromResponse(410, null).status, "closed");
+  assert.deepEqual(spinStateFromResponse(503, null, "30"), { status: "unavailable", retryAfter: 30 });
+  assert.equal(spinStateFromResponse(502, null).status, "error");
+});
+
+test("no false wins: malformed or unredeemable bodies are errors", () => {
+  assert.equal(spinStateFromResponse(200, { outcome: "jackpot" }).status, "error");
+  assert.equal(spinStateFromResponse(200, null).status, "error");
+  assert.equal(spinStateFromResponse(200, { outcome: "legendary", replay: false }).status, "error");
+  assert.equal(
+    spinStateFromResponse(200, { outcome: "rare", qr_payload_url: "https://evil.example/r/1" }).status,
+    "error"
+  );
+  const none = spinStateFromResponse(200, { outcome: "none", replay: false });
+  assert.deepEqual(none, { status: "result", result: { outcome: "none", replay: false } });
+});
+
+test("win body keeps code, our-domain QR and expiry", () => {
+  const r = parseSpinBody({
+    outcome: "legendary",
+    replay: true,
+    short_code: "TEST-1234-5678",
+    qr_payload_url: "https://admin.derivastudio.cl/redemptions/opaque123",
+    expires_at: "2026-12-19T23:00:00Z"
+  });
+  assert.deepEqual(r, {
+    outcome: "legendary",
+    replay: true,
+    shortCode: "TEST-1234-5678",
+    qrPayloadUrl: "https://admin.derivastudio.cl/redemptions/opaque123",
+    expiresAt: "2026-12-19T23:00:00Z"
+  });
+  assert.equal(safeQrUrl("http://admin.derivastudio.cl/x"), undefined);
+  assert.equal(safeQrUrl("https://derivastudio.cl.evil.com/x"), undefined);
+});
+
+test("token comes only from the fragment and must look like a token", () => {
+  assert.equal(tokenFromHash("#token=abcDEF123_-.~"), "abcDEF123_-.~");
+  assert.equal(tokenFromHash("#token=short"), null);
+  assert.equal(tokenFromHash("#token=<script>alert(1)</script>"), null);
+  assert.equal(tokenFromHash(""), null);
+  assert.ok(STRIP_TOKEN_SCRIPT.includes("history.replaceState"));
+  assert.ok(STRIP_TOKEN_SCRIPT.includes("deriva.tgc.ruleta.result"));
+});
+
+test("cached result only survives within the same Santiago day", () => {
+  const sat = new Date("2026-12-19T22:00:00Z"); // 19:00 Santiago (UTC-3)
+  const sun = new Date("2026-12-20T15:00:00Z");
+  assert.equal(santiagoDay(sat), "2026-12-19");
+  const raw = serializeResult(
+    { outcome: "rare", replay: false, shortCode: "TEST-1234-5678" },
+    sat
+  );
+  assert.equal(readCachedResult(raw, sat)?.outcome, "rare");
+  assert.equal(readCachedResult(raw, sat)?.replay, true);
+  assert.equal(readCachedResult(raw, sun), null, "Saturday's prize never shows on Sunday");
+  assert.equal(readCachedResult("{bad json", sat), null);
+});
+
+test("an expired prize is hidden on reload", () => {
+  const morning = new Date("2026-12-19T15:00:00Z"); // 12:00 Santiago
+  const late = new Date("2026-12-19T23:30:00Z"); // 20:30 Santiago, same day
+  const raw = serializeResult(
+    { outcome: "legendary", replay: false, shortCode: "TEST-1234-5678", expiresAt: "2026-12-19T23:00:00Z" },
+    morning
+  );
+  assert.equal(readCachedResult(raw, morning)?.outcome, "legendary");
+  assert.equal(readCachedResult(raw, late), null);
+});

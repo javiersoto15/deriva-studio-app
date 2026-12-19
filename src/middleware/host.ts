@@ -60,7 +60,10 @@ const LANDING_PREFIXES = [
   // Event promo landings (/promo?evento=tgc). The Trading Fest flyer QR is
   // printed with this URL; never rename. Was listed as shared infra for a
   // public/promo folder that never existed, which also served it on app.
-  "/promo"
+  "/promo",
+  // Trading Fest prize roulette. The verification email links here
+  // (derivastudio.cl/ruleta#token=…); never rename while links are live.
+  "/ruleta"
 ] as const;
 
 // Top-level path segments owned by the companion surface (app. host).

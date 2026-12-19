@@ -49,8 +49,10 @@ export function personalStart(reward: RewardDates): string | undefined {
 const TGC_WHERE = "Solo en el local · Magnere 1570, Local 105, Providencia";
 
 /**
- * Shop-only line for the staff card — tgc-2026 only, and skipped when the
- * backend's reward_description already names the address.
+ * Shop-only line for the staff card — tgc-2026 (the coffee) only, and skipped
+ * when the backend's reward_description already names the address. Roulette
+ * packs use their own campaign ids (tgc-roulette-2026-12-19 / -20) and are
+ * handed over at the cart, so they never get this line.
  */
 export function redeemWhere(reward: RewardDates): string | null {
   if (reward.campaign_id !== TGC_CAMPAIGN_ID) return null;

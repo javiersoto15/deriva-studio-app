@@ -173,15 +173,15 @@ function RewardCard({
         </form>
       ) : outcome === "redeemed_now" ? (
         <p className="redeem__stamp" role="status">
-          Canje registrado ahora · {tz(reward.redeemed_at) || "entrega el café"}
+          Canje registrado ahora · {tz(reward.redeemed_at) || "entrega la recompensa"}
         </p>
       ) : reward.status === "redeemed" ? (
         <p className="redeem__refused" role="alert">
-          Ya canjeado el {tz(reward.redeemed_at) || "—"}. No entregues el café.
+          Ya canjeado el {tz(reward.redeemed_at) || "—"}. No entregues la recompensa.
         </p>
       ) : (
         <p className="redeem__closed" role="alert">
-          Esta recompensa expiró. No entregues el café.
+          Esta recompensa expiró. No entregues la recompensa.
         </p>
       )}
     </div>
@@ -209,7 +209,7 @@ function RedeemButton() {
       className="redeem__btn redeem__btn--primary"
       disabled={pending}
     >
-      {pending ? "Canjeando…" : "Canjear café"}
+      {pending ? "Canjeando…" : "Canjear recompensa"}
     </button>
   );
 }

@@ -28,6 +28,9 @@ test("other campaigns keep valid_from", () => {
 
 test("shop-only line is tgc-2026 only and never duplicates the description", () => {
   assert.match(redeemWhere({ campaign_id: "tgc-2026" }) ?? "", /Magnere 1570, Local 105/);
+  // Roulette packs have their own campaign ids and are handed over at the cart.
+  assert.equal(redeemWhere({ campaign_id: "tgc-roulette-2026-12-19" }), null);
+  assert.equal(personalStart({ campaign_id: "tgc-roulette-2026-12-20", valid_from: "A", issued_at: "B" }), "A");
   assert.equal(
     redeemWhere({ campaign_id: "tgc-2026", reward_description: "Canje solo en Magnere 1570 Local 105, Providencia." }),
     null

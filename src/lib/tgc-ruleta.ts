@@ -238,3 +238,62 @@ export function outcomeAtRotation(rotation: number): RuletaOutcome {
   }
   return SEGMENTS[0].outcome;
 }
+
+/** A won prize past its expires_at (pickup closes 20:00 the same day). */
+export function isExpired(result: SpinResult, now: number = Date.now()): boolean {
+  if (result.outcome === "none" || !result.expiresAt) return false;
+  return Date.parse(result.expiresAt) <= now;
+}
+
+// — Session cache ————————————————————————————————————————————————————
+
+/** YYYY-MM-DD in Santiago — one game per day, so the cache is per day. */
+export function santiagoDay(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santiago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(d);
+}
+
+type CachedResult = { day: string; result: SpinResult };
+
+export function serializeResult(result: SpinResult, now: Date = new Date()): string {
+  return JSON.stringify({ day: santiagoDay(now), result } satisfies CachedResult);
+}
+
+/**
+ * The cached result from this session, only if it is from today (Santiago)
+ * and still parses as a valid result. Yesterday's prize never shows on
+ * Sunday's game; a fresh email link clears the cache before this runs.
+ */
+export function readCachedResult(raw: string | null, now: Date = new Date()): SpinResult | null {
+  if (!raw) return null;
+  try {
+    const c = JSON.parse(raw) as Partial<CachedResult>;
+    if (c.day !== santiagoDay(now) || !c.result) return null;
+    const r = c.result;
+    const parsed = parseSpinBody({
+      outcome: r.outcome,
+      replay: true,
+      short_code: r.shortCode,
+      qr_payload_url: r.qrPayloadUrl,
+      expires_at: r.expiresAt
+    });
+    // An expired QR is never shown again after a reload.
+    if (!parsed || isExpired(parsed, now.getTime())) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Inline, pre-hydration: move `#token=` from the URL into sessionStorage and
+ * strip the fragment before analytics or any other script can read it. A new
+ * token supersedes any cached result. Mirrors tokenFromHash.
+ */
+export const STRIP_TOKEN_SCRIPT = `(function(){try{var h=location.hash;if(!h||h.indexOf("token")<0)return;var t=new URLSearchParams(h.slice(1)).get("token");history.replaceState(history.state,"",location.pathname+location.search);if(t&&/^[A-Za-z0-9._~-]{8,512}$/.test(t.trim())){sessionStorage.setItem(${JSON.stringify(
+  RULETA_TOKEN_KEY
+)},t.trim());sessionStorage.removeItem(${JSON.stringify(RULETA_RESULT_KEY)});}}catch(e){}})();`;

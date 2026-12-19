@@ -145,3 +145,17 @@ test("app host no longer serves /promo as shared infra", () => {
   const res = call("app.derivastudio.cl", "/promo?evento=tgc");
   assert.equal(res.status, 302);
 });
+
+// --- /ruleta (Trading Fest roulette, emailed links) -------------------------
+
+test("apex /ruleta is served on the landing surface", () => {
+  const res = call("derivastudio.cl", "/ruleta");
+  assert.equal(res.status, 200);
+  assert.equal(res.location, null);
+  assert.equal(res.surface, "landing");
+});
+
+test("app host does not serve /ruleta", () => {
+  const res = call("app.derivastudio.cl", "/ruleta");
+  assert.equal(res.status, 302);
+});

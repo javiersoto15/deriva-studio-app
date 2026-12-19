@@ -80,8 +80,8 @@ export async function redeemRewardAction(
         status: "error",
         message:
           result.kind === "already_redeemed"
-            ? "Este código ya fue canjeado. No entregues el café."
-            : "Este código expiró. No entregues el café."
+            ? "Este código ya fue canjeado. No entregues la recompensa."
+            : "Este código expiró. No entregues la recompensa."
       };
     }
     case "not_found":
