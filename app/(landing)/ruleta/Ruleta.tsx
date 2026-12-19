@@ -237,7 +237,8 @@ export function Ruleta() {
         </h1>
         {(phase.kind === "request" || phase.kind === "boot") && (
           <p className="rl-deck">
-            Déjanos tu correo y te enviamos un enlace para girar. Un giro por día.
+            Compra en Deriva, ingresa tu correo y el código de tu comprobante, y te
+            enviamos un enlace para girar.
           </p>
         )}
       </section>
@@ -509,6 +510,11 @@ const initialRequest: RequestState = { status: "idle" };
 
 function RequestForm({ notice }: { notice?: "badlink" }) {
   const [state, action, pending] = useActionState(requestRuletaLink, initialRequest);
+  // Controlled so a rejected attempt keeps what was typed (React resets
+  // uncontrolled fields after a form action). The purchase code lives only
+  // here, in memory: no storage, URL or analytics, gone when the form is.
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const retry =
     state.status === "throttled" || state.status === "unavailable"
       ? state.retryAfter
@@ -549,6 +555,7 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
         </p>
         <form action={action} className="rl-form rl-form--inline">
           <input type="hidden" name="email" value={state.email} />
+          <input type="hidden" name="transaction_code" value={code} />
           <button type="submit" className="rl-btn rl-btn--ghost" disabled={pending || left > 0}>
             {pending ? "Enviando…" : left > 0 ? `Reenviar en ${left} s` : "Reenviar enlace"}
           </button>
@@ -557,14 +564,17 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
     );
   }
 
-  const invalid = state.status === "invalid";
+  const emailBad = state.status === "invalid";
+  const codeBad = state.status === "badcode" || state.status === "purchase";
   const message =
     state.status === "invalid"
       ? "Revisa el correo: parece que le falta algo."
-      : state.status === "throttled"
+      : state.status === "badcode"
+        ? "Revisa el código: usa solo letras, números y guiones, tal como aparece en tu comprobante."
+        : state.status === "throttled"
         ? `Ya pediste un enlace hace poco. Prueba otra vez en ${left} s.`
         : state.status === "unavailable"
-          ? `Estamos recibiendo muchas solicitudes. Prueba otra vez en ${left} s.`
+          ? `No pudimos revisar tu compra en este momento. Prueba otra vez en ${left} s con el mismo código.`
           : state.status === "error"
             ? "No pudimos conectarnos. Revisa tu señal y vuelve a intentarlo."
             : null;
@@ -575,6 +585,16 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
         <p className="rl-banner" role="alert">
           Ese enlace venció o ya no sirve. Pide uno nuevo: tu resultado de hoy no cambia.
         </p>
+      )}
+      {state.status === "purchase" && (
+        <div className="rl-banner" role="alert" id="rl-code-msg">
+          <p className="rl-banner__title">No pudimos validar esa compra.</p>
+          <p>
+            Revisa que el código sea el de tu comprobante SumUp, de una compra de hoy en
+            Deriva entre 11:00 y 20:00, y que no se haya usado en otro giro. Si sigue sin
+            funcionar, pregunta en el carro de Deriva.
+          </p>
+        </div>
       )}
       <label className="rl-label" htmlFor="rl-email">
         Tu correo
@@ -590,9 +610,39 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
         required
         placeholder="nombre@correo.cl"
         className="rl-input"
-        aria-invalid={invalid || undefined}
-        aria-describedby={message ? "rl-email-msg" : "rl-email-note"}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        aria-invalid={emailBad || undefined}
+        aria-describedby={emailBad ? "rl-email-msg" : undefined}
       />
+      <label className="rl-label rl-label--field" htmlFor="rl-code">
+        Código de tu compra
+      </label>
+      <input
+        id="rl-code"
+        name="transaction_code"
+        type="text"
+        inputMode="text"
+        autoComplete="off"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        required
+        maxLength={64}
+        pattern="[A-Za-z0-9\-]{1,64}"
+        className="rl-input rl-input--code"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        aria-invalid={codeBad || undefined}
+        aria-describedby={
+          state.status === "purchase" ? "rl-code-msg rl-code-hint" : state.status === "badcode" ? "rl-email-msg rl-code-hint" : "rl-code-hint"
+        }
+      />
+      <p id="rl-code-hint" className="rl-hint">
+        El código de recibo o el ID de transacción de tu comprobante SumUp. Vale una
+        compra de hoy en Deriva, de 11:00 a 20:00, y cada compra sirve para un giro. No
+        compartas tu código: es la prueba de tu compra.
+      </p>
       <input className="rl-hp" type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       {message && (
         <p id="rl-email-msg" className="rl-msg" role="alert">
@@ -602,7 +652,7 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
       <button type="submit" className="rl-btn" disabled={pending || left > 0}>
         {pending ? "Enviando…" : left > 0 ? `Prueba en ${left} s` : "Enviarme el enlace →"}
       </button>
-      <p id="rl-email-note" className="rl-note">
+      <p className="rl-note">
         Usamos tu correo solo para el giro y tu premio. Sin newsletter.{" "}
         <a href="/privacidad">Privacidad</a>
       </p>

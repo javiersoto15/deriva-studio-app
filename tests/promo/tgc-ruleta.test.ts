@@ -12,6 +12,7 @@ import {
   landingRotation,
   outcomeAtRotation,
   parseSpinBody,
+  purchaseCodeFromInput,
   readCachedResult,
   requestStateFromStatus,
   safeQrUrl,
@@ -86,9 +87,25 @@ test("pegs sit on every slice boundary, inside the rim", () => {
   assert.equal(new Set(PEG_ANGLES).size, PEG_ANGLES.length);
 });
 
+test("purchase code: trimmed letters, digits and hyphens, 1-64", () => {
+  assert.equal(purchaseCodeFromInput("  TX-9F3A2  "), "TX-9F3A2");
+  assert.equal(purchaseCodeFromInput("3f2b6c1e-8a4d-4c2b-9e7f-1a2b3c4d5e6f"), "3f2b6c1e-8a4d-4c2b-9e7f-1a2b3c4d5e6f");
+  assert.equal(purchaseCodeFromInput("A"), "A");
+  assert.equal(purchaseCodeFromInput("x".repeat(64)), "x".repeat(64));
+  assert.equal(purchaseCodeFromInput("x".repeat(65)), null);
+  assert.equal(purchaseCodeFromInput(""), null);
+  assert.equal(purchaseCodeFromInput("   "), null);
+  assert.equal(purchaseCodeFromInput("AB 12"), null);
+  assert.equal(purchaseCodeFromInput("AB_12"), null);
+  assert.equal(purchaseCodeFromInput("https://x.cl/r/1"), null);
+  assert.equal(purchaseCodeFromInput("ÑANDU-1"), null);
+  assert.equal(purchaseCodeFromInput(42), null);
+});
+
 test("request status mapping", () => {
   assert.deepEqual(requestStateFromStatus(202, "a@b.cl"), { status: "accepted", email: "a@b.cl" });
   assert.equal(requestStateFromStatus(400, "x").status, "invalid");
+  assert.deepEqual(requestStateFromStatus(422, "x"), { status: "purchase" });
   assert.equal(requestStateFromStatus(409, "x").status, "soldout");
   assert.equal(requestStateFromStatus(410, "x").status, "closed");
   assert.deepEqual(requestStateFromStatus(429, "x", "60"), { status: "throttled", retryAfter: 60 });

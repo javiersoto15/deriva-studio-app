@@ -466,6 +466,26 @@
 .rl-input[aria-invalid="true"] {
   border-color: var(--rl-error);
 }
+.rl-label--field {
+  margin-top: 8px;
+}
+.rl-input--code {
+  font: 500 17px/1.2 var(--rl-mono);
+  letter-spacing: 0.04em;
+}
+.rl-hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--rl-muted);
+}
+.rl-banner p {
+  margin: 0;
+}
+.rl-banner__title {
+  margin-bottom: 4px !important;
+  font-weight: 800;
+}
 .rl-msg {
   margin: 0;
   font-size: 15px;

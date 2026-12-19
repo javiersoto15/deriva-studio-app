@@ -41,6 +41,7 @@ export const RULETA_RESULT_KEY = "deriva.tgc.ruleta.result";
 
 /** One line per rule, shown on the page (provisional until final odds). */
 export const RULETA_TERMS = [
+  "Cada giro necesita una compra de hoy en Deriva, entre 11:00 y 20:00. Cada compra sirve para un solo giro.",
   "Un giro por correo verificado, cada día.",
   "Hay 10 pulls legendarios y 10 raros por día. La mayoría de los giros no tiene premio.",
   "El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.",
@@ -53,6 +54,12 @@ export type RequestState =
   | { status: "idle" }
   | { status: "accepted"; email: string }
   | { status: "invalid" }
+  /** The purchase code isn't letters, digits and hyphens (checked before Go). */
+  | { status: "badcode" }
+  /** Go 422: the purchase can't be used — unknown, not from today's event
+   *  hours, or already used. Deliberately one state: the page never says
+   *  which, so a code can't be probed for its owner or history. */
+  | { status: "purchase" }
   | { status: "soldout" }
   | { status: "closed" }
   | { status: "throttled"; retryAfter: number }
@@ -70,8 +77,9 @@ export function requestStateFromStatus(
     case 202:
       return { status: "accepted", email };
     case 400:
-    case 422:
       return { status: "invalid" };
+    case 422:
+      return { status: "purchase" };
     case 409:
       return { status: "soldout" };
     case 410:
@@ -83,6 +91,17 @@ export function requestStateFromStatus(
     default:
       return { status: "error" };
   }
+}
+
+/**
+ * The SumUp receipt code or transaction UUID typed by the visitor, trimmed,
+ * or null if it isn't 1–64 letters, digits and hyphens. Case is kept: Go
+ * matches it against SumUp. Never logged or stored by the page.
+ */
+export function purchaseCodeFromInput(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const t = raw.trim();
+  return /^[A-Za-z0-9-]{1,64}$/.test(t) ? t : null;
 }
 
 // — Spin ——————————————————————————————————————————————————————————

@@ -1,13 +1,16 @@
 "use server";
 
 // /ruleta — Trading Fest prize roulette. Two thin proxies to the Go backend:
-// request a verification link by email, then spin with that link's token.
-// Go owns eligibility, odds, stock, the result and the email. Neither call
-// forwards or logs the visitor's IP: it's only a local throttle key.
+// request a verification link (email + today's SumUp purchase code), then
+// spin with that link's token. Go owns purchase eligibility, odds, stock,
+// the result and the email. Neither call forwards or logs the visitor's IP
+// (only a local throttle key) and the purchase code is never logged, put in
+// a URL or stored — it goes once, in the POST body, to Go.
 
 import { headers } from "next/headers";
 import { z } from "zod";
 import {
+  purchaseCodeFromInput,
   requestStateFromStatus,
   spinStateFromResponse,
   type RequestState,
@@ -67,12 +70,17 @@ export async function requestRuletaLink(
   }
   const parsed = emailSchema.safeParse({ email: rawEmail, company });
   if (!parsed.success) return { status: "invalid" };
+  const transactionCode = purchaseCodeFromInput(formData.get("transaction_code"));
+  if (!transactionCode) return { status: "badcode" };
 
   const g = await gate(requestThrottle);
   if (!g.ok) return { status: "throttled", retryAfter: g.retryAfter };
 
   try {
-    const res = await post("/public/campaigns/tgc/roulette/request", { email: parsed.data.email });
+    const res = await post("/public/campaigns/tgc/roulette/request", {
+      email: parsed.data.email,
+      transaction_code: transactionCode
+    });
     return requestStateFromStatus(res.status, parsed.data.email, res.headers.get("retry-after"));
   } catch {
     return { status: "error" };
