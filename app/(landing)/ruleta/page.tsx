@@ -18,6 +18,9 @@ import "./ruleta.css";
 // Gotcha crate reveal (ray burst behind one raised reward), WishWish and
 // Carbon (the object shown whole and inviting before any action). Built as
 // flat printed planes, no gradients, bulbs or casino trim.
+// v5 live odds (150-spin cap): Rainbow outcome rows with right-aligned %,
+// Cleo prize-draw counts, TikTok Shop thin value bar, On out-of-stock
+// state that keeps the page useful (result recovery stays open).
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],

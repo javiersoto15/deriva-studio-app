@@ -22,10 +22,13 @@ import {
   type RequestState,
   type RuletaOutcome,
   type SpinResult,
-  type SpinState
+  type SpinState,
+  type StatusState
 } from "../../../src/lib/tgc-ruleta";
 import { requestRuletaLink, spinRuleta } from "../../../src/server/tgc-ruleta";
 import { Confetti, Rays } from "./Celebration";
+import { LiveOdds } from "./LiveOdds";
+import { useRuletaStatus } from "./use-status";
 import { PackIcon, Wheel, type WheelHandle } from "./Wheel";
 import { createWheelSound, resumeWheelSound, silenceWheelSound } from "./wheel-sound";
 
@@ -84,6 +87,14 @@ export function Ruleta() {
   const soundRef = useRef(true);
   soundRef.current = sound;
   const spinIdRef = useRef(0); // completion runs once per spin
+  const { state: live, refresh: refreshLive } = useRuletaStatus();
+  // While the wheel turns, keep showing the numbers from before the spin: a
+  // refresh mid-animation would drop a tier's count and give the result away.
+  const [frozenLive, setFrozenLive] = useState<StatusState | null>(null);
+  const liveShown = frozenLive ?? live;
+  // No prize can be won any more. Recovery stays open: requesting a link and
+  // spinning still return today's result, but nothing invites new play.
+  const soldOutLive = liveShown.status === "live" && liveShown.data.soldOut;
 
   // Boot: the inline script already moved #token= into sessionStorage. This
   // repeats it in case that script didn't run, then decides the first view.
@@ -134,11 +145,13 @@ export function Ruleta() {
     settleTimer.current = null;
     setHighlight(segmentAtRotation(at));
     setPhase((p) => (p.kind === "result" ? p : { kind: "result", result }));
+    setFrozenLive(null);
     if (celebrate && result.outcome !== "none") {
       setFresh(true);
       if (soundRef.current) createWheelSound()?.chime();
     }
-  }, []);
+    refreshLive();
+  }, [refreshLive]);
 
   const toggleSound = () => {
     setSound((on) => {
@@ -164,6 +177,7 @@ export function Ruleta() {
       state = { status: "error" };
     }
     setBusy(false);
+    if (state.status !== "result") refreshLive();
 
     switch (state.status) {
       case "result": {
@@ -183,6 +197,7 @@ export function Ruleta() {
         const to = landingRotation(result.outcome, from, Math.random(), 6);
         const id = spinIdRef.current;
         setHighlight(null);
+        setFrozenLive(live);
         setPhase({ kind: "spinning", result });
         // Fallback in case animation frames stall (tab hidden mid-spin).
         settleTimer.current = window.setTimeout(
@@ -217,9 +232,9 @@ export function Ruleta() {
         className="rl-hub rl-hub--go"
         onClick={spin}
         disabled={!canSpin}
-        aria-label="Girar la ruleta"
+        aria-label={soldOutLive ? "Ver mi resultado" : "Girar la ruleta"}
       >
-        {busy ? "…" : "Girar"}
+        {busy ? "…" : soldOutLive ? "Ver" : "Girar"}
       </button>
     ) : (
       <span className="rl-hub" aria-hidden="true">
@@ -237,8 +252,9 @@ export function Ruleta() {
         </h1>
         {(phase.kind === "request" || phase.kind === "boot") && (
           <p className="rl-deck">
-            Compra en Deriva, ingresa tu correo y el código de tu comprobante, y te
-            enviamos un enlace para girar.
+            {soldOutLive
+              ? "Ya se entregaron los 10 premios. Si giraste hoy, aquí puedes recuperar tu resultado."
+              : "Compra en Deriva, ingresa tu correo y el código de tu comprobante, y te enviamos un enlace para girar."}
           </p>
         )}
       </section>
@@ -278,9 +294,13 @@ export function Ruleta() {
 
       <div className="rl-panel">
         {phase.kind === "boot" && <div className="rl-skeleton" aria-busy="true" />}
-        {phase.kind === "request" && <RequestForm notice={phase.notice} />}
+        {(phase.kind === "request" || phase.kind === "ready" || phase.kind === "spinning") && (
+          <LiveOdds state={liveShown} />
+        )}
+        {phase.kind === "request" && <RequestForm notice={phase.notice} recoverOnly={soldOutLive} />}
         {(phase.kind === "ready" || phase.kind === "spinning") && (
           <SpinCard
+            recoverOnly={soldOutLive}
             error={phase.kind === "ready" ? phase.error : undefined}
             busy={busy}
             spinning={spinning}
@@ -304,6 +324,10 @@ export function Ruleta() {
             <h2 className="rl-card__title">Ahora no se puede girar.</h2>
             <p className="rl-card__body">La ruleta funciona el {RULETA_WINDOW_LABEL}.</p>
           </div>
+        )}
+        {/* After a result: updated totals below the card, so the QR stays first. */}
+        {(phase.kind === "result" || phase.kind === "soldout" || phase.kind === "closed") && (
+          <LiveOdds state={liveShown} after />
         )}
       </div>
 
@@ -359,11 +383,13 @@ function Prizes() {
 }
 
 function SpinCard({
+  recoverOnly,
   error,
   busy,
   spinning,
   onSpin
 }: {
+  recoverOnly: boolean;
   error?: SpinState;
   busy: boolean;
   spinning: boolean;
@@ -376,13 +402,32 @@ function SpinCard({
   return (
     <div className="rl-card rl-card--plain">
       <p className="rl-label rl-label--ochre">Correo verificado</p>
-      <h2 className="rl-card__title">Tu giro de hoy está listo.</h2>
-      <p className="rl-card__body">
-        Al girar usas tu giro del día. El resultado se decide en el momento y la ruleta
-        se detiene donde corresponde.
-      </p>
+      {recoverOnly ? (
+        <>
+          <h2 className="rl-card__title">Ya no quedan premios.</h2>
+          <p className="rl-card__body">
+            Si ya giraste hoy, toca el botón para ver tu resultado y tu QR.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2 className="rl-card__title">Tu giro de hoy está listo.</h2>
+          <p className="rl-card__body">
+            Al girar usas tu giro del día. El resultado se decide en el momento, con las
+            probabilidades de ese giro, y la ruleta se detiene donde corresponde.
+          </p>
+        </>
+      )}
       <button type="button" className="rl-btn" onClick={onSpin} disabled={disabled}>
-        {spinning ? "Girando…" : busy ? "Preparando…" : left > 0 ? `Prueba en ${left} s` : "Girar la ruleta"}
+        {spinning
+          ? "Girando…"
+          : busy
+            ? "Preparando…"
+            : left > 0
+              ? `Prueba en ${left} s`
+              : recoverOnly
+                ? "Ver mi resultado"
+                : "Girar la ruleta"}
       </button>
       {error && (
         <p className="rl-msg" role="alert">
@@ -508,7 +553,7 @@ function WinCard({ result, fresh }: { result: SpinResult; fresh: boolean }) {
 
 const initialRequest: RequestState = { status: "idle" };
 
-function RequestForm({ notice }: { notice?: "badlink" }) {
+function RequestForm({ notice, recoverOnly }: { notice?: "badlink"; recoverOnly: boolean }) {
   const [state, action, pending] = useActionState(requestRuletaLink, initialRequest);
   // Controlled so a rejected attempt keeps what was typed (React resets
   // uncontrolled fields after a form action). The purchase code lives only
@@ -581,6 +626,15 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
 
   return (
     <form action={action} className="rl-form" noValidate>
+      {recoverOnly && (
+        <div className="rl-banner">
+          <p className="rl-banner__title">¿Ya giraste hoy?</p>
+          <p>
+            Pide tu enlace con el mismo correo y el código de tu compra para ver tu
+            resultado. Ya no se pueden ganar premios nuevos.
+          </p>
+        </div>
+      )}
       {notice === "badlink" && (
         <p className="rl-banner" role="alert">
           Ese enlace venció o ya no sirve. Pide uno nuevo: tu resultado de hoy no cambia.
@@ -650,7 +704,13 @@ function RequestForm({ notice }: { notice?: "badlink" }) {
         </p>
       )}
       <button type="submit" className="rl-btn" disabled={pending || left > 0}>
-        {pending ? "Enviando…" : left > 0 ? `Prueba en ${left} s` : "Enviarme el enlace →"}
+        {pending
+          ? "Enviando…"
+          : left > 0
+            ? `Prueba en ${left} s`
+            : recoverOnly
+              ? "Recuperar mi resultado →"
+              : "Enviarme el enlace →"}
       </button>
       <p className="rl-note">
         Usamos tu correo solo para el giro y tu premio. Sin newsletter.{" "}

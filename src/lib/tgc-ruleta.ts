@@ -6,6 +6,11 @@
 //   POST /public/campaigns/tgc/roulette/request  JSON { email }
 //     202 { status: "accepted" } (also for repeats — no enumeration)
 //     → emails a link https://derivastudio.cl/ruleta#token=…
+//   GET  /public/campaigns/tgc/roulette/status   (no auth, never cached)
+//     200 { spin_limit, spins_left, legendary_left, rare_left,
+//           legendary_probability, rare_probability, win_probability,
+//           sold_out }  — probabilities are fractions 0..1 for the NEXT spin
+//     410 outside hours · 503 unavailable. Read via /api/ruleta/status.
 //   POST /public/campaigns/tgc/roulette/spin     JSON { token }
 //     200 { outcome: "legendary"|"rare"|"none", replay: boolean,
 //           short_code?, qr_payload_url?, expires_at? }
@@ -39,11 +44,17 @@ export const RESEND_COOLDOWN_S = 60;
 /** Session-only memory of the last result, so the QR survives a reload. */
 export const RULETA_RESULT_KEY = "deriva.tgc.ruleta.result";
 
-/** One line per rule, shown on the page (provisional until final odds). */
+/** Hard cap on completed spins for the day; Go enforces it. */
+export const RULETA_SPIN_LIMIT = 150;
+/** Packs per tier for the whole day (Sunday 20 Dec). */
+export const RULETA_PACKS_PER_TIER = 5;
+
+/** One line per rule, shown on the page and in the link email. */
 export const RULETA_TERMS = [
   "Cada giro necesita una compra de hoy en Deriva, entre 11:00 y 20:00. Cada compra sirve para un solo giro.",
   "Un giro por correo verificado, cada día.",
-  "El domingo 20 de diciembre hay 5 pulls legendarios y 5 raros en total. La mayoría de los giros no tiene premio.",
+  "El domingo 20 de diciembre hay 150 giros en total y 5 pulls legendarios y 5 raros. Si se completan los 150 giros, se entregan los 10 premios; pueden acabarse antes.",
+  "Las probabilidades cambian después de cada giro completado, según los premios y giros que quedan. Pedir el enlace no reserva un premio ni un giro.",
   "El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.",
   `Retira tu premio ${RULETA_PICKUP}, ${RULETA_PICKUP_DEADLINE}.`
 ] as const;
@@ -102,6 +113,103 @@ export function purchaseCodeFromInput(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const t = raw.trim();
   return /^[A-Za-z0-9-]{1,64}$/.test(t) ? t : null;
+}
+
+// — Live status ————————————————————————————————————————————————————
+
+export type RuletaStatus = {
+  spinLimit: number;
+  spinsLeft: number;
+  legendaryLeft: number;
+  rareLeft: number;
+  /** Chances for the next spin, fractions 0..1. Null once nothing is left. */
+  legendaryProbability: number | null;
+  rareProbability: number | null;
+  winProbability: number | null;
+  /** No prize can be won any more (packs gone or spins used up). */
+  soldOut: boolean;
+};
+
+export type StatusState =
+  | { status: "loading" }
+  | { status: "live"; data: RuletaStatus; at: number }
+  | { status: "closed" }
+  | { status: "unavailable" };
+
+const count = (v: unknown, max: number) =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max ? v : null;
+const fraction = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
+
+/**
+ * Validates a 200 status body. Anything malformed is null (shown as
+ * "unavailable", never as invented odds). Once sold out, or once the spins or
+ * both tiers are gone, the chances are dropped: the page never shows odds for
+ * a prize that can't be won.
+ */
+export function parseStatusBody(body: unknown): RuletaStatus | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const spinLimit = count(b.spin_limit, 100000);
+  if (spinLimit === null || spinLimit === 0) return null;
+  const spinsLeft = count(b.spins_left, spinLimit);
+  const legendaryLeft = count(b.legendary_left, 1000);
+  const rareLeft = count(b.rare_left, 1000);
+  if (spinsLeft === null || legendaryLeft === null || rareLeft === null) return null;
+  if (typeof b.sold_out !== "boolean") return null;
+  const soldOut = b.sold_out || spinsLeft === 0 || legendaryLeft + rareLeft === 0;
+  if (soldOut) {
+    return {
+      spinLimit, spinsLeft, legendaryLeft, rareLeft,
+      legendaryProbability: null, rareProbability: null, winProbability: null, soldOut: true
+    };
+  }
+  const legendaryProbability = fraction(b.legendary_probability);
+  const rareProbability = fraction(b.rare_probability);
+  const winProbability = fraction(b.win_probability);
+  if (legendaryProbability === null || rareProbability === null || winProbability === null) return null;
+  return {
+    spinLimit, spinsLeft, legendaryLeft, rareLeft,
+    // A tier with no packs left can't be won, whatever the number says.
+    legendaryProbability: legendaryLeft === 0 ? 0 : legendaryProbability,
+    rareProbability: rareLeft === 0 ? 0 : rareProbability,
+    winProbability,
+    soldOut: false
+  };
+}
+
+export function statusStateFromResponse(status: number, body: unknown, now = Date.now()): StatusState {
+  if (status === 200) {
+    const data = parseStatusBody(body);
+    return data ? { status: "live", data, at: now } : { status: "unavailable" };
+  }
+  if (status === 410) return { status: "closed" };
+  return { status: "unavailable" };
+}
+
+/** Back to the wire shape, for the Next proxy to pass on a validated body. */
+export function statusToWire(s: RuletaStatus) {
+  return {
+    spin_limit: s.spinLimit,
+    spins_left: s.spinsLeft,
+    legendary_left: s.legendaryLeft,
+    rare_left: s.rareLeft,
+    legendary_probability: s.legendaryProbability,
+    rare_probability: s.rareProbability,
+    win_probability: s.winProbability,
+    sold_out: s.soldOut
+  };
+}
+
+const pct1 = new Intl.NumberFormat("es-CL", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct0 = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 0 });
+
+/** A 0..1 chance as Chilean percent (es-CL CLDR): "3,3%", "100%", "0%", "<0,1%". */
+export function formatChance(p: number): string {
+  if (p <= 0) return pct0.format(0);
+  if (p >= 1) return pct0.format(1);
+  if (p < 0.0005) return `<${pct1.format(0.001)}`;
+  return pct1.format(p);
 }
 
 // — Spin ——————————————————————————————————————————————————————————
@@ -206,9 +314,9 @@ export function tokenFromHash(hash: string): string | null {
 /**
  * Wheel faces, clockwise from 12 o'clock, with their arc in degrees. The
  * prize slices are deliberately thin so the wheel never suggests equal odds
- * (real odds start at 5/180 each — 5 packs per tier over ~180 expected
- * verified spins, about 2.8% / 2.8% / 94.4% — and move with the stock left; the
- * backend decides). Sums to 360.
+ * (real odds start at 5/150 each — 5 packs per tier over a hard cap of
+ * 150 spins, about 3.3% / 3.3% / 93.3% — and move after every completed spin;
+ * the backend decides and /api/ruleta/status shows the live numbers). Sums to 360.
  */
 export const SEGMENTS: readonly { outcome: RuletaOutcome; deg: number }[] = [
   { outcome: "legendary", deg: 14 },

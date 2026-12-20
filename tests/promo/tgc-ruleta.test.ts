@@ -20,6 +20,11 @@ import {
   serializeResult,
   spinStateFromResponse,
   tokenFromHash,
+  formatChance,
+  parseStatusBody,
+  statusStateFromResponse,
+  statusToWire,
+  RULETA_TERMS,
   type RuletaOutcome
 } from "../../src/lib/tgc-ruleta";
 
@@ -185,4 +190,88 @@ test("an expired prize is hidden on reload", () => {
   );
   assert.equal(readCachedResult(raw, morning)?.outcome, "legendary");
   assert.equal(readCachedResult(raw, late), null);
+});
+
+// — Live status (150-spin hard cap) ————————————————————————————————
+
+const fresh150 = {
+  spin_limit: 150,
+  spins_left: 150,
+  legendary_left: 5,
+  rare_left: 5,
+  legendary_probability: 0.03333333333333333,
+  rare_probability: 0.03333333333333333,
+  win_probability: 0.06666666666666667,
+  sold_out: false
+};
+
+test("status: the opening contract parses and round-trips", () => {
+  const s = parseStatusBody(fresh150);
+  assert.ok(s);
+  assert.equal(s.spinsLeft, 150);
+  assert.equal(s.soldOut, false);
+  assert.deepEqual(statusToWire(s), fresh150);
+});
+
+test("status: malformed bodies are rejected, never shown as odds", () => {
+  for (const bad of [
+    null,
+    {},
+    { ...fresh150, spin_limit: 0 },
+    { ...fresh150, spins_left: 151 },
+    { ...fresh150, spins_left: -1 },
+    { ...fresh150, legendary_left: 2.5 },
+    { ...fresh150, win_probability: 1.2 },
+    { ...fresh150, rare_probability: "0.03" },
+    { ...fresh150, sold_out: "false" }
+  ]) {
+    assert.equal(parseStatusBody(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("status: sold out drops every chance, even if numbers came along", () => {
+  const s = parseStatusBody({ ...fresh150, legendary_left: 0, rare_left: 0, sold_out: true });
+  assert.ok(s);
+  assert.equal(s.soldOut, true);
+  assert.equal(s.winProbability, null);
+  assert.equal(s.legendaryProbability, null);
+  // No spins left also means no new play, whatever the flag says.
+  const capped = parseStatusBody({ ...fresh150, spins_left: 0 });
+  assert.equal(capped?.soldOut, true);
+  // Probabilities may be absent once sold out.
+  const bare = parseStatusBody({ spin_limit: 150, spins_left: 40, legendary_left: 0, rare_left: 0, sold_out: true });
+  assert.equal(bare?.soldOut, true);
+});
+
+test("status: an empty tier shows 0 % even if Go sent a number", () => {
+  const s = parseStatusBody({ ...fresh150, legendary_left: 0, legendary_probability: 0.02 });
+  assert.equal(s?.legendaryProbability, 0);
+  assert.equal(s?.soldOut, false);
+});
+
+test("status: HTTP mapping", () => {
+  assert.equal(statusStateFromResponse(200, fresh150).status, "live");
+  assert.equal(statusStateFromResponse(200, { nope: 1 }).status, "unavailable");
+  assert.equal(statusStateFromResponse(410, null).status, "closed");
+  assert.equal(statusStateFromResponse(503, null).status, "unavailable");
+  assert.equal(statusStateFromResponse(500, null).status, "unavailable");
+});
+
+test("formatChance writes Chilean percentages", () => {
+  const nb = (x: string) => x.replace(/\u00a0/g, " ");
+  assert.equal(nb(formatChance(0.03333333333333333)), "3,3%");
+  assert.equal(nb(formatChance(0.06666666666666667)), "6,7%");
+  assert.equal(nb(formatChance(0)), "0%");
+  assert.equal(nb(formatChance(1)), "100%");
+  assert.equal(nb(formatChance(0.5)), "50,0%");
+  assert.equal(nb(formatChance(0.0001)), "<0,1%");
+});
+
+test("terms state the Sunday cap, prizes and that a link reserves nothing", () => {
+  const all = RULETA_TERMS.join(" ");
+  assert.match(all, /domingo 20 de diciembre hay 150 giros/);
+  assert.match(all, /5 pulls legendarios y 5 raros/);
+  assert.match(all, /cambian después de cada giro completado/);
+  assert.match(all, /no reserva un premio ni un giro/);
+  assert.match(all, /compra de hoy en Deriva/);
 });
