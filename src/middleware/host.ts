@@ -61,8 +61,8 @@ const LANDING_PREFIXES = [
   // printed with this URL; never rename. Was listed as shared infra for a
   // public/promo folder that never existed, which also served it on app.
   "/promo",
-  // Trading Fest prize roulette. The verification email links here
-  // (derivastudio.cl/ruleta#token=…); never rename while links are live.
+  // Trading Fest prize roulette (instant play after purchase validation).
+  // Printed material points here; never rename while the event is live.
   "/ruleta"
 ] as const;
 

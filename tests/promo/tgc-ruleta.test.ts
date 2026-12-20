@@ -4,7 +4,6 @@ import {
   PEG_ANGLES,
   SEGMENTS,
   SEGMENT_STARTS,
-  STRIP_TOKEN_SCRIPT,
   segmentAtRotation,
   spinAngleAt,
   spinDuration,
@@ -14,12 +13,16 @@ import {
   parseSpinBody,
   purchaseCodeFromInput,
   readCachedResult,
-  requestStateFromStatus,
+  requestStateFromResponse,
+  parseGrantBody,
+  readSavedGrant,
+  serializeGrant,
+  isGrantExpired,
+  isAcceptableEmail,
   safeQrUrl,
   santiagoDay,
   serializeResult,
   spinStateFromResponse,
-  tokenFromHash,
   formatChance,
   parseStatusBody,
   statusStateFromResponse,
@@ -107,15 +110,54 @@ test("purchase code: trimmed letters, digits and hyphens, 1-64", () => {
   assert.equal(purchaseCodeFromInput(42), null);
 });
 
-test("request status mapping", () => {
-  assert.deepEqual(requestStateFromStatus(202, "a@b.cl"), { status: "accepted", email: "a@b.cl" });
-  assert.equal(requestStateFromStatus(400, "x").status, "invalid");
-  assert.deepEqual(requestStateFromStatus(422, "x"), { status: "purchase" });
-  assert.equal(requestStateFromStatus(409, "x").status, "soldout");
-  assert.equal(requestStateFromStatus(410, "x").status, "closed");
-  assert.deepEqual(requestStateFromStatus(429, "x", "60"), { status: "throttled", retryAfter: 60 });
-  assert.deepEqual(requestStateFromStatus(503, "x"), { status: "unavailable", retryAfter: 30 });
-  assert.equal(requestStateFromStatus(500, "x").status, "error");
+const grantBody = { token: "tok_abcdef123456", expires_at: "2026-12-20T15:10:00Z", replay: false };
+
+test("request status mapping: 200 hands back a turn, never an email", () => {
+  assert.deepEqual(requestStateFromResponse(200, grantBody), {
+    status: "granted",
+    grant: { token: "tok_abcdef123456", expiresAt: "2026-12-20T15:10:00Z", replay: false }
+  });
+  assert.equal(requestStateFromResponse(200, { ...grantBody, replay: true }).status, "granted");
+  assert.equal(requestStateFromResponse(202, { status: "accepted" }).status, "error");
+  assert.equal(requestStateFromResponse(400, null).status, "invalid");
+  assert.deepEqual(requestStateFromResponse(422, null), { status: "purchase" });
+  assert.equal(requestStateFromResponse(409, null).status, "soldout");
+  assert.equal(requestStateFromResponse(410, null).status, "closed");
+  assert.deepEqual(requestStateFromResponse(429, null, "60"), { status: "throttled", retryAfter: 60 });
+  assert.deepEqual(requestStateFromResponse(503, null), { status: "unavailable", retryAfter: 30 });
+  assert.equal(requestStateFromResponse(500, null).status, "error");
+});
+
+test("grant body: malformed tokens, dates or replay flags are rejected", () => {
+  for (const bad of [
+    null,
+    {},
+    { ...grantBody, token: "short" },
+    { ...grantBody, token: "<script>alert(1)</script>" },
+    { ...grantBody, expires_at: "mañana" },
+    { ...grantBody, replay: "false" },
+    { token: grantBody.token, expires_at: grantBody.expires_at }
+  ]) {
+    assert.equal(parseGrantBody(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("saved grant survives a reload only while it is valid", () => {
+  const g = parseGrantBody(grantBody)!;
+  const raw = serializeGrant(g);
+  const before = Date.parse("2026-12-20T15:00:00Z");
+  const after = Date.parse("2026-12-20T15:10:01Z");
+  assert.deepEqual(readSavedGrant(raw, before), g);
+  assert.equal(readSavedGrant(raw, after), null);
+  assert.equal(isGrantExpired(g, after), true);
+  assert.equal(readSavedGrant("{not json", before), null);
+  assert.equal(readSavedGrant(null, before), null);
+});
+
+test("emails with wildcard characters are refused before Go", () => {
+  assert.equal(isAcceptableEmail("ana@correo.cl"), true);
+  assert.equal(isAcceptableEmail("*@correo.cl"), false);
+  assert.equal(isAcceptableEmail("an?a@correo.cl"), false);
 });
 
 test("spin status mapping, including 403 as a bad link", () => {
@@ -156,15 +198,6 @@ test("win body keeps code, our-domain QR and expiry", () => {
   });
   assert.equal(safeQrUrl("http://admin.derivastudio.cl/x"), undefined);
   assert.equal(safeQrUrl("https://derivastudio.cl.evil.com/x"), undefined);
-});
-
-test("token comes only from the fragment and must look like a token", () => {
-  assert.equal(tokenFromHash("#token=abcDEF123_-.~"), "abcDEF123_-.~");
-  assert.equal(tokenFromHash("#token=short"), null);
-  assert.equal(tokenFromHash("#token=<script>alert(1)</script>"), null);
-  assert.equal(tokenFromHash(""), null);
-  assert.ok(STRIP_TOKEN_SCRIPT.includes("history.replaceState"));
-  assert.ok(STRIP_TOKEN_SCRIPT.includes("deriva.tgc.ruleta.result"));
 });
 
 test("cached result only survives within the same Santiago day", () => {
@@ -267,11 +300,13 @@ test("formatChance writes Chilean percentages", () => {
   assert.equal(nb(formatChance(0.0001)), "<0,1%");
 });
 
-test("terms state the Sunday cap, prizes and that a link reserves nothing", () => {
+test("terms state the Sunday cap, prizes, and no links or emails", () => {
   const all = RULETA_TERMS.join(" ");
   assert.match(all, /domingo 20 de diciembre hay 150 giros/);
   assert.match(all, /5 pulls legendarios y 5 raros/);
   assert.match(all, /cambian después de cada giro completado/);
   assert.match(all, /no reserva un premio ni un giro/);
+  assert.match(all, /sin una oportunidad nueva/);
+  assert.doesNotMatch(all, /enlace|te enviamos/i);
   assert.match(all, /compra de hoy en Deriva/);
 });

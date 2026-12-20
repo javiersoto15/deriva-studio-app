@@ -5,21 +5,23 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { formatRewardDate } from "../../../src/lib/reward-display";
 import {
   PRIZES,
-  RESEND_COOLDOWN_S,
+  RULETA_GRANT_KEY,
   RULETA_PICKUP_DEADLINE,
   RULETA_RESULT_KEY,
   RULETA_TERMS,
-  RULETA_TOKEN_KEY,
   RULETA_WINDOW_LABEL,
   isExpired,
+  isGrantExpired,
+  readSavedGrant,
+  serializeGrant,
   landingRotation,
   readCachedResult,
   segmentAtRotation,
   spinDuration,
   spinPlan,
   serializeResult,
-  tokenFromHash,
   type RequestState,
+  type RuletaGrant,
   type RuletaOutcome,
   type SpinResult,
   type SpinState,
@@ -34,8 +36,8 @@ import { createWheelSound, resumeWheelSound, silenceWheelSound } from "./wheel-s
 
 type Phase =
   | { kind: "boot" }
-  | { kind: "request"; notice?: "badlink" }
-  | { kind: "ready"; error?: SpinState }
+  | { kind: "request"; notice?: "expired" }
+  | { kind: "ready"; replay: boolean; error?: SpinState }
   | { kind: "spinning"; result: SpinResult }
   | { kind: "result"; result: SpinResult }
   | { kind: "soldout" }
@@ -81,7 +83,7 @@ export function Ruleta() {
   const [highlight, setHighlight] = useState<number | null>(null);
   const [fresh, setFresh] = useState(false); // a win revealed by this spin, not a replay
   const [sound, setSound] = useState(true);
-  const tokenRef = useRef<string | null>(null);
+  const grantRef = useRef<RuletaGrant | null>(null);
   const settleTimer = useRef<number | null>(null);
   const wheelRef = useRef<WheelHandle>(null);
   const soundRef = useRef(true);
@@ -96,20 +98,13 @@ export function Ruleta() {
   // spinning still return today's result, but nothing invites new play.
   const soldOutLive = liveShown.status === "live" && liveShown.data.soldOut;
 
-  // Boot: the inline script already moved #token= into sessionStorage. This
-  // repeats it in case that script didn't run, then decides the first view.
+  // Boot: a reload restores this tab's unspun turn (sessionStorage only) or
+  // today's result; otherwise the purchase form.
   useEffect(() => {
     const store = session();
-    const fromHash = tokenFromHash(window.location.hash);
-    if (window.location.hash) {
-      history.replaceState(history.state, "", window.location.pathname + window.location.search);
-    }
-    if (fromHash) {
-      store?.setItem(RULETA_TOKEN_KEY, fromHash);
-      store?.removeItem(RULETA_RESULT_KEY);
-    }
-    const token = fromHash ?? store?.getItem(RULETA_TOKEN_KEY) ?? null;
-    tokenRef.current = token;
+    const grant = readSavedGrant(store?.getItem(RULETA_GRANT_KEY) ?? null);
+    if (!grant) store?.removeItem(RULETA_GRANT_KEY);
+    grantRef.current = grant;
 
     try {
       if (window.localStorage.getItem(SOUND_KEY) === "off") setSound(false);
@@ -118,20 +113,40 @@ export function Ruleta() {
     }
 
     const cached = readCachedResult(store?.getItem(RULETA_RESULT_KEY) ?? null);
-    if (cached) {
+    if (cached && !grant) {
       const at = landingRotation(cached.outcome, 0, Math.random(), 0);
       wheelRef.current?.setAngle(at);
       setHighlight(segmentAtRotation(at));
       setPhase({ kind: "result", result: cached });
     } else {
       store?.removeItem(RULETA_RESULT_KEY);
-      setPhase(token ? { kind: "ready" } : { kind: "request" });
+      setPhase(grant ? { kind: "ready", replay: grant.replay } : { kind: "request" });
     }
   }, []);
 
-  const forgetToken = useCallback(() => {
-    session()?.removeItem(RULETA_TOKEN_KEY);
-    tokenRef.current = null;
+  // Go validated the purchase and handed back a turn: show the wheel with an
+  // explicit Girar (or "Ver mi resultado" for a replay). No email, no link.
+  const onGranted = useCallback((grant: RuletaGrant) => {
+    const store = session();
+    store?.removeItem(RULETA_RESULT_KEY);
+    store?.setItem(RULETA_GRANT_KEY, serializeGrant(grant));
+    grantRef.current = grant;
+    setFresh(false);
+    setHighlight(null);
+    setPhase({ kind: "ready", replay: grant.replay });
+    // Bring the wheel up (the form sits below it on phones) and hand focus
+    // to its button, so the next step is right there.
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector(".rl-stage")
+        ?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      document.querySelector<HTMLButtonElement>(".rl-hub--go")?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const forgetGrant = useCallback(() => {
+    session()?.removeItem(RULETA_GRANT_KEY);
+    grantRef.current = null;
   }, []);
 
   const reveal = useCallback((result: SpinResult, at: number, celebrate: boolean, spinId?: number) => {
@@ -167,12 +182,17 @@ export function Ruleta() {
   };
 
   async function spin() {
-    const token = tokenRef.current;
-    if (!token || busy) return;
+    const grant = grantRef.current;
+    if (!grant || busy) return;
+    if (isGrantExpired(grant)) {
+      forgetGrant();
+      setPhase({ kind: "request", notice: "expired" });
+      return;
+    }
     setBusy(true);
     let state: SpinState;
     try {
-      state = await spinRuleta(token);
+      state = await spinRuleta(grant.token);
     } catch {
       state = { status: "error" };
     }
@@ -182,6 +202,7 @@ export function Ruleta() {
     switch (state.status) {
       case "result": {
         const result = state.result;
+        forgetGrant(); // single use: the result is what survives a reload now
         session()?.setItem(RULETA_RESULT_KEY, serializeResult(result));
         const wheel = wheelRef.current;
         const reduced = prefersReducedMotion();
@@ -208,8 +229,8 @@ export function Ruleta() {
         return;
       }
       case "badlink":
-        forgetToken();
-        setPhase({ kind: "request", notice: "badlink" });
+        forgetGrant();
+        setPhase({ kind: "request", notice: "expired" });
         return;
       case "soldout":
         setPhase({ kind: "soldout" });
@@ -218,13 +239,15 @@ export function Ruleta() {
         setPhase({ kind: "closed" });
         return;
       default:
-        setPhase({ kind: "ready", error: state });
+        setPhase({ kind: "ready", replay: grant.replay, error: state });
     }
   }
 
   const spinning = phase.kind === "spinning";
   const won = phase.kind === "result" && phase.result.outcome !== "none" ? phase.result.outcome : null;
   const canSpin = phase.kind === "ready" && !busy && !(phase.error && "retryAfter" in phase.error);
+  // A replay grant or a sold-out day only retrieves today's result.
+  const recoverOnly = soldOutLive || (phase.kind === "ready" && phase.replay);
   const hub =
     phase.kind === "ready" ? (
       <button
@@ -232,9 +255,9 @@ export function Ruleta() {
         className="rl-hub rl-hub--go"
         onClick={spin}
         disabled={!canSpin}
-        aria-label={soldOutLive ? "Ver mi resultado" : "Girar la ruleta"}
+        aria-label={recoverOnly ? "Ver mi resultado" : "Girar la ruleta"}
       >
-        {busy ? "…" : soldOutLive ? "Ver" : "Girar"}
+        {busy ? "…" : recoverOnly ? "Ver" : "Girar"}
       </button>
     ) : (
       <span className="rl-hub" aria-hidden="true">
@@ -254,7 +277,7 @@ export function Ruleta() {
           <p className="rl-deck">
             {soldOutLive
               ? "Ya se entregaron los 10 premios. Si giraste hoy, aquí puedes recuperar tu resultado."
-              : "Compra en Deriva, ingresa tu correo y el código de tu comprobante, y te enviamos un enlace para girar."}
+              : "Compra en Deriva, ingresa tu correo y el código de tu comprobante, y gira de inmediato."}
           </p>
         )}
       </section>
@@ -297,10 +320,13 @@ export function Ruleta() {
         {(phase.kind === "request" || phase.kind === "ready" || phase.kind === "spinning") && (
           <LiveOdds state={liveShown} />
         )}
-        {phase.kind === "request" && <RequestForm notice={phase.notice} recoverOnly={soldOutLive} />}
+        {phase.kind === "request" && (
+          <RequestForm notice={phase.notice} recoverOnly={soldOutLive} onGranted={onGranted} />
+        )}
         {(phase.kind === "ready" || phase.kind === "spinning") && (
           <SpinCard
-            recoverOnly={soldOutLive}
+            recoverOnly={recoverOnly}
+            replay={phase.kind === "ready" && phase.replay}
             error={phase.kind === "ready" ? phase.error : undefined}
             busy={busy}
             spinning={spinning}
@@ -384,12 +410,14 @@ function Prizes() {
 
 function SpinCard({
   recoverOnly,
+  replay,
   error,
   busy,
   spinning,
   onSpin
 }: {
   recoverOnly: boolean;
+  replay: boolean;
   error?: SpinState;
   busy: boolean;
   spinning: boolean;
@@ -401,8 +429,15 @@ function SpinCard({
   const disabled = busy || spinning || left > 0;
   return (
     <div className="rl-card rl-card--plain">
-      <p className="rl-label rl-label--ochre">Correo verificado</p>
-      {recoverOnly ? (
+      <p className="rl-label rl-label--ochre">Compra validada</p>
+      {replay ? (
+        <>
+          <h2 className="rl-card__title">Ya tienes un giro de hoy.</h2>
+          <p className="rl-card__body">
+            Toca el botón para ver tu resultado. No es una oportunidad nueva.
+          </p>
+        </>
+      ) : recoverOnly ? (
         <>
           <h2 className="rl-card__title">Ya no quedan premios.</h2>
           <p className="rl-card__body">
@@ -544,8 +579,8 @@ function WinCard({ result, fresh }: { result: SpinResult; fresh: boolean }) {
         </div>
       </dl>
       <p className="rl-note">
-        Si cierras esta página, pide otro enlace con el mismo correo: verás el mismo
-        premio.
+        Si cierras esta página, ingresa otra vez el mismo correo y código: verás el
+        mismo premio.
       </p>
     </div>
   );
@@ -553,58 +588,57 @@ function WinCard({ result, fresh }: { result: SpinResult; fresh: boolean }) {
 
 const initialRequest: RequestState = { status: "idle" };
 
-function RequestForm({ notice, recoverOnly }: { notice?: "badlink"; recoverOnly: boolean }) {
+function RequestForm({
+  notice,
+  recoverOnly,
+  onGranted
+}: {
+  notice?: "expired";
+  recoverOnly: boolean;
+  onGranted: (grant: RuletaGrant) => void;
+}) {
   const [state, action, pending] = useActionState(requestRuletaLink, initialRequest);
   // Controlled so a rejected attempt keeps what was typed (React resets
   // uncontrolled fields after a form action). The purchase code lives only
   // here, in memory: no storage, URL or analytics, gone when the form is.
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const retry =
-    state.status === "throttled" || state.status === "unavailable"
-      ? state.retryAfter
-      : state.status === "accepted"
-        ? RESEND_COOLDOWN_S
-        : 0;
+  const retry = state.status === "throttled" || state.status === "unavailable" ? state.retryAfter : 0;
   const left = useCountdown(retry, state);
+  // A sold-out / closed answer can be set aside to fix a typo: the exact
+  // email + receipt that already played still recovers its result.
+  const [dismissed, setDismissed] = useState<RequestState | null>(null);
+  const retryOther = (
+    <button type="button" className="rl-btn rl-btn--ghost" onClick={() => setDismissed(state)}>
+      Revisar correo o código
+    </button>
+  );
 
-  if (state.status === "soldout") {
+  // A validated purchase goes straight to the wheel.
+  useEffect(() => {
+    if (state.status === "granted") onGranted(state.grant);
+  }, [state, onGranted]);
+
+  if (state.status === "soldout" && dismissed !== state) {
     return (
       <div className="rl-card" role="status">
         <p className="rl-label rl-label--ochre">Premios agotados</p>
         <h2 className="rl-card__title">Se acabaron los pulls.</h2>
         <p className="rl-card__body">
-          Ya entregamos los 5 legendarios y los 5 raros. No quedan más premios.
+          Ya entregamos los 5 legendarios y los 5 raros. Si ya giraste hoy, revisa que el
+          correo y el código sean los mismos que usaste.
         </p>
+        {retryOther}
       </div>
     );
   }
-  if (state.status === "closed") {
+  if (state.status === "closed" && dismissed !== state) {
     return (
       <div className="rl-card" role="status">
         <p className="rl-label rl-label--ochre">Ruleta cerrada</p>
         <h2 className="rl-card__title">Ahora no se puede girar.</h2>
         <p className="rl-card__body">La ruleta funciona el {RULETA_WINDOW_LABEL}.</p>
-      </div>
-    );
-  }
-  if (state.status === "accepted") {
-    return (
-      <div className="rl-card" role="status" aria-live="polite">
-        <p className="rl-label rl-label--ochre">Revisa tu correo</p>
-        <h2 className="rl-card__title">Te enviamos el enlace.</h2>
-        <p className="rl-card__body">
-          Abre el correo que llegó a <strong>{state.email || "tu correo"}</strong> en este
-          teléfono y toca «Abrir la ruleta». El enlace dura 15 minutos. Si no aparece,
-          revisa spam o promociones.
-        </p>
-        <form action={action} className="rl-form rl-form--inline">
-          <input type="hidden" name="email" value={state.email} />
-          <input type="hidden" name="transaction_code" value={code} />
-          <button type="submit" className="rl-btn rl-btn--ghost" disabled={pending || left > 0}>
-            {pending ? "Enviando…" : left > 0 ? `Reenviar en ${left} s` : "Reenviar enlace"}
-          </button>
-        </form>
+        {retryOther}
       </div>
     );
   }
@@ -613,16 +647,17 @@ function RequestForm({ notice, recoverOnly }: { notice?: "badlink"; recoverOnly:
   const codeBad = state.status === "badcode" || state.status === "purchase";
   const message =
     state.status === "invalid"
-      ? "Revisa el correo: parece que le falta algo."
+      ? "Revisa el correo: parece que le falta algo o tiene caracteres que no sirven."
       : state.status === "badcode"
         ? "Revisa el código: usa solo letras, números y guiones, tal como aparece en tu comprobante."
         : state.status === "throttled"
-        ? `Ya pediste un enlace hace poco. Prueba otra vez en ${left} s.`
-        : state.status === "unavailable"
-          ? `No pudimos revisar tu compra en este momento. Prueba otra vez en ${left} s con el mismo código.`
-          : state.status === "error"
-            ? "No pudimos conectarnos. Revisa tu señal y vuelve a intentarlo."
-            : null;
+          ? `Hiciste varios intentos seguidos. Prueba otra vez en ${left} s.`
+          : state.status === "unavailable"
+            ? `No pudimos revisar tu compra en este momento. Prueba otra vez en ${left} s con el mismo código.`
+            : state.status === "error"
+              ? "No pudimos conectarnos. Revisa tu señal y vuelve a intentarlo."
+              : null;
+  const busy = pending || state.status === "granted";
 
   return (
     <form action={action} className="rl-form" noValidate>
@@ -630,23 +665,24 @@ function RequestForm({ notice, recoverOnly }: { notice?: "badlink"; recoverOnly:
         <div className="rl-banner">
           <p className="rl-banner__title">¿Ya giraste hoy?</p>
           <p>
-            Pide tu enlace con el mismo correo y el código de tu compra para ver tu
-            resultado. Ya no se pueden ganar premios nuevos.
+            Ingresa el mismo correo y el código de tu compra para ver tu resultado. Ya no se
+            pueden ganar premios nuevos.
           </p>
         </div>
       )}
-      {notice === "badlink" && (
+      {notice === "expired" && (
         <p className="rl-banner" role="alert">
-          Ese enlace venció o ya no sirve. Pide uno nuevo: tu resultado de hoy no cambia.
+          Tu turno para girar venció. Ingresa otra vez el mismo correo y código para
+          continuar.
         </p>
       )}
       {state.status === "purchase" && (
         <div className="rl-banner" role="alert" id="rl-code-msg">
-          <p className="rl-banner__title">No pudimos validar esa compra.</p>
+          <p className="rl-banner__title">No pudimos validar ese correo o esa compra.</p>
           <p>
             Revisa que el código sea el de tu comprobante SumUp, de una compra de hoy en
-            Deriva entre 11:00 y 20:00, y que no se haya usado en otro giro. Si sigue sin
-            funcionar, pregunta en el carro de Deriva.
+            Deriva entre 11:00 y 20:00, y que el correo y la compra no se hayan usado en
+            otro giro. Si sigue sin funcionar, pregunta en el carro de Deriva.
           </p>
         </div>
       )}
@@ -703,14 +739,14 @@ function RequestForm({ notice, recoverOnly }: { notice?: "badlink"; recoverOnly:
           {message}
         </p>
       )}
-      <button type="submit" className="rl-btn" disabled={pending || left > 0}>
-        {pending
-          ? "Enviando…"
+      <button type="submit" className="rl-btn" disabled={busy || left > 0}>
+        {busy
+          ? "Validando…"
           : left > 0
             ? `Prueba en ${left} s`
             : recoverOnly
               ? "Recuperar mi resultado →"
-              : "Enviarme el enlace →"}
+              : "Validar compra y girar →"}
       </button>
       <p className="rl-note">
         Usamos tu correo solo para el giro y tu premio. Sin newsletter.{" "}

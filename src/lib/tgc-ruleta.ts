@@ -3,9 +3,13 @@
 // Free of server-only imports so tests and the client page can both use it.
 //
 // BACKEND CONTRACT (owned by 13_companion_backend — Go decides everything):
-//   POST /public/campaigns/tgc/roulette/request  JSON { email }
-//     202 { status: "accepted" } (also for repeats — no enumeration)
-//     → emails a link https://derivastudio.cl/ruleta#token=…
+//   POST /public/campaigns/tgc/roulette/request  JSON { email, transaction_code }
+//     200 { token, expires_at (RFC3339), replay } — no-store. No email is
+//     sent: the token comes straight back and the visitor spins right here.
+//     replay=true: this exact email + receipt already has a grant/result
+//     (e.g. after sellout); /spin returns that result, never a new chance.
+//     400 invalid email · 422 purchase/email invalid or already used
+//     (generic) · 409 sold out · 410 closed · 429 / 503 retry-after
 //   GET  /public/campaigns/tgc/roulette/status   (no auth, never cached)
 //     200 { spin_limit, spins_left, legendary_left, rare_left,
 //           legendary_probability, rare_probability, win_probability,
@@ -14,13 +18,18 @@
 //   POST /public/campaigns/tgc/roulette/spin     JSON { token }
 //     200 { outcome: "legendary"|"rare"|"none", replay: boolean,
 //           short_code?, qr_payload_url?, expires_at? }
-//   400 invalid · 403 invalid link · 409 sold out · 410 closed
+//   400 invalid · 403 expired/invalid token · 409 sold out · 410 closed
 //   429 throttled · 503 unavailable (retry after ~30 s)
 // The server picks the outcome; the wheel only animates to what it returned.
 
 import { DEFAULT_RETRY_AFTER_S, parseRetryAfter } from "./tgc-promo";
 
-export const RULETA_TOKEN_KEY = "deriva.tgc.ruleta.token";
+/**
+ * Tab-scoped (sessionStorage) copy of the current grant, so a reload doesn't
+ * lose an unspun turn. Never localStorage, a cookie, a URL or a log; cleared
+ * on result, 403 and expiry.
+ */
+export const RULETA_GRANT_KEY = "deriva.tgc.ruleta.grant";
 
 export type RuletaOutcome = "legendary" | "rare" | "none";
 
@@ -38,9 +47,6 @@ export const RULETA_PICKUP_DEADLINE = "el mismo día, antes de las 20:00";
 export const RULETA_WINDOW_LABEL =
   "domingo 20 de diciembre, de 11:00 a 20:00";
 
-/** Seconds before the page offers to send the link again. */
-export const RESEND_COOLDOWN_S = 60;
-
 /** Session-only memory of the last result, so the QR survives a reload. */
 export const RULETA_RESULT_KEY = "deriva.tgc.ruleta.result";
 
@@ -52,24 +58,27 @@ export const RULETA_PACKS_PER_TIER = 5;
 /** One line per rule, shown on the page and in the link email. */
 export const RULETA_TERMS = [
   "Cada giro necesita una compra de hoy en Deriva, entre 11:00 y 20:00. Cada compra sirve para un solo giro.",
-  "Un giro por correo verificado, cada día.",
+  "Un giro por correo. El correo y la compra se validan al instante y giras en esta misma pantalla.",
   "El domingo 20 de diciembre hay 150 giros en total y 5 pulls legendarios y 5 raros. Si se completan los 150 giros, se entregan los 10 premios; pueden acabarse antes.",
-  "Las probabilidades cambian después de cada giro completado, según los premios y giros que quedan. Pedir el enlace no reserva un premio ni un giro.",
-  "El enlace del correo dura 15 minutos. Si vence, pide otro: tu resultado no cambia.",
+  "Las probabilidades cambian después de cada giro completado, según los premios y giros que quedan. Validar tu compra no reserva un premio ni un giro.",
+  "Si cierras la página o se vence tu turno, ingresa otra vez el mismo correo y código: verás tu giro o tu resultado, sin una oportunidad nueva.",
   `Retira tu premio ${RULETA_PICKUP}, ${RULETA_PICKUP_DEADLINE}.`
 ] as const;
 
-// — Request (email) ———————————————————————————————————————————————
+// — Request (email + purchase → grant) ————————————————————————————————
+
+/** A turn to spin, handed back by Go right after the purchase validates. */
+export type RuletaGrant = { token: string; expiresAt: string; replay: boolean };
 
 export type RequestState =
   | { status: "idle" }
-  | { status: "accepted"; email: string }
+  | { status: "granted"; grant: RuletaGrant }
   | { status: "invalid" }
   /** The purchase code isn't letters, digits and hyphens (checked before Go). */
   | { status: "badcode" }
-  /** Go 422: the purchase can't be used — unknown, not from today's event
-   *  hours, or already used. Deliberately one state: the page never says
-   *  which, so a code can't be probed for its owner or history. */
+  /** Go 422: the purchase or email can't be used — unknown, outside today's
+   *  hours, or already used with another pairing. Deliberately one state:
+   *  the page never says which, so nothing can be probed. */
   | { status: "purchase" }
   | { status: "soldout" }
   | { status: "closed" }
@@ -77,16 +86,53 @@ export type RequestState =
   | { status: "unavailable"; retryAfter: number }
   | { status: "error" };
 
-export function requestStateFromStatus(
+const TOKEN_RE = /^[A-Za-z0-9._~-]{8,512}$/;
+
+/** Validates a 200 grant body; anything else is null (shown as an error). */
+export function parseGrantBody(body: unknown): RuletaGrant | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const token = typeof b.token === "string" ? b.token.trim() : "";
+  if (!TOKEN_RE.test(token)) return null;
+  if (typeof b.expires_at !== "string" || Number.isNaN(Date.parse(b.expires_at))) return null;
+  if (typeof b.replay !== "boolean") return null;
+  return { token, expiresAt: b.expires_at, replay: b.replay };
+}
+
+export function isGrantExpired(grant: RuletaGrant, now: number = Date.now()): boolean {
+  return Date.parse(grant.expiresAt) <= now;
+}
+
+/** Reads the tab's saved grant, only if it is well-formed and not expired. */
+export function readSavedGrant(raw: string | null, now: number = Date.now()): RuletaGrant | null {
+  if (!raw) return null;
+  try {
+    const g = parseGrantBody(JSON.parse(raw));
+    return g && !isGrantExpired(g, now) ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+export function serializeGrant(g: RuletaGrant): string {
+  return JSON.stringify({ token: g.token, expires_at: g.expiresAt, replay: g.replay });
+}
+
+/** Emails Go rejects outright: wildcard characters are never valid here. */
+export function isAcceptableEmail(email: string): boolean {
+  return !/[*?]/.test(email);
+}
+
+export function requestStateFromResponse(
   status: number,
-  email: string,
+  body: unknown,
   retryAfterHeader: string | null = null
 ): RequestState {
   switch (status) {
-    case 200:
-    case 201:
-    case 202:
-      return { status: "accepted", email };
+    case 200: {
+      const grant = parseGrantBody(body);
+      return grant ? { status: "granted", grant } : { status: "error" };
+    }
     case 400:
       return { status: "invalid" };
     case 422:
@@ -224,7 +270,7 @@ export type SpinResult = {
 
 export type SpinState =
   | { status: "result"; result: SpinResult }
-  | { status: "badlink" } // 400 / 403 — token missing, malformed or not valid
+  | { status: "badlink" } // 400 / 403 — turn expired, malformed or not valid
   | { status: "soldout" }
   | { status: "closed" }
   | { status: "throttled"; retryAfter: number }
@@ -298,15 +344,6 @@ export function spinStateFromResponse(
     default:
       return { status: "error" };
   }
-}
-
-/** Pulls `token` out of a location hash like `#token=abc`. */
-export function tokenFromHash(hash: string): string | null {
-  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
-  const value = new URLSearchParams(raw).get("token");
-  if (!value) return null;
-  const t = value.trim();
-  return /^[A-Za-z0-9._~-]{8,512}$/.test(t) ? t : null;
 }
 
 // — Wheel geometry ——————————————————————————————————————————————————
@@ -469,7 +506,7 @@ export function serializeResult(result: SpinResult, now: Date = new Date()): str
 /**
  * The cached result from this session, only if it is from today (Santiago)
  * and still parses as a valid result. Yesterday's prize never shows on
- * Sunday's game; a fresh email link clears the cache before this runs.
+ * Sunday's game; a new grant clears the cache before this runs.
  */
 export function readCachedResult(raw: string | null, now: Date = new Date()): SpinResult | null {
   if (!raw) return null;
@@ -491,12 +528,3 @@ export function readCachedResult(raw: string | null, now: Date = new Date()): Sp
     return null;
   }
 }
-
-/**
- * Inline, pre-hydration: move `#token=` from the URL into sessionStorage and
- * strip the fragment before analytics or any other script can read it. A new
- * token supersedes any cached result. Mirrors tokenFromHash.
- */
-export const STRIP_TOKEN_SCRIPT = `(function(){try{var h=location.hash;if(!h||h.indexOf("token")<0)return;var t=new URLSearchParams(h.slice(1)).get("token");history.replaceState(history.state,"",location.pathname+location.search);if(t&&/^[A-Za-z0-9._~-]{8,512}$/.test(t.trim())){sessionStorage.setItem(${JSON.stringify(
-  RULETA_TOKEN_KEY
-)},t.trim());sessionStorage.removeItem(${JSON.stringify(RULETA_RESULT_KEY)});}}catch(e){}})();`;

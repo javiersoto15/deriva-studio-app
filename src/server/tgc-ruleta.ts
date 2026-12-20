@@ -1,17 +1,19 @@
 "use server";
 
 // /ruleta — Trading Fest prize roulette. Two thin proxies to the Go backend:
-// request a verification link (email + today's SumUp purchase code), then
-// spin with that link's token. Go owns purchase eligibility, odds, stock,
-// the result and the email. Neither call forwards or logs the visitor's IP
-// (only a local throttle key) and the purchase code is never logged, put in
-// a URL or stored — it goes once, in the POST body, to Go.
+// validate email + today's SumUp purchase code (Go answers with a turn
+// token right away — no email is sent), then spin with that token. Go owns
+// purchase eligibility, odds, stock and the result. Neither call forwards or
+// logs the visitor's IP (only a local throttle key); the purchase code and
+// the token are never logged or put in a URL — they travel only in POST
+// bodies and the server-action response.
 
 import { headers } from "next/headers";
 import { z } from "zod";
 import {
+  isAcceptableEmail,
   purchaseCodeFromInput,
-  requestStateFromStatus,
+  requestStateFromResponse,
   spinStateFromResponse,
   type RequestState,
   type SpinState
@@ -25,7 +27,7 @@ const requestThrottle = createVisitorThrottle({ windowMs: 60 * 1000, max: 20, ma
 const spinThrottle = createVisitorThrottle({ windowMs: 60 * 1000, max: 30, maxKeys: 5000 });
 
 const emailSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
+  email: z.string().trim().toLowerCase().email().max(254).refine(isAcceptableEmail),
   company: z.string().max(0).optional().or(z.literal(""))
 });
 const tokenSchema = z.string().trim().regex(/^[A-Za-z0-9._~-]{8,512}$/);
@@ -65,9 +67,8 @@ export async function requestRuletaLink(
 ): Promise<RequestState> {
   const rawEmail = formData.get("email");
   const company = formData.get("company") ?? "";
-  if (typeof company === "string" && company.length > 0) {
-    return { status: "accepted", email: typeof rawEmail === "string" ? rawEmail.trim() : "" };
-  }
+  // Honeypot filled: answer like a generic failure, never with a turn.
+  if (typeof company === "string" && company.length > 0) return { status: "purchase" };
   const parsed = emailSchema.safeParse({ email: rawEmail, company });
   if (!parsed.success) return { status: "invalid" };
   const transactionCode = purchaseCodeFromInput(formData.get("transaction_code"));
@@ -81,7 +82,15 @@ export async function requestRuletaLink(
       email: parsed.data.email,
       transaction_code: transactionCode
     });
-    return requestStateFromStatus(res.status, parsed.data.email, res.headers.get("retry-after"));
+    let body: unknown = null;
+    if (res.status === 200) {
+      try {
+        body = await res.json();
+      } catch {
+        body = null;
+      }
+    }
+    return requestStateFromResponse(res.status, body, res.headers.get("retry-after"));
   } catch {
     return { status: "error" };
   }

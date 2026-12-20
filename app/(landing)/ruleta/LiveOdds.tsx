@@ -115,7 +115,7 @@ function Live({ data, after }: { data: RuletaStatus; after: boolean }) {
           </div>
           <p className="rl-note">
             Son las probabilidades del próximo giro y cambian después de cada giro completado.
-            {after ? "" : " Pedir el enlace no reserva un premio ni un giro."}
+            {after ? "" : " Validar tu compra no reserva un premio ni un giro."}
           </p>
         </>
       )}

@@ -81,6 +81,7 @@
    Layered flat planes; see Wheel.tsx. The face and the flapper are the only
    moving elements and each is its own compositor layer. */
 .rl-stage {
+  scroll-margin-top: 12px;
   position: relative;
   display: grid;
   place-items: center;
@@ -825,4 +826,8 @@
   .rl-wheel__hit {
     animation: none !important;
   }
+}
+
+.rl-card > .rl-btn--ghost {
+  margin-top: 16px;
 }
