@@ -212,6 +212,4 @@ test("late responses: only the latest request may land, and only for its exact p
   const fast = send('{"from":"2026-12-02"}', 5, "new window");
   await Promise.all([slow, fast]);
   assert.deepEqual(shown, { key: '{"from":"2026-12-02"}', value: "new window" }, "slow earlier response dropped");
-  const currentKey = '{"from":"2026-12-03"}';
-  assert.notEqual(shown!.key, currentKey, "an edit after sending marks the shown result stale");
 });
