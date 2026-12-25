@@ -159,3 +159,9 @@ test("app host does not serve /ruleta", () => {
   const res = call("app.derivastudio.cl", "/ruleta");
   assert.equal(res.status, 302);
 });
+
+test("app /offline is served, not redirected: the service worker caches it as the offline fallback", () => {
+  const res = call("app.derivastudio.cl", "/offline");
+  assert.equal(res.status, 200);
+  assert.equal(res.location, null);
+});

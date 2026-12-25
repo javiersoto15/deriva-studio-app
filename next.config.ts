@@ -1,11 +1,9 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 import createNextIntlPlugin from "next-intl/plugin";
-import { injectManifest } from "@serwist/build";
-import { serwist as serwistConfigurator } from "@serwist/next/config";
 import esbuild from "esbuild";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
-import os from "node:os";
 import fs from "node:fs/promises";
 
 // Static, framework-applied security headers. These complement the per-request
@@ -25,12 +23,9 @@ const securityHeaders = [
   }
 ];
 
-// Phase 2A.1 — Service worker via Serwist in "configurator mode".
-// We avoid the webpack-plugin path (`withSerwistInit`) because Next 16 builds
-// with Turbopack, which the webpack-plugin can't hook into. Instead, after the
-// production build completes (`runAfterProductionCompile`), we invoke
-// `injectManifest` from `@serwist/build` with config produced by Serwist's
-// Next-aware configurator. This emits `public/sw.js` from `app/sw.ts`.
+// Phase 2A.1 — Service worker (Serwist runtime, bundled here with esbuild).
+// Next 16 builds with Turbopack, which Serwist's webpack plugin can't hook
+// into, so `runAfterProductionCompile` emits `public/sw.js` from `app/sw.ts`.
 // In development we skip emission entirely.
 const SW_SRC = "app/sw.ts";
 const SW_DEST = "public/sw.js";
@@ -85,21 +80,20 @@ const nextConfig: NextConfig = {
     };
   },
   compiler: {
-    runAfterProductionCompile: async ({ projectDir }: { projectDir: string; distDir: string }) => {
+    runAfterProductionCompile: async ({ projectDir, distDir }: { projectDir: string; distDir: string }) => {
       if (process.env.NODE_ENV !== "production") return;
       if (process.env.SERWIST_DISABLE === "1") return;
 
-      // Step 1 — bundle the TypeScript service worker (app/sw.ts) to a temp
-      // JavaScript file with esbuild. injectManifest does ONLY string-replace,
-      // not transpilation, so the bundle has to happen here. We preserve the
-      // `self.__SW_MANIFEST` injection point as a free variable so step 2 can
-      // substitute it.
-      const swSrcTs = path.join(projectDir, SW_SRC);
-      const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "deriva-sw-"));
-      const swSrcBundled = path.join(tmpDir, "sw.bundled.js");
+      // The worker precaches /offline, so fail the build if the route is gone.
+      await fs.access(path.join(distDir, "server/app/(companion)/offline/page.js"));
+
+      // Pages are not prerendered yet, so there is no HTML to hash or scan: a
+      // new revision per build refetches /offline, and the worker reads the
+      // page's file list from the HTML it receives.
+      const manifest = [{ url: "/offline", revision: randomUUID() }];
       await esbuild.build({
-        entryPoints: [swSrcTs],
-        outfile: swSrcBundled,
+        entryPoints: [path.join(projectDir, SW_SRC)],
+        outfile: path.join(projectDir, SW_DEST),
         bundle: true,
         format: "iife",
         target: "es2020",
@@ -107,34 +101,12 @@ const nextConfig: NextConfig = {
         minify: true,
         sourcemap: false,
         legalComments: "none",
-        define: { "process.env.NODE_ENV": '"production"' }
+        define: {
+          "process.env.NODE_ENV": '"production"',
+          "self.__SW_MANIFEST": JSON.stringify(manifest)
+        }
       });
-
-      // Step 2 — let Serwist's Next-aware configurator decide glob patterns
-      // (precaches Next static assets + public/), then run injectManifest to
-      // string-replace `self.__SW_MANIFEST` in the bundled SW with the real
-      // entries and write the result to public/sw.js.
-      const config = await serwistConfigurator.withNextConfig(
-        async () => ({
-          swSrc: swSrcBundled,
-          swDest: path.join(projectDir, SW_DEST)
-        }),
-        { cwd: projectDir, isDev: false }
-      );
-      // The configurator emits `esbuildOptions`, which @serwist/build's
-      // injectManifest schema currently rejects (package-version drift between
-      // @serwist/next and @serwist/build). Strip it before passing through.
-      const { esbuildOptions: _esbuildOptions, ...cleanConfig } = config as {
-        esbuildOptions?: unknown;
-      } & Parameters<typeof injectManifest>[0];
-      const { count, size, warnings } = await injectManifest(cleanConfig);
-      for (const warning of warnings) console.warn("[serwist]", warning);
-      console.log(
-        `[serwist] Precached ${count} entries, ${(size / 1024).toFixed(1)} KiB → ${SW_DEST}`
-      );
-
-      // Clean up bundled intermediate.
-      await fs.rm(tmpDir, { recursive: true, force: true });
+      console.log(`[serwist] Precaching /offline → ${SW_DEST}`);
     }
   }
 };
