@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { probeKioskPage, startKioskRefresh } from "../../lib/kiosk-refresh";
+import { KIOSK_PAGE, probeKioskPage, startKioskRefresh } from "../../lib/kiosk-refresh";
 
 declare global {
   interface Window {
@@ -13,7 +13,7 @@ declare global {
 
 const NUDGE_MS = 5 * 1000;
 
-// Renders nothing. `soft` re-runs the server render in place; `reload` loads
+// Renders nothing visible. `soft` re-runs the server render in place; `reload` loads
 // the whole document again. Both only after a healthy probe.
 export function KioskRefresh({ mode }: { mode: "soft" | "reload" }) {
   const router = useRouter();
@@ -45,5 +45,5 @@ export function KioskRefresh({ mode }: { mode: "soft" | "reload" }) {
     return () => window.clearInterval(id);
   }, [pending]);
 
-  return null;
+  return <meta name={KIOSK_PAGE} content="1" />;
 }
