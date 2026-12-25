@@ -11,6 +11,7 @@ import {
   derivaPhotos,
   type PhotoSlug
 } from "../../data/photos";
+import { TRY_FIRST } from "../../lib/picture-fallback";
 
 // Allow overriding the CDN host in dev (e.g. NEXT_PUBLIC_PHOTO_BASE_URL=/photos
 // in .env.local while DNS provisions). Production deploys use the manifest
@@ -24,6 +25,11 @@ type DerivaImageProps = {
   sizes: string;
   /** Default false. True biases LCP — only one per page (the hero). */
   priority?: boolean;
+  /**
+   * AVIF srcset of a portrait crop, used up to 430px wide. If it fails, the
+   * full photo loads instead (needs PICTURE_FALLBACK earlier in the page).
+   */
+  phoneSrcSet?: string;
   className?: string;
   style?: React.CSSProperties;
   /** When true, the <img> stretches to fill its parent (use with object-fit). */
@@ -42,6 +48,7 @@ export function DerivaImage({
   alt,
   sizes,
   priority = false,
+  phoneSrcSet,
   className,
   style,
   fill = false
@@ -55,6 +62,9 @@ export function DerivaImage({
 
   return (
     <picture>
+      {phoneSrcSet ? (
+        <source media="(max-width: 430px)" type="image/avif" srcSet={phoneSrcSet} sizes={sizes} {...TRY_FIRST} />
+      ) : null}
       <source type="image/avif" srcSet={srcsetFor(slug, "avif")} sizes={sizes} />
       <source type="image/webp" srcSet={srcsetFor(slug, "webp")} sizes={sizes} />
       <img
