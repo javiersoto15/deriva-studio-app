@@ -259,17 +259,6 @@ export function usePointsBalance() {
   });
 }
 
-// Backend: wired.
-export function useMemberQrToken() {
-  return useMutation({
-    mutationFn: async () => {
-      const { data, error } = await apiClient.POST("/me/member-qr-token");
-      if (error) throw error;
-      return data;
-    }
-  });
-}
-
 // Backend: wired. Reward redemption token (60s TTL).
 // `refetch` re-issues a new token; canonical response is { token, expires_at,
 // short_code } per the updated openapi.yaml (migration 007).
