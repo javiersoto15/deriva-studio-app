@@ -13,6 +13,7 @@ import {
   useUnlinkProvider,
   type LinkedProvider
 } from "../../../src/api/hooks";
+import { preloadAuthPopup } from "../../../src/auth/popup";
 import { useAuth } from "../../../src/auth/use-auth";
 import type { SsoProvider } from "../../../src/auth/provider";
 import { colors } from "../../../src/design/tokens";
@@ -198,6 +199,7 @@ export default function EstudioPage() {
   const signOutTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    void preloadAuthPopup();
     return () => {
       if (signOutTimeout.current) clearTimeout(signOutTimeout.current);
     };
