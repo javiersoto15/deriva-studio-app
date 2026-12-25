@@ -20,6 +20,9 @@ import { LogoLockup } from "../../../src/ui/LogoLockup";
 import { isFiestasPatriasWindow } from "../../../src/lib/fiestas-patrias";
 import { isOpenNow } from "../../../src/lib/open-now";
 import type { PublicMenuItem, PublicMenuView } from "../../../src/api/server";
+import { SignagePhoto } from "../../../src/components/landing/SignagePhoto";
+import desayunoAvif from "./photos/desayuno-campesino.avif";
+import fachadaAvif from "./photos/fachada-noche.avif";
 
 // Dish + price face shared with the Menu Ejecutivo view (the live /menu font).
 export const bricolage = Bricolage_Grotesque({
@@ -75,6 +78,15 @@ export { LUNCH_TAKEOVER };
 // ---------------------------------------------------------------------------
 
 const MENU = "https://media.derivastudio.cl/menu";
+const BREAKFAST_PHOTO = "https://media.derivastudio.cl/promos/desayuno-campesino.jpg";
+const ROOM_PHOTO = "https://media.derivastudio.cl/promos/fachada-noche.jpg";
+
+// Small committed copies of the photos fixed in this file, by original URL. The
+// storefront copy is cropped to the centre band the room layout shows.
+const SMALL_PHOTOS: Record<string, string | undefined> = {
+  [BREAKFAST_PHOTO]: desayunoAvif.src,
+  [ROOM_PHOTO]: fachadaAvif.src
+};
 
 // Temporary photo corrections until the admin data is fixed. `null` removes a
 // photo that shows a different item; a URL lends a CDN photo of that exact
@@ -83,7 +95,7 @@ const PHOTO_FIXES: Array<[RegExp, string | null]> = [
   [/pie de frambuesa/i, null], // backend points at the lemon-pie photo
   [/pie de lim[oó]n/i, `${MENU}/item-pie-limon.jpg`],
   [/brunch deriva/i, "https://media.derivastudio.cl/v2/brunch-1920.jpg"],
-  [/desayuno campesino/i, "https://media.derivastudio.cl/promos/desayuno-campesino.jpg"]
+  [/desayuno campesino/i, BREAKFAST_PHOTO]
 ];
 
 type Entry = { group: string; order: number; item: PublicMenuItem };
@@ -226,12 +238,9 @@ function HeroLayout({
 }) {
   return (
     <main className={`ab-stage ab-s ab-s--hero ${bricolage.variable}`} aria-label="Abierto · ahora en Deriva">
-      <section
-        className="ab-s__hero"
-        style={{
-          backgroundImage: `linear-gradient(180deg, rgba(20,13,9,.62) 0%, rgba(20,13,9,0) 24%, rgba(20,13,9,0) 55%, rgba(20,13,9,.82) 100%), url(${hero.photo})`
-        }}
-      >
+      <section className="ab-s__hero">
+        {hero.photo ? <SignagePhoto className="ab-s__hero-photo" src={hero.photo} avif={SMALL_PHOTOS[hero.photo]} /> : null}
+        <span className="ab-s__hero-scrim" aria-hidden="true" />
         <div className="ab-s__hero-top">
           <Lockup dark now={now} />
           <span className="ab-s__hero-kicker">{kicker}</span>
@@ -336,8 +345,7 @@ function RoomLayout({
           {headline[1]}
         </span>
       </section>
-      {/* eslint-disable-next-line @next/next/no-img-element -- CDN storefront photo */}
-      <img className="ab-s__room" src="https://media.derivastudio.cl/promos/fachada-noche.jpg" alt="" aria-hidden="true" />
+      <SignagePhoto className="ab-s__room" src={ROOM_PHOTO} avif={SMALL_PHOTOS[ROOM_PHOTO]} />
       <section className="ab-s__cols ab-s__pad">
         {columns.map((c) => (
           <div key={c.title} className="ab-s__col">

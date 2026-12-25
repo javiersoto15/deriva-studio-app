@@ -117,7 +117,9 @@ const nextConfig: NextConfig = {
       const config = await serwistConfigurator.withNextConfig(
         async () => ({
           swSrc: swSrcBundled,
-          swDest: path.join(projectDir, SW_DEST)
+          swDest: path.join(projectDir, SW_DEST),
+          // Photos load on the one page that shows them, never at install.
+          globIgnores: ["**/*.avif"]
         }),
         { cwd: projectDir, isDev: false }
       );
