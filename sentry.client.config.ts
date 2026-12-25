@@ -1,4 +1,7 @@
 // Sentry — client (browser) init.
+// Not loaded today: only @sentry/nextjs's webpack build picks this file up, and
+// `next build` uses Turbopack. Turning on browser reporting means moving this
+// into instrumentation-client.ts.
 // No-op when NEXT_PUBLIC_SENTRY_DSN is empty so dev / un-provisioned envs boot cleanly.
 import * as Sentry from "@sentry/nextjs";
 
