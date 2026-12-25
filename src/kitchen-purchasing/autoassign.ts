@@ -10,7 +10,7 @@
 //   day with several recipe options for a course, an unpublished day).
 import { optionSlug, recipeOptions } from "./options";
 import type { EvidenceDraft, SalesDraft, Scope } from "./sales";
-import { groups, productLines } from "./sales";
+import { groups, linesByProduct } from "./sales";
 import type { Course, ExecutiveChoice, ExecutiveCourseName, MenuItemOption, Recipe, SalesImport, SalesLine } from "./types";
 
 export type ScopeSuggestion = { scope: Scope; reason: string };
@@ -158,15 +158,43 @@ export function mergeChoices(existing: ExecutiveChoice[] | undefined, add: Execu
 /** Executive sale lines (by draft scope); with `missing`, only those lacking that course. */
 export function executiveSales(imp: SalesImport, draft: SalesDraft, missing?: Course): SalesLine[] {
   const out: SalesLine[] = [];
+  const byProduct = linesByProduct(imp);
   for (const p of groups(imp)) {
     if (draft.scopes[p.key!]?.scope !== "executive") continue;
-    for (const l of productLines(imp, p.key!)) {
+    for (const l of byProduct.get(p.key!) ?? []) {
       if (l.kind !== "sale" || l.excluded) continue;
       if (missing && draft.evidence[l.id]?.executive_choices?.some((c) => c.course === missing)) continue;
       out.push(l);
     }
   }
   return out;
+}
+
+export type ExecutiveDay = {
+  date: string;
+  sales: number;
+  /** Executive sales of that day still without a fondo. */
+  missingFondo: SalesLine[];
+  /** Sales whose entrada/queque came from the day's menu. */
+  autoFilled: number;
+};
+
+/** One row per date with executive sales, oldest first. */
+export function executiveDays(imp: SalesImport, draft: SalesDraft, autoChoices: Record<string, ExecutiveChoice[]>): ExecutiveDay[] {
+  const byDate = new Map<string, ExecutiveDay>();
+  for (const { service_date: date } of executiveSales(imp, draft)) {
+    const day = byDate.get(date);
+    if (day) day.sales++;
+    else byDate.set(date, { date, sales: 1, missingFondo: [], autoFilled: 0 });
+  }
+  for (const l of executiveSales(imp, draft, "fondo")) byDate.get(l.service_date)!.missingFondo.push(l);
+  const dateOf = new Map<string, string>();
+  for (const l of imp.lines ?? []) if (Object.hasOwn(autoChoices, l.id) && !dateOf.has(l.id)) dateOf.set(l.id, l.service_date);
+  for (const id of Object.keys(autoChoices)) {
+    const day = byDate.get(dateOf.get(id)!);
+    if (day) day.autoFilled++;
+  }
+  return [...byDate.keys()].sort().map((date) => byDate.get(date)!);
 }
 
 /** Add choices to many lines at once, keeping every course already chosen. */
