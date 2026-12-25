@@ -12,11 +12,11 @@ import {
   evidenceBlockers,
   groups,
   isReviewed,
-  productLines,
+  linesByProduct,
+  persistedReview,
   refundCandidates,
   salesFacts,
   saveBlockers,
-  tipSummary,
   type EvidenceDraft,
   type SalesDraft,
   type Scope,
@@ -24,6 +24,7 @@ import {
 import {
   applyChoices,
   applyFees,
+  executiveDays,
   executiveSales,
   linesNeedingFee,
   suggestChoices,
@@ -242,10 +243,7 @@ function SalesReviewScreen({
   }, [imp, draft, menu, menuState]);
 
   // 2. Read the published Menú Ejecutivo (and saved recipes) of each day with executive sales.
-  const executiveDates = useMemo(
-    () => (imp && draft ? [...new Set(executiveSales(imp, draft).map((l) => l.service_date))].sort() : []),
-    [imp, draft],
-  );
+  const executive = useMemo(() => (imp && draft ? executiveDays(imp, draft, autoChoices) : []), [imp, draft, autoChoices]);
   const loadDay = useCallback(
     (date: string) => {
       setDays((m) => ({ ...m, [date]: "loading" }));
@@ -256,8 +254,8 @@ function SalesReviewScreen({
     [api],
   );
   useEffect(() => {
-    for (const d of executiveDates) if (!(d in days)) loadDay(d);
-  }, [executiveDates, days, loadDay]);
+    for (const { date } of executive) if (!(date in days)) loadDay(date);
+  }, [executive, days, loadDay]);
 
   // 3. Fill entrada/queque each sale proves; each row is considered once.
   useEffect(() => {
@@ -276,7 +274,30 @@ function SalesReviewScreen({
     setDraft((d) => (d ? applyChoices(d, patch) : d));
   }, [imp, draft, days]);
 
-  const facts = useMemo(() => (imp && draft ? salesFacts(imp, draft) : null), [imp, draft]);
+  // Every pass over the lines runs once per import or once per draft, never
+  // per render: an import can hold 9.000 lines.
+  const loaded = useMemo(() => (imp ? { byProduct: linesByProduct(imp), persisted: persistedReview(imp) } : null), [imp]);
+  const derived = useMemo(
+    () =>
+      imp && draft && loaded
+        ? {
+            facts: salesFacts(imp, draft),
+            blockers: saveBlockers(imp, draft),
+            rowBlockers: evidenceBlockers(imp, draft),
+            changed: draftChanged(imp, draft, loaded.persisted),
+            feePending: linesNeedingFee(imp, draft).length,
+          }
+        : null,
+    [imp, draft, loaded],
+  );
+  // One shared list: React skips it whole instead of diffing it per group.
+  const dishOptions = useMemo(
+    () =>
+      menu.map((m) => (
+        <option key={m.id} value={m.id}>{m.name}{m.section ? ` · ${m.section}` : ""}</option>
+      )),
+    [menu],
+  );
   if (error)
     return (
       <div>
@@ -284,11 +305,10 @@ function SalesReviewScreen({
         <Banner tone="blocking" actions={<button className="stock-button stock-button--outline" onClick={() => void load()}>Reintentar</button>}>{error}</Banner>
       </div>
     );
-  if (!imp || !draft || !facts) return <Loading label="Abriendo importación…" />;
+  if (!imp || !draft || !loaded || !derived) return <Loading label="Abriendo importación…" />;
 
-  const blockers = saveBlockers(imp, draft);
-  const rowBlockers = evidenceBlockers(imp, draft);
-  const changed = draftChanged(imp, draft);
+  const { facts, blockers, rowBlockers, changed, feePending } = derived;
+  const { tips } = facts;
   const reviewed = isReviewed(imp);
   const saveReason = blockers.length
     ? blockerSentence(blockers)
@@ -297,19 +317,10 @@ function SalesReviewScreen({
       : !changed && reviewed
         ? "sin cambios"
         : undefined;
-  const tips = tipSummary(imp);
   const suggestedCount = Object.keys(suggested).length;
   const autoChoiceRows = Object.keys(autoChoices).length;
   const openCount = groups(imp).filter((p) => !draft.scopes[p.key!]).length;
-  const missingFondo = executiveSales(imp, draft, "fondo");
-  const dayRows: DayRow[] = executiveDates.map((date) => ({
-    date,
-    sales: executiveSales(imp, draft).filter((l) => l.service_date === date).length,
-    missingFondo: missingFondo.filter((l) => l.service_date === date),
-    autoFilled: Object.keys(autoChoices).filter((id) => imp.lines?.find((l) => l.id === id)?.service_date === date).length,
-    menu: days[date] ?? "loading",
-  }));
-  const feePending = linesNeedingFee(imp, draft).length;
+  const dayRows: DayRow[] = executive.map((d) => ({ ...d, menu: days[d.date] ?? "loading" }));
 
   function setScope(key: string, scope: Scope | null) {
     setDraft((d) => (d ? { ...d, scopes: { ...d.scopes, [key]: scope }, reselect: d.reselect.filter((k) => k !== key) } : d));
@@ -486,7 +497,7 @@ function SalesReviewScreen({
       <ul className="kp-groups" aria-label="Grupos de producto">
         {visibleGroups.map((p) => {
           const s = draft.scopes[p.key!];
-          const lines = productLines(imp, p.key!);
+          const lines = loaded.byProduct.get(p.key!) ?? [];
           const refundOnly = lines.every((l) => l.kind === "refund");
           return (
             <li key={p.key} className={`kp-group ${s ? "" : "kp-group--open"}`}>
@@ -522,9 +533,7 @@ function SalesReviewScreen({
                     onChange={(e) => setScope(p.key!, { scope: "menu_item", menu_item_id: e.target.value })}
                   >
                     <option value="">Elige el plato…</option>
-                    {menu.map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}{m.section ? ` · ${m.section}` : ""}</option>
-                    ))}
+                    {dishOptions}
                   </select>
                 )}
                 {s && s.scope !== "exclude" && (
