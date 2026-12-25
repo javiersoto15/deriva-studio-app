@@ -1,7 +1,8 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import * as Sentry from "@sentry/nextjs";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
-import { getFirebaseAuth } from "../auth/firebase";
+import { AuthUnavailableError, getMemberToken } from "../auth/member-token";
+import { isPublicApiPath } from "./public-paths";
 import type { paths } from "./schema";
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
@@ -52,27 +53,21 @@ const tracingMiddleware: Middleware = {
 };
 
 const authMiddleware: Middleware = {
-  async onRequest({ request }) {
-    let current;
+  async onRequest({ request, schemaPath }) {
+    if (isPublicApiPath(schemaPath)) return request;
     try {
-      current = getFirebaseAuth().currentUser;
-    } catch {
-      // Firebase not configured in dev — skip the header entirely.
-      return request;
-    }
-    if (!current) return request;
-
-    try {
-      const token = await current.getIdToken();
-      request.headers.set("Authorization", `Bearer ${token}`);
+      const token = await getMemberToken();
+      if (token) request.headers.set("Authorization", `Bearer ${token}`);
     } catch (err) {
-      // getIdToken() throws when the cached token is stale AND the silent
-      // refresh fails (revoked refresh token, account deleted, hard network
-      // failure on Firebase's token endpoint). The Firebase SDK still
-      // believes the user is signed in, but no future API call can succeed
-      // — so we end the session here rather than letting the request fly
-      // unauthenticated and 401-cascade. The same exit ramp handles the
-      // /inicio redirect, toast, and Firebase signOut.
+      // We don't know who this is yet. Fail like a dropped connection: sending
+      // the request without a token would 401 and sign the member out.
+      if (err instanceof AuthUnavailableError) throw err;
+      // getIdToken() throws when the cached token is stale AND Firebase
+      // rejects the silent refresh (revoked refresh token, account deleted).
+      // The Firebase SDK still believes the user is signed in, but no
+      // future API call can succeed — so we end the session here rather than
+      // letting the request fly unauthenticated and 401-cascade. The same exit
+      // ramp handles the /inicio redirect, toast, and Firebase signOut.
       console.warn("[Deriva] token refresh failed; ending session", err);
       void endSessionAndReturnToInicio({ reason: "refresh-failed" });
     }

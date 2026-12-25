@@ -5,6 +5,7 @@ import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../src/api/hooks";
+import { preloadAuthPopup } from "../../../src/auth/popup";
 import { useAuth } from "../../../src/auth/use-auth";
 import { colors } from "../../../src/design/tokens";
 
@@ -52,6 +53,10 @@ export default function IngresarPage() {
   const [digits, setDigits] = useState("");
   const [submitting, setSubmitting] = useState<"phone" | "google.com" | "apple.com" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void preloadAuthPopup();
+  }, []);
 
   async function onPhoneSubmit(event: FormEvent) {
     event.preventDefault();

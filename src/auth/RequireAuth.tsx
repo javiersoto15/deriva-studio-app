@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { AuthUnavailableError } from "./member-token";
 import { useAuth } from "./use-auth";
 
 // Routes inside the (companion) group that DON'T require an authenticated
@@ -46,6 +47,20 @@ export function RequireAuth() {
     queryClient.clear();
     router.replace("/inicio");
   }, [status, pathname, router, queryClient]);
+
+  // Requests that gave up because the session was still unknown never reached
+  // the server. Run them again once Firebase answers or the network returns.
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const recover = () =>
+      void queryClient.refetchQueries({
+        type: "active",
+        predicate: (query) => query.state.error instanceof AuthUnavailableError
+      });
+    recover();
+    window.addEventListener("online", recover);
+    return () => window.removeEventListener("online", recover);
+  }, [status, queryClient]);
 
   return null;
 }

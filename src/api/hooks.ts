@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { isPersistedPendingReview } from "../companion/review-submission";
 import type { components } from "./schema";
-import { getFirebaseAuth } from "../auth/firebase";
+import { AuthUnavailableError, getMemberToken } from "../auth/member-token";
+import { isPublicApiPath } from "./public-paths";
 
 // =============================================================================
 // Canonical types — sourced from openapi.yaml via openapi-typescript.
@@ -185,7 +186,7 @@ export type RedemptionTokenView = RewardRedemptionTokenResponse;
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
   const headers = new Headers(init?.headers);
-  const authHeaders = await firebaseAuthHeaders();
+  const authHeaders = isPublicApiPath(path) ? {} : await firebaseAuthHeaders();
   for (const [key, value] of Object.entries(authHeaders)) {
     headers.set(key, value);
   }
@@ -198,10 +199,11 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function firebaseAuthHeaders(): Promise<Record<string, string>> {
   try {
-    const current = getFirebaseAuth().currentUser;
-    if (!current) return {};
-    return { Authorization: `Bearer ${await current.getIdToken()}` };
-  } catch {
+    const token = await getMemberToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch (err) {
+    // Unknown session: fail instead of sending a request that would 401.
+    if (err instanceof AuthUnavailableError) throw err;
     return {};
   }
 }
@@ -417,6 +419,9 @@ export function useMenu(filters: MenuFilters = {}) {
   });
 }
 
+// GET /me/menu is an authenticated alias of GET /public/menu: same handler, same
+// body for every member. Reading the public one means the menu does not wait for
+// the session to be restored.
 export function useCompanionMenu(
   locale: BackendLocale = DEFAULT_BACKEND_LOCALE,
   schedule?: PublicMenuSchedule
@@ -424,7 +429,7 @@ export function useCompanionMenu(
   return useQuery<PublicMenuView>({
     queryKey: ["me", "menu", locale, schedule ?? "current"],
     queryFn: async () => {
-      const { data, error } = await apiClient.GET("/me/menu", {
+      const { data, error } = await apiClient.GET("/public/menu", {
         params: { query: { locale, ...(schedule ? { schedule } : {}) } }
       });
       if (error) throw error;

@@ -1,5 +1,13 @@
 import { type FirebaseApp, getApp, getApps, initializeApp } from "firebase/app";
-import { type Auth, connectAuthEmulator, getAuth } from "firebase/auth";
+import {
+  type Auth,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth
+} from "firebase/auth";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -58,8 +66,19 @@ export function getFirebaseApp(): FirebaseApp {
   return getApp();
 }
 
+// Same persistence order as getAuth(), so existing sessions keep working. What
+// it leaves out is the popup resolver: with it, mobile browsers and Safari load
+// Google's popup scripts before Firebase reports who is signed in. Calls that
+// open a popup must pass popupResolver from ./popup.
+const AUTH_OPTIONS = {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+};
+
 export function getFirebaseAuth(): Auth {
-  const auth = getAuth(getFirebaseApp());
+  const app = getFirebaseApp();
+  // initializeAuth returns the existing instance when called again with the
+  // same options, which covers repeat calls and hot reloads.
+  const auth = typeof window === "undefined" ? getAuth(app) : initializeAuth(app, AUTH_OPTIONS);
   if (USE_EMULATOR && !emulatorConnected) {
     if (isProduction) {
       // Hard refuse: production must never talk to an emulator.
