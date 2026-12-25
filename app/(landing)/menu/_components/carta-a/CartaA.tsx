@@ -38,6 +38,7 @@ import {
   type OfferGroup,
   type Stop
 } from "./doors";
+import { MenuPhoto } from "./MenuPhoto";
 import styles from "./carta-a.module.css";
 
 // Carta A — the door carta (Paper "Carta A · 01–17"). Three views share one
@@ -165,7 +166,7 @@ function ItemSheet({
       <div className={styles.sheetBody} style={doorStyle(door)}>
         {item.image_url ? (
           <div className={styles.photoWrap}>
-            <img src={item.image_url} alt="" className={styles.sheetPhoto} />
+            <MenuPhoto src={item.image_url} slot="sheet" className={styles.sheetPhoto} />
             <CloseButton onClose={onClose} label={copy.close} className={styles.photoClose} />
           </div>
         ) : (
@@ -224,7 +225,7 @@ function ItemSheet({
             {pairs.map((p) => (
               <button key={p.item.id} type="button" className={styles.pairRow} style={doorStyle(p.door)} onClick={() => onItem(p.item, p.door)}>
                 {p.item.image_url ? (
-                  <img src={p.item.image_url} alt="" loading="lazy" className={styles.pairThumb} />
+                  <MenuPhoto src={p.item.image_url} slot="smallThumb" className={styles.pairThumb} />
                 ) : (
                   <span className={styles.pairThumb} aria-hidden="true" />
                 )}
@@ -261,7 +262,7 @@ function OfferSheet({ group, locale, onClose }: { group: OfferGroup; locale: Loc
           <span className={styles.comboPill}>{copy.combo}</span>
           <CloseButton onClose={onClose} label={copy.close} />
         </div>
-        {image ? <img src={image} alt="" className={styles.banner} /> : null}
+        {image ? <MenuPhoto src={image} slot="sheet" className={styles.banner} /> : null}
         <h2 className={styles.sheetTitle}>{group.title}</h2>
         {group.offers.length > 1 ? (
           <div className={styles.segment} role="tablist" aria-label={group.title}>
@@ -411,7 +412,7 @@ function Rows({
                 </span>
               ) : null}
             </span>
-            {item.image_url ? <img src={item.image_url} alt="" loading="lazy" className={styles.thumb} /> : null}
+            {item.image_url ? <MenuPhoto src={item.image_url} slot="thumb" className={styles.thumb} /> : null}
           </button>
         );
       })}
@@ -427,7 +428,7 @@ function AuthorGrid({ items, locale, onOpen }: { items: PublicMenuItem[]; locale
         <button key={item.id} type="button" className={styles.card} onClick={() => onOpen(item)}>
           <span className={styles.cardPhotoWrap}>
             {item.image_url ? (
-              <img src={item.image_url} alt="" loading="lazy" className={styles.cardPhoto} />
+              <MenuPhoto src={item.image_url} slot="card" className={styles.cardPhoto} />
             ) : (
               <span className={styles.cardPhoto} aria-hidden="true" />
             )}
@@ -500,7 +501,7 @@ function OfferCard({ group, locale, onOpen }: { group: OfferGroup; locale: Local
   const blurb = groupBlurb(group);
   return (
     <button type="button" className={styles.offerCard} onClick={onOpen}>
-      {image ? <img src={image} alt="" loading="lazy" className={styles.offerImg} /> : null}
+      {image ? <MenuPhoto src={image} slot="offerCard" className={styles.offerImg} /> : null}
       <span className={styles.offerTop}>
         <span className={styles.comboPill}>{copy.combo}</span>
         <span className={styles.offerPrice}>
@@ -593,7 +594,7 @@ function SectionBlock({
     <section id={stopAnchor({ key: stopKey })} className={styles.stop} aria-labelledby={`${stopKey}-title`}>
       {showHead ? (
         <div className={styles.stopHead}>
-          {section.banner_image_url ? <img src={section.banner_image_url} alt="" className={styles.banner} /> : null}
+          {section.banner_image_url ? <MenuPhoto src={section.banner_image_url} slot="banner" className={styles.banner} /> : null}
           <GroupHeading
             id={`${stopKey}-title`}
             title={section.title.replace(/[.·\s]+$/, "")}
@@ -680,7 +681,7 @@ function DoorBody({
         return (
           <section key={stop.key} id={stopAnchor(stop)} className={styles.stop} aria-labelledby={`${stop.key}-title`}>
             <div className={styles.stopHead} style={i === 0 ? undefined : { paddingTop: 28 }}>
-              {isBanner && section.banner_image_url ? <img src={section.banner_image_url} alt="" className={styles.banner} /> : null}
+              {isBanner && section.banner_image_url ? <MenuPhoto src={section.banner_image_url} slot="banner" className={styles.banner} /> : null}
               <GroupHeading
                 id={`${stop.key}-title`}
                 title={stop.label}
@@ -753,7 +754,7 @@ function FeaturedRail({
           <li key={card.item.id} className={styles.railItem}>
             <button type="button" className={styles.railCard} style={doorStyle(card.door)} onClick={() => onItem(card.item, card.door)}>
               {card.item.image_url ? (
-                <img src={card.item.image_url} alt="" className={styles.railPhoto} />
+                <MenuPhoto src={card.item.image_url} slot="rail" className={styles.railPhoto} />
               ) : (
                 <span className={styles.railPhoto} aria-hidden="true" />
               )}
@@ -1012,7 +1013,7 @@ export function CartaA({
                 </span>
                 {d.photo ? (
                   <span className={styles.doorPhotoWrap}>
-                    <img src={d.photo} alt="" className={styles.doorPhoto} />
+                    <MenuPhoto src={d.photo} slot="door" className={styles.doorPhoto} />
                     <span className={styles.arrow} aria-hidden="true">
                       →
                     </span>
@@ -1082,7 +1083,7 @@ export function CartaA({
             </div>
             {doors.map((d) => (
               <button key={d.id} type="button" className={styles.switchRow} style={doorStyle(d.id)} onClick={() => go({ kind: "door", id: d.id })}>
-                {d.photo ? <img src={d.photo} alt="" className={styles.switchThumb} /> : null}
+                {d.photo ? <MenuPhoto src={d.photo} slot="smallThumb" className={styles.switchThumb} /> : null}
                 <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
                   <span className={styles.switchName}>{d.label}</span>
                   <span className={styles.combosMeta} style={{ color: "inherit", opacity: 0.75 }}>

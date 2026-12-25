@@ -41,6 +41,16 @@ const nextConfig: NextConfig = {
   // cacheLife / cacheTag / updateTag). With this flag on, public/menu routes
   // can mix static shell + cached menu data + dynamic islands in a single tree.
   cacheComponents: true,
+  // Resizing for the /menu photos (MenuPhoto.tsx). Every size is billed per
+  // photo, so the list holds only what the menu slots use, plus 256 and 640 for
+  // the /menu-display QR. A photo replaced under the same URL shows about a day later.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "media.derivastudio.cl", port: "", pathname: "/menu/*", search: "" }],
+    maximumRedirects: 0,
+    imageSizes: [192, 256, 384],
+    deviceSizes: [640, 750, 1080, 1920],
+    minimumCacheTTL: 86400
+  },
   // LAN dev access: when testing on a phone over WiFi, Next.js 16 blocks
   // cross-origin requests to /_next/* by default (CSRF defense). Allowlist
   // the developer's machine LAN IP + common loopbacks so HMR + JS chunks
