@@ -7,13 +7,14 @@
 const PAGES = ["/inicio", "/hoy", "/codigo", "/cartera"];
 export const DOCUMENTS_CACHE = "html-documents";
 // Also the longest a member can keep opening an older deploy: each open refreshes
-// the copy for the next one.
+// the copy for a later one, usually the next.
 const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 
 type Strategy = { handle: (options: { request: Request; event: ExtendableEvent }) => Promise<Response> };
 
 export function isMemberPageRequest(url: URL, request: Request): boolean {
-  // Reloading always asks the network.
+  // Chromium asks the network on reload. WebKit does not say it is a reload, so
+  // there the page may come from the copy, which is refreshed as usual.
   const isReload = ["reload", "no-cache", "no-store"].includes(request.cache);
   return request.destination === "document" && !isReload && !url.search && PAGES.includes(url.pathname);
 }
