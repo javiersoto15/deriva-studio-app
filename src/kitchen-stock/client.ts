@@ -41,6 +41,8 @@ async function request<T>(
     throw new KitchenRequestError(401, "session_expired", null, false);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
+  if (init.signal?.aborted) controller.abort();
+  init.signal?.addEventListener("abort", () => controller.abort());
   try {
     const r = await fetch("/api/kitchen-stock" + path, {
       ...init,
@@ -82,8 +84,8 @@ async function request<T>(
     clearTimeout(timer);
   }
 }
-export const getKitchenStock = () =>
-  request("", { method: "GET" }, normalizeSnapshot);
+export const getKitchenStock = (signal?: AbortSignal) =>
+  request("", { method: "GET", signal }, normalizeSnapshot);
 export const createIngredient = (payload: CreatePayload) =>
   request(
     "/items",

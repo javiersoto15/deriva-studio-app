@@ -72,6 +72,8 @@ async function request<T>(
   if (!token) throw new SalonRequestError(401, "session_expired", null, false);
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 12000);
+  if (init.signal?.aborted) controller.abort();
+  init.signal?.addEventListener("abort", () => controller.abort());
   try {
     const response = await fetch("/api/salon-stock" + path, {
       ...init,
@@ -123,7 +125,8 @@ const post = (payload: unknown): RequestInit => ({
   body: JSON.stringify(payload),
 });
 const legacyAPI = {
-  list: () => request("", { method: "GET" }, normalizeSnapshot),
+  list: (signal?: AbortSignal) =>
+    request("", { method: "GET", signal }, normalizeSnapshot),
   create: (payload: CreatePayload) =>
     request("/items", post(payload), normalizeMutation),
   adjust: (id: string, payload: AdjustmentPayload) =>
@@ -157,8 +160,8 @@ const legacyAPI = {
   },
 };
 export const operationsAPI = {
-  snapshot: () =>
-    request("/operations", { method: "GET" }, normalizeOperations),
+  snapshot: (signal?: AbortSignal) =>
+    request("/operations", { method: "GET", signal }, normalizeOperations),
   previewCount: (payload: CountPayload) =>
     request("/counts/preview", post(payload), (v) =>
       normalizeOperationResult(v, true),
