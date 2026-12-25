@@ -12,6 +12,7 @@
 
 import { signOut as fbSignOut } from "firebase/auth";
 import { getFirebaseAuth } from "./firebase";
+import { forgetMember } from "./last-known-member";
 import { useToast } from "../lib/useToast";
 
 export type SessionEndReason = "expired" | "refresh-failed" | "forbidden" | "manual";
@@ -28,6 +29,8 @@ export async function endSessionAndReturnToInicio(
   const reason: SessionEndReason = opts.reason ?? "expired";
 
   try {
+    // First, and even if Firebase cannot sign out.
+    forgetMember();
     try {
       await fbSignOut(getFirebaseAuth());
     } catch {

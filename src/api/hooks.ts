@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { isPersistedPendingReview } from "../companion/review-submission";
 import type { components } from "./schema";
+import { forgetMember, startMemberRead } from "../auth/last-known-member";
 import { AuthUnavailableError, getRequestToken } from "../auth/member-token";
 import { isPublicApiPath } from "./public-paths";
 
@@ -212,6 +213,11 @@ async function firebaseAuthHeaders(): Promise<Record<string, string>> {
 // Hooks — typed via apiClient where the canonical contract covers the route.
 // =============================================================================
 
+// The API no longer accepts this account as a member, so nothing of theirs may
+// stay on the device. Managers get a 403 here and may still use /hoy: this must
+// not sign anyone out.
+const isMemberRefused = ({ status }: Response) => [401, 403, 404].includes(status);
+
 // Backend: wired.
 //
 // Identity is treated as always-stale so we never paint outdated member_code
@@ -223,8 +229,11 @@ export function useCurrentMember() {
   return useQuery({
     queryKey: ["me"],
     queryFn: async () => {
-      const { data, error } = await apiClient.GET("/me");
+      const remember = startMemberRead();
+      const { data, error, response } = await apiClient.GET("/me");
+      if (isMemberRefused(response)) forgetMember();
       if (error) throw error;
+      void remember({ identity: { name: data.name, code: data.member_qr_backup_code } });
       return data;
     },
     staleTime: 0
@@ -252,8 +261,11 @@ export function usePointsBalance() {
   return useQuery({
     queryKey: ["me", "balance"],
     queryFn: async () => {
-      const { data, error } = await apiClient.GET("/me/balance");
+      const remember = startMemberRead();
+      const { data, error, response } = await apiClient.GET("/me/balance");
+      if (isMemberRefused(response)) forgetMember();
       if (error) throw error;
+      void remember({ balance: { points: data.balance } });
       return data;
     },
     staleTime: 0,

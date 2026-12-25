@@ -1,4 +1,5 @@
 import type { Auth, User } from "firebase/auth";
+import { memberOnDevice, trackDeviceAccount } from "./last-known-member";
 
 // While a page loads, Firebase reads the stored session, checks it with Google
 // and writes it back. It has no public hook for what goes wrong in that step, so
@@ -31,10 +32,13 @@ export function protectSessionRestore(auth: Auth): void {
     return;
   }
 
+  trackDeviceAccount(async () => (await sdk.persistenceManager.getCurrentUser())?.uid);
+
   // The check can take seconds. If another tab signed out or in meanwhile, the
   // write-back would undo that, so what is stored now wins over what was read.
   sdk.reloadAndSetCurrentUserOrClear = async (loaded) => {
     const { uid, refreshToken } = loaded;
+    memberOnDevice(uid);
     sdk.directlySetCurrentUser = async (next) => {
       // undefined: storage could not be read, so there is no sign of a change.
       const stored = await sdk.persistenceManager.getCurrentUser().catch(() => undefined);

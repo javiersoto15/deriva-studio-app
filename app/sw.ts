@@ -8,6 +8,7 @@
 //   - Static Next.js assets (_next/static/*) → CacheFirst (filenames are content-hashed).
 //   - Menu data (/menu, /carta, /api/menu*) → NetworkOnly for availability freshness.
 //   - HTML navigations → NetworkFirst with /offline fallback.
+//   - Member pages (src/sw/member-pages.ts) → saved copy first, refreshed behind it.
 //   - Google Fonts → CacheFirst.
 //   - Member-private endpoints (/me/*, /api/me/*, /api/staff/*, /api/admin/*) → NetworkOnly.
 //   - Barra stock page/API (/stock, /admin/stock, /api/barra-stock*) → NetworkOnly.
@@ -24,6 +25,7 @@ import {
   Serwist,
   StaleWhileRevalidate
 } from "serwist";
+import { DOCUMENTS_CACHE, answerMemberPage, isMemberPageRequest } from "../src/sw/member-pages";
 import { isFreshMenuRequest, isStockNetworkOnlyRequest, isUberEatsOAuthNetworkOnlyRequest } from "../src/sw/routing";
 
 declare global {
@@ -33,6 +35,14 @@ declare global {
 }
 
 declare const self: ServiceWorkerGlobalScope;
+
+const documents = new NetworkFirst({
+  cacheName: DOCUMENTS_CACHE,
+  networkTimeoutSeconds: 4,
+  plugins: [
+    new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 })
+  ]
+});
 
 const runtimeCaching: RuntimeCaching[] = [
   // Member-private — NEVER cache. Privacy + freshness.
@@ -86,16 +96,17 @@ const runtimeCaching: RuntimeCaching[] = [
       ]
     })
   },
+  {
+    matcher: ({ url, sameOrigin, request }) => sameOrigin && isMemberPageRequest(url, request),
+    handler: ({ request, event }) =>
+      answerMemberPage(request, event, documents, (file, background) =>
+        serwist.handleRequest({ request: file, event: background })
+      )
+  },
   // HTML navigations — network first, fall back to offline page via the fallbacks block.
   {
     matcher: ({ request, sameOrigin }) => sameOrigin && request.destination === "document",
-    handler: new NetworkFirst({
-      cacheName: "html-documents",
-      networkTimeoutSeconds: 4,
-      plugins: [
-        new ExpirationPlugin({ maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 })
-      ]
-    })
+    handler: documents
   },
   // Same-origin images.
   {

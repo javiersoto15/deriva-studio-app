@@ -13,6 +13,11 @@ import { colors } from "../../../src/design/tokens";
 import { QrMockCard } from "../../../src/ui/QrMockCard";
 import { Shimmer } from "../../../src/ui/Shimmer";
 import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
+import { useLastKnownMember } from "../../../src/auth/use-last-known-member";
+
+// Keeps a line's height while it is empty, so an old balance beside it does not
+// move when the line fills in.
+const HOLD_LINE = "\u00a0";
 
 // Codigo — matches Paper artboard SJ-0. Fullscreen espresso surface. No TabBar.
 export default function CodigoPage() {
@@ -70,7 +75,12 @@ export default function CodigoPage() {
     };
   }, []);
 
-  const displayName = member?.name;
+  // Data from the last visit, until the API answers.
+  const lastKnown = useLastKnownMember();
+  const displayName = member ? member.name : lastKnown?.identity?.name;
+  const backupCode =
+    lastKnown?.identity && (member ? member.member_qr_backup_code : lastKnown.identity.code);
+  const oldPoints = balance ? undefined : lastKnown?.balance?.points;
   // Prefer the localized reward name from /me/rewards. Fall back to the
   // non-localized balance.next_reward only as a last-resort (e.g., empty
   // catalog or transient state where rewards haven't loaded yet).
@@ -129,23 +139,7 @@ export default function CodigoPage() {
       {qr ? (
         <QrMockCard value={qr.token} backupCode={qr.backup} />
       ) : (
-        <div
-          style={{
-            backgroundColor: colors.beige100,
-            borderRadius: 16,
-            padding: 20,
-            width: "100%",
-            maxWidth: 280,
-            margin: "0 auto",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 12
-          }}
-        >
-          <Shimmer width={220} height={220} radius={6} />
-          <Shimmer width={140} height={18} />
-        </div>
+        <LoadingCard backupCode={backupCode} />
       )}
 
       <div
@@ -168,7 +162,7 @@ export default function CodigoPage() {
               color: colors.beige300
             }}
           >
-            Saldo
+            {oldPoints === undefined ? "Saldo" : "Actualizando"}
           </span>
           <span
             style={{
@@ -185,6 +179,8 @@ export default function CodigoPage() {
           >
             {balance ? (
               <>{balance.balance} pts</>
+            ) : oldPoints !== undefined ? (
+              <>{oldPoints} pts</>
             ) : (
               <Shimmer surface="espresso" width={100} height={26} inline />
             )}
@@ -215,7 +211,14 @@ export default function CodigoPage() {
               alignItems: "center"
             }}
           >
-            {balance ? next?.name ?? "—" : <Shimmer surface="espresso" width={120} height={16} inline />}
+            {balance ? (
+              next?.name ?? "—"
+            ) : (
+              <>
+                {oldPoints !== undefined && HOLD_LINE}
+                <Shimmer surface="espresso" width={120} height={16} inline />
+              </>
+            )}
           </span>
           <span
             style={{
@@ -224,7 +227,11 @@ export default function CodigoPage() {
               color: colors.beige300
             }}
           >
-            {next ? `${next.threshold_points} pts · faltan ${next.points_remaining}` : ""}
+            {oldPoints !== undefined
+              ? HOLD_LINE
+              : next
+                ? `${next.threshold_points} pts · faltan ${next.points_remaining}`
+                : ""}
           </span>
         </div>
       </div>
@@ -250,5 +257,28 @@ export default function CodigoPage() {
         </button>
       </div>
     </main>
+  );
+}
+
+function LoadingCard({ backupCode }: { backupCode?: string }) {
+  if (backupCode) return <QrMockCard value={null} backupCode={backupCode} />;
+  return (
+    <div
+      style={{
+        backgroundColor: colors.beige100,
+        borderRadius: 16,
+        padding: 20,
+        width: "100%",
+        maxWidth: 280,
+        margin: "0 auto",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 12
+      }}
+    >
+      <Shimmer width={220} height={220} radius={6} />
+      <Shimmer width={140} height={18} />
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCurrentMember } from "../../../../src/api/hooks";
+import { useLastKnownMember } from "../../../../src/auth/use-last-known-member";
 import { colors } from "../../../../src/design/tokens";
 
 function greetingFor(hour: number): string {
@@ -12,6 +13,7 @@ function greetingFor(hour: number): string {
 
 export function Greeting({ shortDate }: { shortDate: string }) {
   const { data } = useCurrentMember();
+  const lastKnown = useLastKnownMember();
   // Resolve hour after hydration so the SSR pass doesn't bake in the server's
   // clock — different timezones would surface as a hydration mismatch.
   const [hour, setHour] = useState<number | null>(null);
@@ -20,7 +22,8 @@ export function Greeting({ shortDate }: { shortDate: string }) {
   }, []);
 
   const greeting = hour === null ? "Hola" : greetingFor(hour);
-  const firstName = data?.name ? data.name.split(" ")[0] : null;
+  const name = data ? data.name : lastKnown?.identity?.name;
+  const firstName = name ? name.split(" ")[0] : null;
 
   return (
     <div
