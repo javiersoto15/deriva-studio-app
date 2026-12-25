@@ -7,7 +7,7 @@ import { currentMenu, readSavedCarta, type CachedPublicMenu } from "../../../src
 import { SiteNav } from "../../../src/components/landing/SiteNav";
 import { MENU_URL, SITE_NAME } from "../../../src/seo/local-business";
 import { buildMenuGraph } from "../../../src/seo/menu-schema";
-import { staleDishCss } from "./_components/carta-a/doors";
+import { staleEntranceCss } from "./_components/carta-a/entrance-slots";
 import { CartaUnavailable } from "./_components/CartaUnavailable";
 import { CartaWithLiveMenu, LiveMenu } from "./_components/CartaWithLiveMenu";
 import { bricolage } from "./_components/font";
@@ -32,7 +32,7 @@ async function LiveMenuStream({ cached }: { cached: CachedPublicMenu }) {
   await connection();
   const menu = await getLivePublicMenuView();
   const at = Date.now();
-  const staleCss = staleDishCss(cached.menu, currentMenu(cached, { menu, at }));
+  const staleCss = staleEntranceCss(cached.menu, currentMenu(cached, { menu, at }));
   return (
     <>
       {menu ? (

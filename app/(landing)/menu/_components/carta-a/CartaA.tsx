@@ -40,6 +40,7 @@ import {
   type SheetState,
   type Stop
 } from "./doors";
+import { priceText } from "./entrance-slots";
 import styles from "./carta-a.module.css";
 
 // Carta A — the door carta (Paper "Carta A · 01–17"). Three views share one
@@ -61,11 +62,6 @@ function doorStyle(id: DoorId): CSSProperties {
     "--door-fg": `var(--door-${id}-fg)`,
     "--door-tint": `var(--door-${id}-tint)`
   } as CSSProperties;
-}
-
-function priceText(item: PublicMenuItem): string {
-  if (item.price_label) return item.price_label;
-  return typeof item.price_clp === "number" ? clp(item.price_clp) : "";
 }
 
 // NUEVO / RECOMENDADO. Which dishes carry it, and until when, is the backend's
@@ -746,7 +742,7 @@ function FeaturedRail({
       <ul className={styles.railList}>
         {cards.map((card) => (
           <li key={card.item.id} className={styles.railItem}>
-            <button type="button" data-dish={card.item.id} className={styles.railCard} style={doorStyle(card.door)} onClick={() => onItem(card.item, card.door)}>
+            <button type="button" data-slot={`rail ${card.item.id}`} className={styles.railCard} style={doorStyle(card.door)} onClick={() => onItem(card.item, card.door)}>
               {card.item.image_url ? (
                 <img src={card.item.image_url} alt="" className={styles.railPhoto} />
               ) : (
@@ -757,7 +753,7 @@ function FeaturedRail({
                 <span className={styles.railDoor}>{doors.find((d) => d.id === card.door)?.label}</span>
               </span>
               <span className={styles.railName}>{card.item.name}</span>
-              {!pricesPerOrigin(card.item.origin_options) ? <span data-price="" className={styles.railPrice}>{priceText(card.item)}</span> : null}
+              {!pricesPerOrigin(card.item.origin_options) ? <span data-slot={`price rail ${card.item.id}`} className={styles.railPrice}>{priceText(card.item)}</span> : null}
             </button>
           </li>
         ))}
@@ -857,11 +853,14 @@ function BeanSheet({ bean, locale, onClose }: { bean: ShelfBean; locale: Locale;
 export function CartaA({
   menu,
   locale,
-  initialView
+  initialView,
+  unconfirmed = false
 }: {
   menu: PublicMenuView;
   locale: Locale;
   initialView: CartaView;
+  /** A saved menu the live read hasn't confirmed: don't claim to be open yet. */
+  unconfirmed?: boolean;
 }) {
   const copy = CARTA_COPY[locale];
   const doors = useMemo(() => buildDoors(menu), [menu]);
@@ -965,8 +964,11 @@ export function CartaA({
                     </button>
                   ))}
                 </span>
-                {menu.closed_today ? (
-                  <span className={`${styles.status} ${styles.statusClosed}`}>
+                {menu.closed_today || unconfirmed ? (
+                  <span
+                    className={`${styles.status} ${styles.statusClosed}`}
+                    {...(menu.closed_today ? { "data-slot": "closed" } : { "data-closed-pill": "", style: { display: "none" } })}
+                  >
                     <span className={styles.statusDot} aria-hidden="true" />
                     {copy.closed}
                   </span>
@@ -980,14 +982,14 @@ export function CartaA({
             </div>
             <div className={styles.titleRow}>
               <h1 className={styles.bigTitle}>{copy.title}</h1>
-              <span className={`${styles.kicker}`} style={{ color: "var(--soft)", paddingBottom: 4 }}>
+              <span data-slot="total" className={`${styles.kicker}`} style={{ color: "var(--soft)", paddingBottom: 4 }}>
                 {copy.options(totalItems)}
               </span>
             </div>
           </header>
 
           {menu.closed_today && menu.closed_label ? (
-            <div className={styles.closedNote} role="status">
+            <div data-slot="closed" className={styles.closedNote} role="status">
               <span className={styles.closedTitle}>{copy.closed}</span>
               <span className={styles.closedText}>{menu.closed_label}</span>
             </div>
@@ -1000,6 +1002,7 @@ export function CartaA({
               <a
                 key={d.id}
                 href={`?puerta=${d.id}`}
+                data-slot={`door ${d.id}`}
                 className={styles.door}
                 style={doorStyle(d.id)}
                 onClick={(e) => {
@@ -1008,7 +1011,7 @@ export function CartaA({
                 }}
               >
                 <span className={styles.doorText}>
-                  <span className={`${styles.kicker} ${styles.doorCount}`}>{copy.options(d.itemCount)}</span>
+                  <span data-slot={`count ${d.id}`} className={`${styles.kicker} ${styles.doorCount}`}>{copy.options(d.itemCount)}</span>
                   <span className={styles.doorName}>{d.label}</span>
                   <span className={styles.doorSub}>{d.description}</span>
                 </span>
@@ -1040,7 +1043,7 @@ export function CartaA({
                 </span>
                 <span className={styles.combosText}>
                   <span className={styles.combosName}>{copy.combos}</span>
-                  <span className={styles.combosMeta}>{copy.combosCount(comboCount)}</span>
+                  <span data-slot="combos" className={styles.combosMeta}>{copy.combosCount(comboCount)}</span>
                 </span>
               </span>
               <span aria-hidden="true" style={{ fontWeight: 700, fontSize: 18 }}>
@@ -1135,7 +1138,7 @@ function FullIndex({
         <h2 id="toda-la-carta" className={styles.indexTitle}>
           {copy.fullMenu}
         </h2>
-        <span className={styles.indexMeta}>
+        <span data-slot="total" className={styles.indexMeta}>
           {copy.options(doors.reduce((n, d) => n + d.itemCount, 0))}
         </span>
         <span className={styles.indexToggle} aria-hidden="true">
@@ -1161,13 +1164,13 @@ function FullIndex({
                       <li key={item.id}>
                         <button
                           type="button"
-                          data-dish={item.id}
+                          data-slot={`${stop.key} ${item.id}`}
                           className={`${styles.indexItem} ${item.available === false ? styles.rowOff : ""}`}
                           onClick={() => onItem(item, door.id)}
                         >
                           <span className={styles.indexName}>{item.name}</span>
                           {!pricesPerOrigin(item.origin_options) ? (
-                            <span data-price="" className={styles.indexPrice}>{priceText(item)}</span>
+                            <span data-slot={`price ${stop.key} ${item.id}`} className={styles.indexPrice}>{priceText(item)}</span>
                           ) : null}
                         </button>
                       </li>

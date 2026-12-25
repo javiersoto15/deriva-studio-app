@@ -11,7 +11,7 @@ export type LiveMenuResult = { menu: PublicMenuView | null; at: number };
 
 /** When the live read fails, the oldest saved carta that may stand in for it.
  *  Short on purpose: prices and sold-out dishes must never lag for long. */
-export const CACHED_MENU_MAX_AGE_MS = 5 * 60 * 1000;
+export const CACHED_MENU_MAX_AGE_MS = 60 * 1000;
 
 /** The carta to show, or null for "no disponible". */
 export function currentMenu(cached: CachedPublicMenu, live: LiveMenuResult | null): PublicMenuView | null {

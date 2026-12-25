@@ -6,7 +6,6 @@ import {
   groupOffers,
   indexItems,
   refreshSheet,
-  staleDishCss,
   type SheetState
 } from "../../app/(landing)/menu/_components/carta-a/doors";
 import type { ShelfBean } from "../../app/(landing)/menu/_components/beans-on-bar";
@@ -48,15 +47,4 @@ test("a dish that left the carta keeps its open sheet", () => {
 test("no sheet stays no sheet", () => {
   const { doors, index } = carta(1);
   assert.equal(refreshSheet(null, doors, index, undefined), null);
-});
-
-test("without JavaScript, outdated prices and dishes are blanked", () => {
-  const menu = (items: object[]) => ({ sections: [{ id: "cafeteria", title: "Cafetería", items }] }) as unknown as PublicMenuView;
-  const saved = menu([{ id: "latte", price_clp: 3000 }, { id: "mocha", price_clp: 3500 }, { id: "flat", price_clp: 3200 }]);
-  assert.equal(staleDishCss(saved, saved), "");
-  assert.equal(
-    staleDishCss(saved, menu([{ id: "latte", price_clp: 3300 }, { id: "flat", price_clp: 3200, available: false }])),
-    '[data-dish="latte"] [data-price],[data-dish="mocha"],[data-dish="flat"]{visibility:hidden}'
-  );
-  assert.equal(staleDishCss(saved, null).match(/\[data-dish="\w+"\](?=[,{])/g)?.length, 3, "no carta to show blanks every dish");
 });

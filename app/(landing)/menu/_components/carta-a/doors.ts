@@ -288,20 +288,3 @@ export function refreshSheet(
   if (sheet?.kind === "bean") return { ...sheet, bean: shelf?.beans.find((b) => b.id === sheet.bean.id) ?? sheet.bean };
   return sheet;
 }
-
-/** CSS that blanks, on the entrance, dishes that left the carta or sold out and
- *  prices that changed since `saved`. Nothing moves: only visibility changes. */
-export function staleDishCss(
-  saved: Pick<PublicMenuView, "sections">,
-  live: Pick<PublicMenuView, "sections"> | null
-): string {
-  const now = indexItems(buildDoors(live ?? { sections: [] }));
-  const selectors: string[] = [];
-  for (const [id, { item }] of indexItems(buildDoors(saved))) {
-    const dish = `[data-dish=${JSON.stringify(id)}]`;
-    const current = now.get(id)?.item;
-    if (!current || (current.available === false && item.available !== false)) selectors.push(dish);
-    else if (current.price_clp !== item.price_clp || current.price_label !== item.price_label) selectors.push(`${dish} [data-price]`);
-  }
-  return selectors.length ? `${selectors.join()}{visibility:hidden}` : "";
-}
