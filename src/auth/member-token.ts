@@ -17,6 +17,14 @@ export class AuthUnavailableError extends Error {
   }
 }
 
+// Firebase had its full time and did not answer.
+export class SessionTimeoutError extends AuthUnavailableError {
+  constructor() {
+    super("Firebase did not restore the session in time");
+    this.name = "SessionTimeoutError";
+  }
+}
+
 // Nobody is signed in, so a member request has nothing to send. Like its parent
 // the request never left the browser, and it runs again after a sign-in.
 export class SignedOutError extends AuthUnavailableError {
@@ -34,10 +42,7 @@ async function waitUntilReady(auth: AuthLike, timeoutMs: number): Promise<void> 
   if (auth.currentUser) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new AuthUnavailableError("Firebase did not restore the session in time")),
-      timeoutMs
-    );
+    timer = setTimeout(() => reject(new SessionTimeoutError()), timeoutMs);
   });
   try {
     await Promise.race([auth.authStateReady(), timeout]);

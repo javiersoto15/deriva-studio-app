@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { AuthUnavailableError, getMemberToken } from "../../src/auth/member-token";
+import { AuthUnavailableError, SessionTimeoutError, getMemberToken } from "../../src/auth/member-token";
 
 type FakeUser = { getIdToken: (forceRefresh?: boolean) => Promise<string> };
 
@@ -61,7 +61,8 @@ test("an account switch while waiting uses the account that is signed in", async
 });
 
 test("Firebase hanging fails in bounded time as unknown, never as signed out", async () => {
-  await assert.rejects(getMemberToken({ auth: fakeAuth(), timeoutMs: 5 }), AuthUnavailableError);
+  await assert.rejects(getMemberToken({ auth: fakeAuth(), timeoutMs: 5 }), SessionTimeoutError);
+  assert.ok(new SessionTimeoutError() instanceof AuthUnavailableError);
 });
 
 test("no network during a refresh is unknown; a rejected session is not", async () => {

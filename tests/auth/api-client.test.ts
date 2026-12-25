@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
+import { until } from "./react-root";
 
 process.env.NEXT_PUBLIC_API_BASE_URL = "https://api.example.test";
 process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "key";
@@ -79,7 +80,7 @@ test("a rejected session still ends and returns to /inicio", async () => {
   const { apiClient, auth, useToast } = await load();
   setUser(auth, rejecting("auth/user-token-expired"));
   await apiClient.GET("/me");
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await until(() => useToast.getState().pendingRedirect !== null);
   assert.equal(sent[0]?.authorization, null);
   assert.equal(useToast.getState().pendingRedirect, "/inicio");
   assert.equal(auth.currentUser, null);

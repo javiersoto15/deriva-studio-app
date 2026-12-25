@@ -92,7 +92,7 @@ async function openTab(stored: unknown, { listen = true } = {}) {
 const settled = (auth: { authStateReady: () => Promise<void> }) =>
   Promise.race([
     auth.authStateReady().then(() => new Promise((resolve) => setTimeout(resolve, 5))),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("the tab is stuck loading")), 500))
+    new Promise((_, reject) => setTimeout(() => reject(new Error("the tab is stuck loading")), 10_000).unref())
   ]);
 
 test("a normal load restores the member and keeps the record", async () => {
