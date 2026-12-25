@@ -1,13 +1,17 @@
 /// <reference lib="webworker" />
 
 // Service worker for the Deriva Companion PWA.
-// Built and emitted by @serwist/next into public/sw.js at production build time.
-// Disabled in development (see next.config.ts).
+// Bundled into public/sw.js at production build time (see next.config.ts).
+// Disabled in development.
+//
+// Nothing is precached: installing downloads nothing, so it cannot fail halfway,
+// and each page's files are cached when it is visited.
 //
 // Cache strategy (Phase 2A.1):
 //   - Static Next.js assets (_next/static/*) → CacheFirst (filenames are content-hashed).
 //   - Menu data (/menu, /carta, /api/menu*) → NetworkOnly for availability freshness.
-//   - HTML navigations → NetworkFirst with /offline fallback.
+//   - HTML navigations → NetworkFirst. The /offline fallback is configured but
+//     inactive: /offline has never been in the precache.
 //   - Google Fonts → CacheFirst.
 //   - Member-private endpoints (/me/*, /api/me/*, /api/staff/*, /api/admin/*) → NetworkOnly.
 //   - Barra stock page/API (/stock, /admin/stock, /api/barra-stock*) → NetworkOnly.
@@ -15,8 +19,9 @@
 //     staff/admin payloads). Caching offline would (a) leak data across sessions on
 //     shared devices and (b) display stale balances which is a trust-breaking UX bug.
 
-import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
+import type { RuntimeCaching } from "serwist";
 import {
+  cacheNames,
   CacheFirst,
   ExpirationPlugin,
   NetworkFirst,
@@ -26,13 +31,10 @@ import {
 } from "serwist";
 import { isFreshMenuRequest, isStockNetworkOnlyRequest, isUberEatsOAuthNetworkOnlyRequest } from "../src/sw/routing";
 
-declare global {
-  interface WorkerGlobalScope extends SerwistGlobalConfig {
-    __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
-  }
-}
-
 declare const self: ServiceWorkerGlobalScope;
+
+// Wordmark font, loaded by globals.css. It is not under /_next/static.
+const BRAND_FONT = "/brand/CrownAvenue-Regular.otf";
 
 const runtimeCaching: RuntimeCaching[] = [
   // Member-private — NEVER cache. Privacy + freshness.
@@ -63,7 +65,15 @@ const runtimeCaching: RuntimeCaching[] = [
     handler: new CacheFirst({
       cacheName: "next-static",
       plugins: [
-        new ExpirationPlugin({ maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 })
+        new ExpirationPlugin({
+          maxEntries: 200,
+          maxAgeSeconds: 60 * 60 * 24 * 365,
+          // Drop the least recently used file. By download date, a chunk that
+          // survives many deploys would go first while pages still load it.
+          maxAgeFrom: "last-used"
+        }),
+        // If cache storage itself fails, load the file from the network.
+        { handlerDidError: ({ request }) => fetch(request) }
       ]
     })
   },
@@ -97,9 +107,10 @@ const runtimeCaching: RuntimeCaching[] = [
       ]
     })
   },
-  // Same-origin images.
+  // Same-origin images and the wordmark font.
   {
-    matcher: ({ request, sameOrigin }) => sameOrigin && request.destination === "image",
+    matcher: ({ request, sameOrigin, url }) =>
+      sameOrigin && (request.destination === "image" || url.pathname === BRAND_FONT),
     handler: new StaleWhileRevalidate({
       cacheName: "images",
       plugins: [
@@ -110,7 +121,6 @@ const runtimeCaching: RuntimeCaching[] = [
 ];
 
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
@@ -125,4 +135,25 @@ const serwist = new Serwist({
   }
 });
 
+// Workers deployed until 2026-12 precached every build file, so pages cached
+// under them have their files only there. Activating this worker empties that
+// precache; copy what those pages load first, so they still open offline.
+async function keepFilesOfCachedPages(): Promise<void> {
+  const [precache, pages, files, images] = await Promise.all(
+    [cacheNames.precache, "html-documents", "next-static", "images"].map((name) => caches.open(name))
+  );
+  const font = await precache.match(BRAND_FONT, { ignoreSearch: true });
+  if (font) await images.put(BRAND_FONT, font);
+  for (const page of await pages.matchAll()) {
+    for (const [, url] of (await page.text()).matchAll(/ (?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
+      const file = await precache.match(url);
+      if (file && !(await files.match(url))) await files.put(url, file);
+    }
+  }
+}
+
+self.addEventListener("install", (event) => {
+  // Best effort: a full disk must not block the update.
+  event.waitUntil(keepFilesOfCachedPages().catch(() => undefined));
+});
 serwist.addEventListeners();
