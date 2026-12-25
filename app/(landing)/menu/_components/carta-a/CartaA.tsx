@@ -26,6 +26,7 @@ import {
   isAuthorSubgroup,
   parseView,
   PICKS_STOP_KEY,
+  refreshSheet,
   resolveFeatured,
   resolvePairs,
   stopAnchor,
@@ -36,6 +37,7 @@ import {
   type FeaturedCard,
   type MenuIndex,
   type OfferGroup,
+  type SheetState,
   type Stop
 } from "./doors";
 import styles from "./carta-a.module.css";
@@ -77,13 +79,6 @@ function HighlightTag({ kind, locale }: { kind: PublicMenuItem["highlight"]; loc
     </span>
   );
 }
-
-type SheetState =
-  | { kind: "item"; item: PublicMenuItem; door: DoorId }
-  | { kind: "offer"; group: OfferGroup }
-  | { kind: "switch" }
-  | { kind: "bean"; bean: ShelfBean }
-  | null;
 
 // ── Sheet (dialog) ──────────────────────────────────────────────────────
 function Sheet({
@@ -751,7 +746,7 @@ function FeaturedRail({
       <ul className={styles.railList}>
         {cards.map((card) => (
           <li key={card.item.id} className={styles.railItem}>
-            <button type="button" className={styles.railCard} style={doorStyle(card.door)} onClick={() => onItem(card.item, card.door)}>
+            <button type="button" data-dish={card.item.id} className={styles.railCard} style={doorStyle(card.door)} onClick={() => onItem(card.item, card.door)}>
               {card.item.image_url ? (
                 <img src={card.item.image_url} alt="" className={styles.railPhoto} />
               ) : (
@@ -762,7 +757,7 @@ function FeaturedRail({
                 <span className={styles.railDoor}>{doors.find((d) => d.id === card.door)?.label}</span>
               </span>
               <span className={styles.railName}>{card.item.name}</span>
-              {!pricesPerOrigin(card.item.origin_options) ? <span className={styles.railPrice}>{priceText(card.item)}</span> : null}
+              {!pricesPerOrigin(card.item.origin_options) ? <span data-price="" className={styles.railPrice}>{priceText(card.item)}</span> : null}
             </button>
           </li>
         ))}
@@ -882,6 +877,9 @@ export function CartaA({
   const [sheet, setSheet] = useState<SheetState>(null);
   const [open, setOpen] = useState<{ open: boolean; closes: string } | null>(null);
 
+  // The live menu can land while a sheet is open: keep it open, with live data.
+  useEffect(() => setSheet((current) => refreshSheet(current, doors, index, beanShelf)), [doors, index, beanShelf]);
+
   useEffect(() => {
     const now = new Date();
     const hours = todayHoursLabel(now);
@@ -898,8 +896,12 @@ export function CartaA({
   }, []);
 
   useEffect(() => {
+    const viewInUrl = () => parseView(new URLSearchParams(window.location.search).get("puerta"));
+    // Going back can also bring this carta back from the router's cache (/menu
+    // and its en-vivo render are two routes), showing the view it was left on.
+    setView((current) => (viewQuery(current) === viewQuery(viewInUrl()) ? current : viewInUrl()));
     const onPop = () => {
-      setView(parseView(new URLSearchParams(window.location.search).get("puerta")));
+      setView(viewInUrl());
       setSheet(null);
       window.scrollTo({ top: 0 });
     };
@@ -1159,12 +1161,13 @@ function FullIndex({
                       <li key={item.id}>
                         <button
                           type="button"
+                          data-dish={item.id}
                           className={`${styles.indexItem} ${item.available === false ? styles.rowOff : ""}`}
                           onClick={() => onItem(item, door.id)}
                         >
                           <span className={styles.indexName}>{item.name}</span>
                           {!pricesPerOrigin(item.origin_options) ? (
-                            <span className={styles.indexPrice}>{priceText(item)}</span>
+                            <span data-price="" className={styles.indexPrice}>{priceText(item)}</span>
                           ) : null}
                         </button>
                       </li>
