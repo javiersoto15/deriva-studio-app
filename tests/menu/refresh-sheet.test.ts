@@ -56,7 +56,7 @@ test("without JavaScript, outdated prices and dishes are blanked", () => {
   assert.equal(staleDishCss(saved, saved), "");
   assert.equal(
     staleDishCss(saved, menu([{ id: "latte", price_clp: 3300 }, { id: "flat", price_clp: 3200, available: false }])),
-    '[data-dish="latte"] [data-price],[data-dish="mocha"]>*,[data-dish="flat"]>*{visibility:hidden}'
+    '[data-dish="latte"] [data-price],[data-dish="mocha"],[data-dish="flat"]{visibility:hidden}'
   );
-  assert.equal(staleDishCss(saved, null).match(/>\*/g)?.length, 3, "no carta to show blanks every dish");
+  assert.equal(staleDishCss(saved, null).match(/\[data-dish="\w+"\](?=[,{])/g)?.length, 3, "no carta to show blanks every dish");
 });

@@ -300,7 +300,7 @@ export function staleDishCss(
   for (const [id, { item }] of indexItems(buildDoors(saved))) {
     const dish = `[data-dish=${JSON.stringify(id)}]`;
     const current = now.get(id)?.item;
-    if (!current || (current.available === false && item.available !== false)) selectors.push(`${dish}>*`);
+    if (!current || (current.available === false && item.available !== false)) selectors.push(dish);
     else if (current.price_clp !== item.price_clp || current.price_label !== item.price_label) selectors.push(`${dish} [data-price]`);
   }
   return selectors.length ? `${selectors.join()}{visibility:hidden}` : "";
