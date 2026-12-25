@@ -1,7 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import * as Sentry from "@sentry/nextjs";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
-import { AuthUnavailableError, getMemberToken } from "../auth/member-token";
+import { AuthUnavailableError, getRequestToken } from "../auth/member-token";
 import { isPublicApiPath } from "./public-paths";
 import type { paths } from "./schema";
 
@@ -56,11 +56,11 @@ const authMiddleware: Middleware = {
   async onRequest({ request, schemaPath }) {
     if (isPublicApiPath(schemaPath)) return request;
     try {
-      const token = await getMemberToken();
+      const token = await getRequestToken();
       if (token) request.headers.set("Authorization", `Bearer ${token}`);
     } catch (err) {
-      // We don't know who this is yet. Fail like a dropped connection: sending
-      // the request without a token would 401 and sign the member out.
+      // Signed out, or we don't know who this is yet. Fail without sending: a
+      // request without a token would 401 and end the session.
       if (err instanceof AuthUnavailableError) throw err;
       // getIdToken() throws when the cached token is stale AND Firebase
       // rejects the silent refresh (revoked refresh token, account deleted).

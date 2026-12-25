@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { isPersistedPendingReview } from "../companion/review-submission";
 import type { components } from "./schema";
-import { AuthUnavailableError, getMemberToken } from "../auth/member-token";
+import { AuthUnavailableError, getRequestToken } from "../auth/member-token";
 import { isPublicApiPath } from "./public-paths";
 
 // =============================================================================
@@ -199,10 +199,10 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function firebaseAuthHeaders(): Promise<Record<string, string>> {
   try {
-    const token = await getMemberToken();
+    const token = await getRequestToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   } catch (err) {
-    // Unknown session: fail instead of sending a request that would 401.
+    // Signed out or unknown: fail instead of sending a request that would 401.
     if (err instanceof AuthUnavailableError) throw err;
     return {};
   }

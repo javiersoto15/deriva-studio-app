@@ -17,6 +17,15 @@ export class AuthUnavailableError extends Error {
   }
 }
 
+// Nobody is signed in, so a member request has nothing to send. Like its parent
+// the request never left the browser, and it runs again after a sign-in.
+export class SignedOutError extends AuthUnavailableError {
+  constructor() {
+    super("Nobody is signed in");
+    this.name = "SignedOutError";
+  }
+}
+
 type AuthLike = Pick<Auth, "authStateReady"> & {
   readonly currentUser: { getIdToken: (forceRefresh?: boolean) => Promise<string> } | null;
 };
@@ -66,4 +75,20 @@ export async function getMemberToken({
     }
     throw err;
   }
+}
+
+// Token for the Authorization header of a member request. Throws SignedOutError
+// when nobody is signed in: the server could only answer 401, which would tell
+// someone who never signed in that their session expired.
+// null means Firebase is not configured (local dev against the mocked API).
+export async function getRequestToken(): Promise<string | null> {
+  let auth: AuthLike;
+  try {
+    auth = getFirebaseAuth();
+  } catch {
+    return null;
+  }
+  const token = await getMemberToken({ auth });
+  if (token === null) throw new SignedOutError();
+  return token;
 }

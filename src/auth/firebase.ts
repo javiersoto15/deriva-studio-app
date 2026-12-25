@@ -8,6 +8,7 @@ import {
   indexedDBLocalPersistence,
   initializeAuth
 } from "firebase/auth";
+import { protectSessionRestore } from "./session-restore";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -79,6 +80,7 @@ export function getFirebaseAuth(): Auth {
   // initializeAuth returns the existing instance when called again with the
   // same options, which covers repeat calls and hot reloads.
   const auth = typeof window === "undefined" ? getAuth(app) : initializeAuth(app, AUTH_OPTIONS);
+  if (typeof window !== "undefined") protectSessionRestore(auth);
   if (USE_EMULATOR && !emulatorConnected) {
     if (isProduction) {
       // Hard refuse: production must never talk to an emulator.

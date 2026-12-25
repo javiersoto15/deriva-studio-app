@@ -1,20 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import test from "node:test";
+import { useBrowserSdk } from "./browser-sdk";
 
 process.env.NEXT_PUBLIC_FIREBASE_API_KEY = "key";
 process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = "example.test";
 process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "project";
 process.env.NEXT_PUBLIC_FIREBASE_APP_ID = "app";
 
-// Node resolves firebase/auth to a server build without popups. Use the browser
-// build, so these tests exercise Firebase's real popup code.
-const require = createRequire(resolve("tests/auth/popup.test.ts"));
-const browserSdk = require(resolve("node_modules/@firebase/auth/dist/browser-cjs/index.js"));
-require("firebase/auth");
-require.cache[require.resolve("firebase/auth")]!.exports = browserSdk;
+const browserSdk = useBrowserSdk();
 
 type FakeResolver = {
   _initialize: () => Promise<unknown>;

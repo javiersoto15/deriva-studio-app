@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
+import { SignedOutError } from "../auth/member-token";
 import { useToast } from "../lib/useToast";
 
 // Surfaces an error shape from anywhere in the data layer:
@@ -64,7 +65,14 @@ function isOnOnboardingPath(): boolean {
   );
 }
 
-function handleGlobalError(error: unknown, silent?: boolean): void {
+export function handleGlobalError(error: unknown, silent?: boolean): void {
+  // Nobody is signed in and nothing was sent. Same way out as a 401, minus the
+  // "session expired" message: there was no session.
+  if (error instanceof SignedOutError) {
+    useToast.getState().setPendingRedirect("/inicio");
+    return;
+  }
+
   const status = extractStatus(error);
 
   // 401 always fires the session-end ramp, even on queries marked silent —
