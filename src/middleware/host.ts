@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { LOCALE_COOKIE, defaultLocale, isLocale } from "../i18n/locale";
+
 // Production: host-based routing + path-prefix gating into Next.js route groups.
 // Dev / preview: path-prefix fallback (/app, /staff, /admin → companion/staff/admin).
 //
@@ -122,6 +124,20 @@ function redirectTo(request: NextRequest, pathname: string): NextResponse {
   return NextResponse.redirect(url, 302);
 }
 
+// /menu's edge-cached shell holds the Spanish entrance. A visitor with another
+// language or a `?puerta=` deep link gets the request-time render of the same
+// page instead, so they never see the wrong language or view first.
+function landingResponse(request: NextRequest): NextResponse {
+  const init = { request: { headers: withSurfaceHeader(request, "landing") } };
+  const url = request.nextUrl.clone();
+  const locale = request.cookies.get(LOCALE_COOKIE)?.value;
+  if (url.pathname === "/menu" && ((isLocale(locale) && locale !== defaultLocale) || url.searchParams.has("puerta"))) {
+    url.pathname = "/menu/en-vivo";
+    return NextResponse.rewrite(url, init);
+  }
+  return NextResponse.next(init);
+}
+
 export function routeByHost(request: NextRequest): NextResponse {
   const host = (request.headers.get("host") ?? "").toLowerCase();
   const url = request.nextUrl.clone();
@@ -152,9 +168,7 @@ export function routeByHost(request: NextRequest): NextResponse {
         request: { headers: withSurfaceHeader(request, "admin") }
       });
     }
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return landingResponse(request);
   }
 
   // Production hosts. Each branch gates its allowlist + redirects strays.
@@ -214,9 +228,7 @@ export function routeByHost(request: NextRequest): NextResponse {
     });
   }
   if (matchesPrefix(pathname, LANDING_PREFIXES)) {
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return landingResponse(request);
   }
   // Companion path landed on the apex host — bounce home.
   return redirectTo(request, "/");
