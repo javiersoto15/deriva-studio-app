@@ -37,6 +37,7 @@ import {
 } from "../../../../src/salon-stock/model";
 import {
   clearPending,
+  confirmsCurrentItems,
   readPending,
   recoveryDecision,
   writePending,
@@ -125,6 +126,8 @@ export type SalonPanel =
       observation: StockObservation;
       draft: CorrectionDraft;
     };
+const SAVED_NOT_REFRESHED =
+  "La operación quedó registrada, pero no pudimos actualizar el saldo. Actualiza el inventario antes de seguir.";
 const STORAGE_KEY = (uid: string) => `deriva:salon-stock:pending:${uid}`;
 export function SalonWorkspace({
   accountId = "",
@@ -178,6 +181,10 @@ export function SalonWorkspace({
     [copied, setCopied] = useState(false);
   const mounted = useRef(true),
     generation = useRef(0),
+    /** A save closed on its own answer and the inventory has not been read since. */
+    refreshDue = useRef(false),
+    /** The inventory read in progress, cancelled as soon as its answer can no longer be used. */
+    reading = useRef<AbortController | null>(null),
     busyRef = useRef(false),
     pendingRef = useRef<PendingMutation | null>(null),
     panelRef = useRef<HTMLElement | null>(null),
@@ -208,10 +215,10 @@ export function SalonWorkspace({
   const locked = busy || pending !== null || !!recoveryIssue;
   const readOnly = load !== "ready" || locked;
   /** Operations are additive: an older backend (404) or a legacy API keeps the legacy views. */
-  const readOperations = useCallback(async () => {
+  const readOperations = useCallback(async (signal?: AbortSignal) => {
     if (!api.snapshot) return null;
     try {
-      return await api.snapshot();
+      return await api.snapshot(signal);
     } catch (error) {
       if (
         error instanceof SalonRequestError &&
@@ -223,9 +230,16 @@ export function SalonWorkspace({
   }, [api]);
   const refresh = useCallback(async () => {
     const run = ++generation.current;
+    reading.current?.abort();
+    reading.current = new AbortController();
+    const { signal } = reading.current;
     try {
-      const [next, ops] = await Promise.all([api.list(), readOperations()]);
+      const [next, ops] = await Promise.all([
+        api.list(signal),
+        readOperations(signal),
+      ]);
       if (!mounted.current || run !== generation.current) return;
+      refreshDue.current = false;
       setSnapshot(next);
       setOperations(ops);
       setLoad("ready");
@@ -240,7 +254,10 @@ export function SalonWorkspace({
         setReauthNeeded(true);
       }
       setLoad("error");
-      setLoadError(requestMessage(error));
+      setLoadError(
+        refreshDue.current ? SAVED_NOT_REFRESHED : requestMessage(error),
+      );
+      refreshDue.current = false;
     }
   }, [api, readOperations]);
   useEffect(() => {
@@ -251,6 +268,10 @@ export function SalonWorkspace({
       generation.current++;
     };
   }, [initialSnapshot, refresh]);
+  // Opening a panel cancels the refresh, so balances never change under a form; closing it reads again.
+  useEffect(() => {
+    if (!panel && refreshDue.current) void refresh();
+  }, [panel, refresh]);
   useEffect(() => {
     if (!accountId) return;
     let saved: PendingMutation | null = null;
@@ -386,6 +407,7 @@ export function SalonWorkspace({
     if (locked) return;
     if (!panel) returnFocus.current = document.activeElement as HTMLElement;
     generation.current++;
+    reading.current?.abort();
     setFieldError("");
     setConflictItem(null);
     setNotice("");
@@ -563,6 +585,7 @@ export function SalonWorkspace({
         return;
       }
     generation.current++;
+    reading.current?.abort();
     pendingRef.current = change;
     setPending(change);
     busyRef.current = true;
@@ -572,29 +595,35 @@ export function SalonWorkspace({
     try {
       const result = await dispatch(change);
       if (!mounted.current) return;
-      try {
-        const [latest, ops] = await Promise.all([
-          api.list(),
-          readOperations(),
-        ]);
-        if (!mounted.current) return;
-        setSnapshot(latest);
-        setOperations(ops);
-        setLoad("ready");
-        setLoadError("");
-      } catch (error) {
-        if (!mounted.current) return;
-        if (
-          error instanceof SalonRequestError &&
-          (error.status === 401 || error.status === 403)
-        ) {
-          setSnapshot(null);
-          setReauthNeeded(true);
-        } else result.items.forEach(install);
-        setLoad("error");
-        setLoadError(
-          "La operación quedó registrada, pero no pudimos actualizar el saldo. Actualiza el inventario antes de seguir.",
-        );
+      const repeated =
+        previouslyUnconfirmed || result.result?.replayed === true;
+      if (snapshot && confirmsCurrentItems(change, result.items, repeated)) {
+        result.items.forEach(install);
+        refreshDue.current = true;
+      } else {
+        try {
+          const [latest, ops] = await Promise.all([
+            api.list(),
+            readOperations(),
+          ]);
+          if (!mounted.current) return;
+          setSnapshot(latest);
+          setOperations(ops);
+          setLoad("ready");
+          setLoadError("");
+        } catch (error) {
+          if (!mounted.current) return;
+          if (
+            error instanceof SalonRequestError &&
+            (error.status === 401 || error.status === 403)
+          ) {
+            setSnapshot(null);
+            setReauthNeeded(true);
+          } else result.items.forEach(install);
+          setLoad("error");
+          setLoadError(SAVED_NOT_REFRESHED);
+        }
+        refreshDue.current = false;
       }
       clearConfirmed();
       if (change.kind === "link") {
