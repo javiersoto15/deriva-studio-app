@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { isPersistedPendingReview } from "../companion/review-submission";
 import type { components } from "./schema";
+import { startMemberRead } from "../auth/last-known-member";
 import { AuthUnavailableError, getRequestToken } from "../auth/member-token";
 import { isPublicApiPath } from "./public-paths";
 
@@ -223,8 +224,10 @@ export function useCurrentMember() {
   return useQuery({
     queryKey: ["me"],
     queryFn: async () => {
+      const remember = startMemberRead();
       const { data, error } = await apiClient.GET("/me");
       if (error) throw error;
+      void remember({ identity: { name: data.name, code: data.member_qr_backup_code } });
       return data;
     },
     staleTime: 0
@@ -252,8 +255,10 @@ export function usePointsBalance() {
   return useQuery({
     queryKey: ["me", "balance"],
     queryFn: async () => {
+      const remember = startMemberRead();
       const { data, error } = await apiClient.GET("/me/balance");
       if (error) throw error;
+      void remember({ balance: { points: data.balance } });
       return data;
     },
     staleTime: 0,

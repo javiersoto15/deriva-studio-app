@@ -38,6 +38,7 @@ import {
 } from "react";
 import { type AuthStatus, LOADING_AUTH_STATE, createAuthStore } from "./auth-store";
 import { getFirebaseAuth } from "./firebase";
+import { forgetMember, memberOnDevice, watchOtherTabs } from "./last-known-member";
 import { getMemberToken } from "./member-token";
 import { popupResolver, preloadAuthPopup } from "./popup";
 
@@ -221,6 +222,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const auth = getFirebaseAuth();
       const unsubscribe = onAuthStateChanged(auth, (next) => {
+        if (next) memberOnDevice(next.uid);
+        else forgetMember();
         store.set({ user: next, status: next ? "authenticated" : "anonymous" });
         // Signed out means the next stop is a screen with popup buttons.
         if (!next) void preloadAuthPopup();
@@ -232,6 +235,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
   }, [store]);
+
+  useEffect(watchOtherTabs, []);
 
   const signInWithPhone = useCallback(async (phone: string): Promise<AuthResult> => {
     try {
@@ -381,6 +386,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    forgetMember();
     await fbSignOut(getFirebaseAuth());
   }, []);
 

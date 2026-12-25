@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActivityPreview, useMyRewards, usePointsBalance } from "../../../src/api/hooks";
+import { useLastKnownMember } from "../../../src/auth/use-last-known-member";
 import { colors } from "../../../src/design/tokens";
 import { Eyebrow } from "../../../src/ui/Eyebrow";
 import { Shimmer } from "../../../src/ui/Shimmer";
@@ -16,6 +17,9 @@ export default function CarteraPage() {
   const locale = useActiveBackendLocale();
   const { data: rewards } = useMyRewards(locale);
   const { data: activity } = useActivityPreview();
+
+  const lastKnown = useLastKnownMember();
+  const oldPoints = balance ? undefined : lastKnown?.balance?.points;
 
   const balancePoints = balance?.balance ?? 0;
   const availableRewards = rewards?.rewards.filter((reward) => reward.available) ?? [];
@@ -86,7 +90,7 @@ export default function CarteraPage() {
                 color: colors.beige300
               }}
             >
-              Saldo
+              {oldPoints === undefined ? "Saldo" : "Actualizando"}
             </div>
             <div
               style={{
@@ -102,7 +106,7 @@ export default function CarteraPage() {
                 gap: 8
               }}
             >
-              {balance ? balance.balance : <Shimmer surface="espresso" width={80} height={36} />}
+              {balance?.balance ?? oldPoints ?? <Shimmer surface="espresso" width={80} height={36} />}
               <span
                 style={{
                   fontFamily: "var(--font-mono), monospace",
