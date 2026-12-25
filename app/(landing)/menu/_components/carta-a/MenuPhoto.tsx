@@ -65,8 +65,10 @@ export function MenuPhoto({ src, slot, className }: Props) {
     };
   }, [resized, src]);
 
-  // Safari paints nothing, not even the text, until the photos in the server
-  // HTML have loaded. Lazy ones don't hold it back. Sheets only open later.
+  // Safari can hold the first paint while little text is visible, a web font
+  // hasn't loaded and the page is still loading. Eager photos prolong that, and
+  // React reveals the streamed menu only after it. Lazy ones don't hold it back.
+  // Sheets only open later.
   const loading = slot === "sheet" ? undefined : "lazy";
 
   return (
