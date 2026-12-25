@@ -5,7 +5,7 @@ import { SiteNav } from "../../src/components/landing/SiteNav";
 import { CartaScroller } from "../../src/components/landing/CartaScroller";
 import { DerivaImage } from "../../src/components/landing/DerivaImage";
 import { AppTeaser } from "../../src/components/landing/AppTeaser";
-import { getPublicMenuView } from "../../src/api/server";
+import { getLandingMenuView } from "../../src/api/server";
 import { isOpenNow } from "../../src/lib/open-now";
 import { selectLandingCoffeeHighlights } from "../../src/seo/landing-coffee-highlights";
 import { EXECUTIVE_MENU_STABLE_HOURS } from "../../src/seo/executive-menu";
@@ -351,7 +351,7 @@ async function OpenNowStatus() {
 }
 
 async function CartaHighlights() {
-  const menu = await getPublicMenuView({ locale: "es-CL" });
+  const menu = await getLandingMenuView();
   if (!menu) {
     return <CartaScroller chips={[]} seasonLabel="Carta vigente" />;
   }

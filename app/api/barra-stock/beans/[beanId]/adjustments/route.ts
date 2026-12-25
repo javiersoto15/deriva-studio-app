@@ -8,7 +8,7 @@ import {
   beanIdSegment,
   beanHistoryQuery,
 } from "../../../../../../src/server/bean-stock-proxy";
-import { revalidateTag } from "next/cache";
+import { revalidateMenuAfterStockSave } from "../../../../../../src/server/menu-revalidation";
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ beanId: string }> },
@@ -27,6 +27,6 @@ export async function POST(
     `/admin/stock/beans/${segment}/adjustments`,
     { method: "POST", body },
   );
-  if (response.ok) revalidateTag("menu", { expire: 0 });
+  if (response.ok) revalidateMenuAfterStockSave();
   return response;
 }

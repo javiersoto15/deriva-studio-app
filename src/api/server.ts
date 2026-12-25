@@ -153,13 +153,27 @@ async function fetchPublicMenuView(opts: PublicMenuOpts | undefined, init?: Requ
   return view ? { ...view, season: getSeasonLabel(new Date(), opts?.locale ?? "es-CL") } : null;
 }
 
-// Cached copy for the signage and landing surfaces, which only need the
-// structure and dishes. Curated picks are not shown on those surfaces.
+// Cached copy for the signage surfaces, which only need the structure and
+// dishes. Curated picks are not shown on those surfaces.
 export async function getPublicMenuView(opts?: PublicMenuOpts): Promise<PublicMenuView | null> {
   "use cache";
   cacheLife("hours");
   cacheTag("menu", "public-menu");
   return fetchPublicMenuView(opts);
+}
+
+// The home page's coffee strip. It has its own tag, not "menu", because `/` is
+// prerendered with the tags of everything it reads: expiring one makes the next
+// visitor wait for a full rebuild (see src/server/menu-revalidation.ts). A
+// failed or empty read is kept for a minute, not an hour, so an outage cannot
+// leave the strip empty long after it ends.
+export async function getLandingMenuView(): Promise<PublicMenuView | null> {
+  "use cache";
+  cacheTag("landing-menu");
+  const view = await fetchPublicMenuView({ locale: "es-CL" });
+  if (view?.sections?.length) cacheLife("hours");
+  else cacheLife("minutes");
+  return view;
 }
 
 // Uncached read for /menu. Since 2026-11-02 the payload carries curated picks
