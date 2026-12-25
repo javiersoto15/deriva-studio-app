@@ -26,7 +26,7 @@ function withConfig<T>(config: object, run: () => T): T {
 }
 
 const render = (src: string) =>
-  withConfig(images, () => renderToStaticMarkup(<MenuPhoto src={src} slot="thumb" loading="lazy" className="thumb" />));
+  withConfig(images, () => renderToStaticMarkup(<MenuPhoto src={src} slot="thumb" className="thumb" />));
 
 const allowed = (url: string) => hasRemoteMatch([], images.remotePatterns, new URL(url));
 
@@ -46,6 +46,7 @@ test("any other URL renders as a plain img and never throws", () => {
     "https://media.derivastudio.cl.example.com/menu/a.jpg",
     "https://media.derivastudio.cl/promos/a.jpg",
     `${photo}?w=1`,
+    "https://media.derivastudio.cl/menu/old/a.jpg",
     "https://media.derivastudio.cl/menu/logo.svg",
     "//media.derivastudio.cl/menu/a.jpg",
     "/brand/a.png",
@@ -66,6 +67,7 @@ test("the optimizer only accepts menu photos", () => {
     "https://media.derivastudio.cl:8443/menu/a.jpg",
     "https://media.derivastudio.cl/promos/a.jpg",
     "https://media.derivastudio.cl/menu/../promos/a.jpg",
+    "https://media.derivastudio.cl/menu/old/a.jpg",
     "https://example.com/menu/a.jpg"
   ]) {
     assert.equal(allowed(url), false, url);
@@ -76,4 +78,11 @@ test("the custom sizes leave the /menu-display QR as it was", () => {
   const qr = { src: "/brand/deriva-menu-qr-branded.png", alt: "", width: 200, height: 200, priority: true };
   const props = (config: object) => withConfig(config, () => getImageProps(qr).props);
   assert.deepEqual(props(images), props(imageConfigDefault));
+});
+
+test("photos in the server HTML are lazy, so Safari shows the menu without waiting for them", () => {
+  for (const slot of ["rail", "door", "banner", "card", "offerCard", "thumb", "smallThumb"] as const) {
+    const html = withConfig(images, () => renderToStaticMarkup(<MenuPhoto src={photo} slot={slot} className="x" />));
+    assert.match(html, /loading="lazy"/, slot);
+  }
 });

@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
   // photo, so the list holds only what the menu slots use, plus 256 and 640 for
   // the /menu-display QR. A photo replaced under the same URL shows about a day later.
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "media.derivastudio.cl", port: "", pathname: "/menu/**", search: "" }],
+    remotePatterns: [{ protocol: "https", hostname: "media.derivastudio.cl", port: "", pathname: "/menu/*", search: "" }],
     maximumRedirects: 0,
     imageSizes: [192, 256, 384],
     deviceSizes: [640, 750, 1080, 1920],

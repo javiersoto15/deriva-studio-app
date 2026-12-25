@@ -225,7 +225,7 @@ function ItemSheet({
             {pairs.map((p) => (
               <button key={p.item.id} type="button" className={styles.pairRow} style={doorStyle(p.door)} onClick={() => onItem(p.item, p.door)}>
                 {p.item.image_url ? (
-                  <MenuPhoto src={p.item.image_url} slot="smallThumb" loading="lazy" className={styles.pairThumb} />
+                  <MenuPhoto src={p.item.image_url} slot="smallThumb" className={styles.pairThumb} />
                 ) : (
                   <span className={styles.pairThumb} aria-hidden="true" />
                 )}
@@ -412,7 +412,7 @@ function Rows({
                 </span>
               ) : null}
             </span>
-            {item.image_url ? <MenuPhoto src={item.image_url} slot="thumb" loading="lazy" className={styles.thumb} /> : null}
+            {item.image_url ? <MenuPhoto src={item.image_url} slot="thumb" className={styles.thumb} /> : null}
           </button>
         );
       })}
@@ -428,7 +428,7 @@ function AuthorGrid({ items, locale, onOpen }: { items: PublicMenuItem[]; locale
         <button key={item.id} type="button" className={styles.card} onClick={() => onOpen(item)}>
           <span className={styles.cardPhotoWrap}>
             {item.image_url ? (
-              <MenuPhoto src={item.image_url} slot="card" loading="lazy" className={styles.cardPhoto} />
+              <MenuPhoto src={item.image_url} slot="card" className={styles.cardPhoto} />
             ) : (
               <span className={styles.cardPhoto} aria-hidden="true" />
             )}
@@ -501,7 +501,7 @@ function OfferCard({ group, locale, onOpen }: { group: OfferGroup; locale: Local
   const blurb = groupBlurb(group);
   return (
     <button type="button" className={styles.offerCard} onClick={onOpen}>
-      {image ? <MenuPhoto src={image} slot="offerCard" loading="lazy" className={styles.offerImg} /> : null}
+      {image ? <MenuPhoto src={image} slot="offerCard" className={styles.offerImg} /> : null}
       <span className={styles.offerTop}>
         <span className={styles.comboPill}>{copy.combo}</span>
         <span className={styles.offerPrice}>
