@@ -10,6 +10,8 @@ import {
   type ExecutiveMenu
 } from "../../../src/api/server";
 import { CrossfadeRotator } from "../../../src/components/landing/CrossfadeRotator";
+import { KioskRefresh } from "../../../src/components/landing/KioskRefresh";
+import { KIOSK_BOOT_RELOAD } from "../../../src/lib/kiosk-refresh";
 import {
   AbiertoStage,
   LUNCH_TAKEOVER,
@@ -202,7 +204,7 @@ async function AbiertoRotator({
     );
   }
 
-  // The set re-evaluates on every page refresh (meta refresh, 10 min):
+  // The set re-evaluates on every page refresh (KioskRefresh, 10 min):
   //   weekday open → 12:15   Abierto (mañana) ↔ Menu Ejecutivo
   //   weekday 12:15 → 16:00  Menu Ejecutivo alone (lunch takeover)
   //   otherwise              the current Abierto stage alone
@@ -239,8 +241,14 @@ export default function AbiertoPage({
 }) {
   return (
     <>
-      {/* TV display: reload every 10 minutes to move between day stages. */}
-      <meta httpEquiv="refresh" content="600" />
+      {/* TV display: reload every 10 minutes to move between day stages, but
+          only once the page answers healthy. The inline script and <noscript>
+          keep the plain reload when the client bundle is not running. */}
+      <KioskRefresh mode="reload" />
+      <script dangerouslySetInnerHTML={{ __html: KIOSK_BOOT_RELOAD }} />
+      <noscript>
+        <meta httpEquiv="refresh" content="600" />
+      </noscript>
       <Suspense fallback={<main className="ab-stage" />}>
         <AbiertoRotator searchParams={searchParams} />
       </Suspense>
