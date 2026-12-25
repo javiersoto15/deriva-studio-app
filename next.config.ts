@@ -2,9 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 import createNextIntlPlugin from "next-intl/plugin";
 import esbuild from "esbuild";
-import { randomUUID } from "node:crypto";
 import path from "node:path";
-import fs from "node:fs/promises";
 
 // Static, framework-applied security headers. These complement the per-request
 // Content-Security-Policy-Report-Only header that middleware.ts sets (it can't
@@ -80,17 +78,10 @@ const nextConfig: NextConfig = {
     };
   },
   compiler: {
-    runAfterProductionCompile: async ({ projectDir, distDir }: { projectDir: string; distDir: string }) => {
+    runAfterProductionCompile: async ({ projectDir }: { projectDir: string; distDir: string }) => {
       if (process.env.NODE_ENV !== "production") return;
       if (process.env.SERWIST_DISABLE === "1") return;
 
-      // The worker precaches /offline, so fail the build if the route is gone.
-      await fs.access(path.join(distDir, "server/app/(companion)/offline/page.js"));
-
-      // Pages are not prerendered yet, so there is no HTML to hash or scan: a
-      // new revision per build refetches /offline, and the worker reads the
-      // page's file list from the HTML it receives.
-      const manifest = [{ url: "/offline", revision: randomUUID() }];
       await esbuild.build({
         entryPoints: [path.join(projectDir, SW_SRC)],
         outfile: path.join(projectDir, SW_DEST),
@@ -101,12 +92,9 @@ const nextConfig: NextConfig = {
         minify: true,
         sourcemap: false,
         legalComments: "none",
-        define: {
-          "process.env.NODE_ENV": '"production"',
-          "self.__SW_MANIFEST": JSON.stringify(manifest)
-        }
+        define: { "process.env.NODE_ENV": '"production"' }
       });
-      console.log(`[serwist] Precaching /offline → ${SW_DEST}`);
+      console.log(`[serwist] ${SW_SRC} → ${SW_DEST}`);
     }
   }
 };

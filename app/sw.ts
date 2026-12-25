@@ -4,13 +4,14 @@
 // Bundled into public/sw.js at production build time (see next.config.ts).
 // Disabled in development.
 //
-// Precache: only the /offline page and the files it loads. Every other page
-// keeps its own files through the _next/static rule when it is visited.
+// Nothing is precached: installing downloads nothing, so it cannot fail halfway,
+// and each page's files are cached when it is visited.
 //
 // Cache strategy (Phase 2A.1):
 //   - Static Next.js assets (_next/static/*) → CacheFirst (filenames are content-hashed).
 //   - Menu data (/menu, /carta, /api/menu*) → NetworkOnly for availability freshness.
-//   - HTML navigations → NetworkFirst with /offline fallback.
+//   - HTML navigations → NetworkFirst. The /offline fallback is configured but
+//     inactive: /offline has never been in the precache.
 //   - Google Fonts → CacheFirst.
 //   - Member-private endpoints (/me/*, /api/me/*, /api/staff/*, /api/admin/*) → NetworkOnly.
 //   - Barra stock page/API (/stock, /admin/stock, /api/barra-stock*) → NetworkOnly.
@@ -18,7 +19,7 @@
 //     staff/admin payloads). Caching offline would (a) leak data across sessions on
 //     shared devices and (b) display stale balances which is a trust-breaking UX bug.
 
-import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
+import type { RuntimeCaching } from "serwist";
 import {
   cacheNames,
   CacheFirst,
@@ -29,47 +30,11 @@ import {
   StaleWhileRevalidate
 } from "serwist";
 import { isFreshMenuRequest, isStockNetworkOnlyRequest, isUberEatsOAuthNetworkOnlyRequest } from "../src/sw/routing";
-import { staticAssetUrls } from "../src/sw/static-assets";
-
-declare global {
-  interface WorkerGlobalScope extends SerwistGlobalConfig {
-    __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
-  }
-}
 
 declare const self: ServiceWorkerGlobalScope;
 
-const nextStatic = new CacheFirst({
-  cacheName: "next-static",
-  plugins: [
-    new ExpirationPlugin({
-      maxEntries: 200,
-      maxAgeSeconds: 60 * 60 * 24 * 365,
-      // Count from last use, so each install renews the /offline files it
-      // finds cached and files of older builds are dropped first.
-      maxAgeFrom: "last-used"
-    })
-  ]
-});
-
-async function assetsOf(page: Response): Promise<string[]> {
-  return staticAssetUrls(await page.clone().text(), page.headers.get("link"));
-}
-
-// Workers built before 2026-12-24 precached every chunk, so pages cached under
-// them have files nowhere else. Activation empties that precache; move those
-// files first so the pages still open offline. Best effort.
-async function keepFilesOfCachedPages(): Promise<void> {
-  const [precache, pages, files] = await Promise.all(
-    [cacheNames.precache, "html-documents", "next-static"].map((name) => caches.open(name))
-  );
-  for (const page of await pages.matchAll()) {
-    for (const url of await assetsOf(page)) {
-      const file = await precache.match(url);
-      if (file && !(await files.match(url))) await files.put(url, file);
-    }
-  }
-}
+// Wordmark font, loaded by globals.css. It is not under /_next/static.
+const BRAND_FONT = "/brand/CrownAvenue-Regular.otf";
 
 const runtimeCaching: RuntimeCaching[] = [
   // Member-private — NEVER cache. Privacy + freshness.
@@ -97,7 +62,20 @@ const runtimeCaching: RuntimeCaching[] = [
   // Next.js static chunks — safe forever (content-hashed filenames).
   {
     matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/_next/static/"),
-    handler: nextStatic
+    handler: new CacheFirst({
+      cacheName: "next-static",
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 200,
+          maxAgeSeconds: 60 * 60 * 24 * 365,
+          // Drop the least recently used file. By download date, a chunk that
+          // survives many deploys would go first while pages still load it.
+          maxAgeFrom: "last-used"
+        }),
+        // If cache storage itself fails, load the file from the network.
+        { handlerDidError: ({ request }) => fetch(request) }
+      ]
+    })
   },
   // Menu reads stay fresh after stock mutations; offline fallback is owned by
   // the document navigation strategy below.
@@ -129,9 +107,10 @@ const runtimeCaching: RuntimeCaching[] = [
       ]
     })
   },
-  // Same-origin images.
+  // Same-origin images and the wordmark font.
   {
-    matcher: ({ request, sameOrigin }) => sameOrigin && request.destination === "image",
+    matcher: ({ request, sameOrigin, url }) =>
+      sameOrigin && (request.destination === "image" || url.pathname === BRAND_FONT),
     handler: new StaleWhileRevalidate({
       cacheName: "images",
       plugins: [
@@ -142,7 +121,6 @@ const runtimeCaching: RuntimeCaching[] = [
 ];
 
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
@@ -157,32 +135,25 @@ const serwist = new Serwist({
   }
 });
 
-// Stores /offline only once every file it loads is cached. The list comes from
-// the page just fetched, so page and files are always from the same build. A
-// failed download fails the install: the previous worker stays and the next
-// visit tries again. The root host redirects /offline; browsers that got a
-// worker there long ago still need updates, so install without the page.
-async function installOfflinePage(event: ExtendableEvent): Promise<void> {
-  const page = await fetch("/offline", { cache: "reload" });
-  if (!page.ok) throw new Error("/offline is not available");
-  if (page.redirected) return;
-  await Promise.all(
-    (await assetsOf(page)).map(async (url) => {
-      const [asset] = await Promise.all(nextStatic.handleAll({ event, request: new Request(url) }));
-      if (!asset.ok) throw new Error(`${url} is not available`);
-    })
+// Workers deployed until 2026-12 precached every build file, so pages cached
+// under them have their files only there. Activating this worker empties that
+// precache; copy what those pages load first, so they still open offline.
+async function keepFilesOfCachedPages(): Promise<void> {
+  const [precache, pages, files, images] = await Promise.all(
+    [cacheNames.precache, "html-documents", "next-static", "images"].map((name) => caches.open(name))
   );
-  const precache = await caches.open(cacheNames.precache);
-  await precache.put(serwist.getPrecacheKeyForUrl("/offline")!, page);
+  const font = await precache.match(BRAND_FONT, { ignoreSearch: true });
+  if (font) await images.put(BRAND_FONT, font);
+  for (const page of await pages.matchAll()) {
+    for (const [, url] of (await page.text()).matchAll(/ (?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
+      const file = await precache.match(url);
+      if (file && !(await files.match(url))) await files.put(url, file);
+    }
+  }
 }
 
-// Not serwist.addEventListeners(): its install handler never settles when a
-// download fails (serwist 9.5.11), which leaves the worker stuck installing.
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    Promise.all([installOfflinePage(event), keepFilesOfCachedPages().catch(() => undefined)])
-  );
+  // Best effort: a full disk must not block the update.
+  event.waitUntil(keepFilesOfCachedPages().catch(() => undefined));
 });
-self.addEventListener("activate", serwist.handleActivate);
-self.addEventListener("fetch", serwist.handleFetch);
-self.addEventListener("message", serwist.handleCache);
+serwist.addEventListeners();
