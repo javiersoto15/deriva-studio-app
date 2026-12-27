@@ -99,3 +99,35 @@ test("a replay-checked domain conflict with a valid current item resolves a neve
   ])
     assert.equal(mutationRecovery(true, failure).keepRequest, true);
 });
+
+import { confirmsCurrentItem } from "../../src/kitchen-stock/pending";
+import type { KitchenItem } from "../../src/kitchen-stock/types";
+const saved = (over: Partial<KitchenItem> = {}): KitchenItem => ({
+  id: "kitchen_123",
+  name: "Tomate",
+  category: "verduras",
+  unit: "kg",
+  package_note: "",
+  quantity: "3",
+  revision: 3,
+  counted_at: "2026-12-20T12:00:00Z",
+  updated_at: "2026-12-20T12:00:00Z",
+  ...over,
+});
+test("only a first send with the next revision is current; a replay never is", () => {
+  assert.equal(confirmsCurrentItem(change, saved(), false), true);
+  assert.equal(confirmsCurrentItem(change, saved(), true), false);
+  assert.equal(confirmsCurrentItem(change, saved({ revision: 2 }), false), false);
+  assert.equal(confirmsCurrentItem(change, saved({ revision: 4 }), false), false);
+  assert.equal(confirmsCurrentItem(change, saved({ id: "kitchen_9" }), false), false);
+});
+test("a created ingredient is current at its first revision only", () => {
+  const create = (quantity: string | null) => ({
+    kind: "create" as const,
+    payload: { name: "Tomate", category: "verduras" as const, unit: "kg", package_note: "", quantity, request_id: "r" },
+  });
+  assert.equal(confirmsCurrentItem(create("3"), saved({ revision: 1 }), false), true);
+  assert.equal(confirmsCurrentItem(create(null), saved({ revision: 0, quantity: null }), false), true);
+  assert.equal(confirmsCurrentItem(create("3"), saved({ revision: 2 }), false), false);
+  assert.equal(confirmsCurrentItem(create("3"), saved({ revision: 1 }), true), false);
+});

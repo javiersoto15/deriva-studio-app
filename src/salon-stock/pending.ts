@@ -219,3 +219,33 @@ export function recoveryDecision(
     reauthenticate: failure.status === 401 || failure.status === 403,
   };
 }
+
+/**
+ * Whether a save's own answer holds everything it changed on screen, so the form can
+ * close without re-reading the inventory. Repeated requests answer with their original,
+ * possibly older, result. New items (the server may link them), links, fridge counts,
+ * refills and corrections also change links or observations: those always re-read.
+ */
+export function confirmsCurrentItems(
+  change: PendingMutation,
+  items: { id: string; revision: number }[],
+  repeated: boolean,
+): boolean {
+  if (repeated) return false;
+  const saved = (id: string, expected: number) =>
+    items.some((i) => i.id === id && i.revision === expected + 1);
+  switch (change.kind) {
+    case "adjust":
+      return saved(change.id, change.payload.expected_revision);
+    case "withdrawal":
+    case "receipt":
+      return saved(change.payload.item_id, change.payload.expected_revision);
+    case "transfer":
+      return (
+        saved(change.payload.source_item_id, change.payload.expected_source_revision) &&
+        saved(change.payload.destination_item_id, change.payload.expected_destination_revision)
+      );
+    default:
+      return false;
+  }
+}

@@ -2,6 +2,7 @@ import {
   CATEGORIES,
   type CreatePayload,
   type AdjustmentPayload,
+  type KitchenItem,
 } from "./types";
 import { parseQuantity } from "./model";
 export type PendingMutation =
@@ -78,4 +79,21 @@ export function mutationRecovery(
       failure.ambiguous || (previouslyUnconfirmed && !definiteConflict),
     reauthenticate: failure.status === 401 || failure.status === 403,
   };
+}
+
+/**
+ * Whether a save's own answer is the ingredient's current state, so the form can
+ * close without re-reading the list. A repeated request answers with its original,
+ * possibly older, result and must re-read first.
+ */
+export function confirmsCurrentItem(
+  change: PendingMutation,
+  item: KitchenItem,
+  repeated: boolean,
+): boolean {
+  if (repeated) return false;
+  return change.kind === "adjust"
+    ? item.id === change.id &&
+        item.revision === change.payload.expected_revision + 1
+    : item.revision === (change.payload.quantity === null ? 0 : 1);
 }

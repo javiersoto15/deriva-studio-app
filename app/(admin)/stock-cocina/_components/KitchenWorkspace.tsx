@@ -45,6 +45,7 @@ import {
   readPending,
   writePending,
   clearPending,
+  confirmsCurrentItem,
   mutationRecovery,
   type PendingMutation as Pending,
 } from "../../../../src/kitchen-stock/pending";
@@ -69,6 +70,8 @@ const UNITS = [
   "mata",
   "guatero",
 ];
+const SAVED_NOT_REFRESHED =
+  "El cambio se guardó, pero no pudimos actualizar el inventario. Actualiza la lista antes de seguir.";
 export function KitchenWorkspace({
   accountEmail = "",
   accountId = "",
@@ -106,6 +109,10 @@ export function KitchenWorkspace({
   const busyRef = useRef(false);
   const mounted = useRef(true);
   const generation = useRef(0);
+  /** A save closed on its own answer and the list has not been read since. */
+  const refreshDue = useRef(false);
+  /** The list read in progress, cancelled as soon as its answer can no longer be used. */
+  const reading = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const [name, setName] = useState("");
@@ -143,16 +150,20 @@ export function KitchenWorkspace({
   );
   const refresh = useCallback(async () => {
     const run = ++generation.current;
+    reading.current?.abort();
+    reading.current = new AbortController();
     try {
-      const next = await api.list();
+      const next = await api.list(reading.current.signal);
       if (!mounted.current || run !== generation.current) return;
+      refreshDue.current = false;
       setSnapshot(next);
       setLoad("ready");
       setError("");
     } catch (e) {
       if (!mounted.current || run !== generation.current) return;
       setLoad("error");
-      setError(requestMessage(e));
+      setError(refreshDue.current ? SAVED_NOT_REFRESHED : requestMessage(e));
+      refreshDue.current = false;
     }
   }, [api]);
   useEffect(() => {
@@ -163,6 +174,10 @@ export function KitchenWorkspace({
       generation.current++;
     };
   }, [initialSnapshot, refresh]);
+  // Opening a panel cancels the refresh, so the list never changes under a form; closing it reads again.
+  useEffect(() => {
+    if (!panel && refreshDue.current) void refresh();
+  }, [panel, refresh]);
   useEffect(() => {
     if (!accountId) return;
     let saved: Pending | null = null;
@@ -222,6 +237,7 @@ export function KitchenWorkspace({
   function open(next: Panel) {
     if (pendingRef.current || busyRef.current) return;
     generation.current++;
+    reading.current?.abort();
     returnFocus.current = document.activeElement as HTMLElement;
     setFieldError("");
     setExisting(null);
@@ -270,6 +286,7 @@ export function KitchenWorkspace({
       }
     }
     generation.current++;
+    reading.current?.abort();
     pendingRef.current = change;
     setPending(change);
     busyRef.current = true;
@@ -293,20 +310,24 @@ export function KitchenWorkspace({
           ? await api.create(change.payload)
           : await api.adjust(change.id, change.payload);
       if (!mounted.current) return;
-      // Replays return their immutable result. Read current inventory before enabling another edit.
-      try {
-        const latest = await api.list();
-        if (!mounted.current) return;
-        setSnapshot(latest);
-        setLoad("ready");
-        setError("");
-      } catch {
-        if (!mounted.current) return;
+      if (snapshot && confirmsCurrentItem(change, item, previouslyUnconfirmed)) {
         install(item);
-        setLoad("error");
-        setError(
-          "El cambio se guardó, pero no pudimos actualizar el inventario. Actualiza la lista antes de seguir.",
-        );
+        refreshDue.current = true;
+      } else {
+        // Replays return their immutable result. Read current inventory before enabling another edit.
+        try {
+          const latest = await api.list();
+          if (!mounted.current) return;
+          setSnapshot(latest);
+          setLoad("ready");
+          setError("");
+        } catch {
+          if (!mounted.current) return;
+          install(item);
+          setLoad("error");
+          setError(SAVED_NOT_REFRESHED);
+        }
+        refreshDue.current = false;
       }
       confirmed();
       setPanel(null);
