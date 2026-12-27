@@ -5,6 +5,7 @@ import type {
   PublicMenuSection,
   PublicMenuView
 } from "../../../../../src/api/server";
+import type { BeanShelf, ShelfBean } from "../beans-on-bar";
 
 // The carta opens on four "doors" (Café · Comida · Dulce · Bar); each door
 // holds one or more backend sections. Everything inside a door — membership,
@@ -262,4 +263,28 @@ export function offerFloor(offer: PublicMenuOffer): number | undefined {
     )
   ].filter((n): n is number => typeof n === "number");
   return prices.length ? Math.min(...prices) : undefined;
+}
+
+export type SheetState =
+  | { kind: "item"; item: PublicMenuItem; door: DoorId }
+  | { kind: "offer"; group: OfferGroup }
+  | { kind: "switch" }
+  | { kind: "bean"; bean: ShelfBean }
+  | null;
+
+/** The open sheet, re-read from a newer menu. A dish that left the carta keeps
+ *  its sheet: closing it under the guest's thumb would be worse. */
+export function refreshSheet(
+  sheet: SheetState,
+  doors: Door[],
+  index: MenuIndex,
+  shelf: Pick<BeanShelf, "beans"> | undefined
+): SheetState {
+  if (sheet?.kind === "item") return { ...sheet, item: index.get(sheet.item.id)?.item ?? sheet.item };
+  if (sheet?.kind === "offer") {
+    const group = doors.flatMap((d) => groupOffers(d.offers)).find((g) => g.key === sheet.group.key);
+    return { ...sheet, group: group ?? sheet.group };
+  }
+  if (sheet?.kind === "bean") return { ...sheet, bean: shelf?.beans.find((b) => b.id === sheet.bean.id) ?? sheet.bean };
+  return sheet;
 }

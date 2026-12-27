@@ -159,3 +159,25 @@ test("app host does not serve /ruleta", () => {
   const res = call("app.derivastudio.cl", "/ruleta");
   assert.equal(res.status, 302);
 });
+
+// --- /menu: cached Spanish entrance vs request-time render -------------------
+
+test("only visitors the cached Spanish entrance fits stay on /menu", () => {
+  const menu = (host: string, query: string, cookie = "", path = "/menu") => {
+    const res = routeByHost(new NextRequest(`https://${host}${path}${query}`, { headers: { host, cookie } }));
+    assert.equal(res.headers.get("location"), null);
+    assert.equal(res.headers.get("x-middleware-request-x-deriva-surface"), "landing");
+    const rewrite = res.headers.get("x-middleware-rewrite");
+    return rewrite && new URL(rewrite).pathname + new URL(rewrite).search;
+  };
+  for (const host of ["derivastudio.cl", "localhost:3000", "preview.vercel.app"]) {
+    assert.equal(menu(host, ""), null);
+    assert.equal(menu(host, "?utm_source=ig"), null);
+    assert.equal(menu(host, "", "NEXT_LOCALE=es"), null);
+    assert.equal(menu(host, "", "NEXT_LOCALE=xx"), null);
+    assert.equal(menu(host, "", "NEXT_LOCALE=en"), "/menu/en-vivo");
+    assert.equal(menu(host, "", "NEXT_LOCALE=pt-BR"), "/menu/en-vivo");
+    assert.equal(menu(host, "?puerta=cafe"), "/menu/en-vivo?puerta=cafe");
+    assert.equal(menu(host, "?puerta=cafe", "NEXT_LOCALE=en", "/menu-ejecutivo"), null);
+  }
+});

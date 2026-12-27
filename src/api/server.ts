@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { components } from "./schema";
 import { groupMenuItems, type MenuView } from "./menu-grouping";
 import type { ItemDetail, OriginCardView } from "./hooks";
+import { hasDishes, isPublicMenuView, type CachedPublicMenu } from "./public-menu-freshness";
 import { DEFAULT_BACKEND_LOCALE, type BackendLocale } from "../i18n/locale";
 import { getSeasonLabel } from "../lib/edition";
 
@@ -162,13 +163,45 @@ export async function getPublicMenuView(opts?: PublicMenuOpts): Promise<PublicMe
   return fetchPublicMenuView(opts);
 }
 
+// The backend answers in ~0.2 s; past this a visitor is better served by the
+// saved carta than by a page that never finishes loading.
+const MENU_TIMEOUT_MS = 5_000;
+
+// no-store even under "use cache": Next otherwise keeps the response itself for
+// 15 minutes (and across builds), so a "fresh" shell could hold an old menu.
+async function fetchUsablePublicMenu(opts?: PublicMenuOpts): Promise<PublicMenuView | null> {
+  const view = await fetchPublicMenuView(opts, { cache: "no-store", signal: AbortSignal.timeout(MENU_TIMEOUT_MS) });
+  return isPublicMenuView(view) ? view : null;
+}
+
 // Uncached read for /menu. Since 2026-11-02 the payload carries curated picks
 // (`featured`, `highlight`, `pairs_with`) that start and stop by date and daily
 // window, plus stock-driven availability, so the backend serves it no-store
 // and asks clients not to cache it. Callers must sit inside a Suspense
 // boundary (Cache Components): this is request-time data.
 export async function getLivePublicMenuView(opts?: PublicMenuOpts): Promise<PublicMenuView | null> {
-  return fetchPublicMenuView(opts, { cache: "no-store" });
+  return fetchUsablePublicMenu(opts);
+}
+
+// The Spanish carta painted in /menu's prerendered shell, always followed by
+// the live read above. Three deliberate choices:
+//   - It throws on failure: a failed background refresh keeps the last good shell.
+//   - It never expires, so no visitor waits on the backend for the shell (and a
+//     backend outage can't turn an expired shell into an error page).
+//   - It is NOT tagged "menu": stock edits expire that tag outright, which would
+//     do both of the above to the next visitor. The live read carries the edit.
+// A build without the backend gets null: the page then prerenders the skeleton,
+// and the first visit replaces it in the background.
+export async function getCachedPublicMenu(): Promise<CachedPublicMenu | null> {
+  "use cache";
+  const view = await fetchUsablePublicMenu();
+  const menu = view && hasDishes(view) ? view : null;
+  cacheLife({ stale: 60, revalidate: menu ? 60 : 1, expire: 60 * 60 * 24 * 365 });
+  if (menu) return { menu, fetchedAt: Date.now() };
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+    throw new Error("Public menu unavailable; keeping the last good carta");
+  }
+  return null;
 }
 
 // Operational displays need today's published edition even when the customer
