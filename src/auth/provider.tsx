@@ -33,11 +33,15 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  useSyncExternalStore
 } from "react";
+import { type AuthStatus, LOADING_AUTH_STATE, createAuthStore } from "./auth-store";
 import { getFirebaseAuth } from "./firebase";
+import { getMemberToken } from "./member-token";
+import { popupResolver, preloadAuthPopup } from "./popup";
 
-export type AuthStatus = "loading" | "authenticated" | "anonymous";
+export type { AuthStatus };
 
 // Providers the frontend can sign in with or link to an existing account.
 // Strings match Firebase provider ids exactly, which is also what backend
@@ -63,9 +67,7 @@ export type AuthResultWith<T> =
   | ({ ok: true } & T)
   | { ok: false; code: string; message: string };
 
-type AuthContextValue = {
-  user: User | null;
-  status: AuthStatus;
+type AuthActions = {
   signInWithPhone: (phone: string) => Promise<AuthResult>;
   verifyOtp: (code: string) => Promise<AuthResult>;
   // SSO sign-in via popup. Returns provider credential metadata the caller
@@ -143,7 +145,14 @@ function describeAuthError(err: unknown): { code: string; message: string } {
   }
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+type AuthContextValue = AuthActions & { user: User | null; status: AuthStatus };
+
+// Neither the store nor the actions ever change identity, so this context never
+// updates. That is the point: see createAuthStore.
+const AuthContext = createContext<{
+  store: ReturnType<typeof createAuthStore>;
+  actions: AuthActions;
+} | null>(null);
 
 const RECAPTCHA_CONTAINER_ID = "deriva-recaptcha-container";
 
@@ -195,8 +204,7 @@ async function requestNativeVerificationId(phoneNumber: string): Promise<string>
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [status, setStatus] = useState<AuthStatus>("loading");
+  const [store] = useState(createAuthStore);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
   // Separate confirmation ref for in-app phone-link flow. Mixing it with the
   // sign-in confirmation would let a stale signup code accidentally confirm
@@ -213,16 +221,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const auth = getFirebaseAuth();
       const unsubscribe = onAuthStateChanged(auth, (next) => {
-        setUser(next);
-        setStatus(next ? "authenticated" : "anonymous");
+        store.set({ user: next, status: next ? "authenticated" : "anonymous" });
+        // Signed out means the next stop is a screen with popup buttons.
+        if (!next) void preloadAuthPopup();
       });
       return () => unsubscribe();
     } catch {
       // Firebase not configured — stay in 'anonymous' so UI renders.
-      setStatus("anonymous");
+      store.set({ user: null, status: "anonymous" });
       return;
     }
-  }, []);
+  }, [store]);
 
   const signInWithPhone = useCallback(async (phone: string): Promise<AuthResult> => {
     try {
@@ -376,9 +385,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const getIdToken = useCallback(async (forceRefresh = false): Promise<string | null> => {
-    const current = getFirebaseAuth().currentUser;
-    if (!current) return null;
-    return current.getIdToken(forceRefresh);
+    return getMemberToken({ forceRefresh });
   }, []);
 
   // ----- SSO sign-in (Google, Apple) -----
@@ -408,7 +415,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithCredential(getFirebaseAuth(), credential);
         return { ok: true };
       }
-      await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
+      await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider(), popupResolver);
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
@@ -419,7 +426,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithApple = useCallback(async (): Promise<AuthResult> => {
     try {
-      await signInWithPopup(getFirebaseAuth(), new OAuthProvider("apple.com"));
+      await signInWithPopup(getFirebaseAuth(), new OAuthProvider("apple.com"), popupResolver);
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
@@ -559,7 +566,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const fbProvider =
           provider === "google.com" ? new GoogleAuthProvider() : new OAuthProvider("apple.com");
-        const result: UserCredential = await linkWithPopup(current, fbProvider);
+        const result: UserCredential = await linkWithPopup(current, fbProvider, popupResolver);
         // Force-refresh so any new claims (email, sub) land on the next bearer.
         await current.getIdToken(true);
         const linked = result.user.providerData.find((p) => p.providerId === provider);
@@ -606,10 +613,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const value = useMemo<AuthContextValue>(
+  const actions = useMemo<AuthActions>(
     () => ({
-      user,
-      status,
       signInWithPhone,
       verifyOtp,
       signInWithGoogle,
@@ -625,8 +630,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       getIdToken
     }),
     [
-      user,
-      status,
       signInWithPhone,
       verifyOtp,
       signInWithGoogle,
@@ -643,6 +646,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  const value = useMemo(() => ({ store, actions }), [store, actions]);
+
   return (
     <AuthContext.Provider value={value}>
       {children}
@@ -656,5 +661,7 @@ export function useAuth(): AuthContextValue {
   if (!ctx) {
     throw new Error("useAuth must be used inside <AuthProvider>");
   }
-  return ctx;
+  const { store, actions } = ctx;
+  const { user, status } = useSyncExternalStore(store.subscribe, store.get, () => LOADING_AUTH_STATE);
+  return useMemo(() => ({ ...actions, user, status }), [actions, user, status]);
 }

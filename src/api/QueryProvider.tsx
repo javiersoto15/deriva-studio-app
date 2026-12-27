@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
+import { SessionTimeoutError, SignedOutError } from "../auth/member-token";
 import { useToast } from "../lib/useToast";
 
 // Surfaces an error shape from anywhere in the data layer:
@@ -64,7 +65,15 @@ function isOnOnboardingPath(): boolean {
   );
 }
 
-function handleGlobalError(error: unknown, silent?: boolean): void {
+export function handleGlobalError(error: unknown, silent?: boolean): void {
+  // Nobody is signed in and nothing was sent. Same way out as a 401, minus the
+  // "session expired" message: there was no session. On the sign-in pages that
+  // would pull people away from where they are signing in.
+  if (error instanceof SignedOutError) {
+    if (!isOnOnboardingPath()) useToast.getState().setPendingRedirect("/inicio");
+    return;
+  }
+
   const status = extractStatus(error);
 
   // 401 always fires the session-end ramp, even on queries marked silent —
@@ -164,6 +173,13 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
   });
 }
 
+// One retry, except where it cannot help: nobody is signed in, or Firebase
+// already used up its full wait. RequireAuth runs those again when that changes.
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (error instanceof SignedOutError || error instanceof SessionTimeoutError) return false;
+  return failureCount < 1;
+}
+
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
     const queryCache = new QueryCache({
@@ -189,7 +205,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         queries: {
           staleTime: 30_000,
           gcTime: 5 * 60_000,
-          retry: 1,
+          retry: shouldRetry,
           // Tab-back-after-hours used to show stale data forever because no
           // event triggered a refetch on a long-open mount. Window focus is
           // the canonical "user is paying attention again" signal — refetch
