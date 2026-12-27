@@ -2,11 +2,12 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { colors } from "../design/tokens";
+import { Shimmer } from "./Shimmer";
 
 export type QrMockCardProps = {
-  // Payload encoded into the scannable QR. Use the rotating member token when
-  // available; falls back to the backup code so the card always renders.
-  value: string;
+  // Signed token encoded into the scannable QR. Null while there is no valid
+  // one: the QR gives way to the loading box and the backup code stays.
+  value: string | null;
   // Human-readable code shown below the perforation for manual entry.
   backupCode: string;
 };
@@ -27,14 +28,20 @@ export function QrMockCard({ value, backupCode }: QrMockCardProps) {
         margin: "0 auto"
       }}
     >
-      <QRCodeSVG
-        value={value}
-        size={220}
-        level="M"
-        bgColor={colors.beige100}
-        fgColor={colors.ink900}
-        style={{ width: "100%", height: "auto", display: "block" }}
-      />
+      {value ? (
+        <QRCodeSVG
+          value={value}
+          size={220}
+          level="M"
+          bgColor={colors.beige100}
+          fgColor={colors.ink900}
+          style={{ width: "100%", height: "auto", display: "block" }}
+        />
+      ) : (
+        <div style={{ width: "100%", aspectRatio: "1" }}>
+          <Shimmer height="100%" radius={6} />
+        </div>
+      )}
 
       <div
         style={{

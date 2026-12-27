@@ -1,14 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import {
   useCurrentMember,
-  useMemberQrToken,
   useMyRewards,
   usePointsBalance
 } from "../../../src/api/hooks";
-import { useAuth } from "../../../src/auth/use-auth";
+import { useMemberQr } from "../../../src/companion/use-member-qr";
 import { colors } from "../../../src/design/tokens";
 import { QrMockCard } from "../../../src/ui/QrMockCard";
 import { Shimmer } from "../../../src/ui/Shimmer";
@@ -17,7 +16,6 @@ import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
 // Codigo — matches Paper artboard SJ-0. Fullscreen espresso surface. No TabBar.
 export default function CodigoPage() {
   const router = useRouter();
-  const { status: authStatus } = useAuth();
   const { data: member } = useCurrentMember();
   const { data: balance } = usePointsBalance();
   const locale = useActiveBackendLocale();
@@ -29,35 +27,7 @@ export default function CodigoPage() {
   const derivedNext = rewardsResponse?.rewards
     .filter((r) => !r.available)
     .sort((a, b) => a.points_cost - b.points_cost)[0];
-  const tokenMutation = useMemberQrToken();
-  const [qr, setQr] = useState<{ token: string; backup: string } | null>(null);
-  // Mint exactly one QR per page mount. Without this guard, a re-render from
-  // useCurrentMember or usePointsBalance settling could re-fire the mutation.
-  const mintedRef = useRef(false);
-
-  // Wait until Firebase Auth has rehydrated before minting the QR. On a hard
-  // refresh of /codigo, status starts as "loading"; if we fire the mutation
-  // immediately the middleware sees currentUser === null and sends the
-  // request unauthenticated → backend 401 → the just-built session-expiry
-  // ramp bounces the user to /inicio. Gating on "authenticated" avoids the
-  // race entirely.
-  useEffect(() => {
-    if (authStatus !== "authenticated") return;
-    if (mintedRef.current) return;
-    mintedRef.current = true;
-    tokenMutation
-      .mutateAsync()
-      .then((res) => setQr({ token: res.token, backup: res.backup_code }))
-      .catch(() => {
-        // mutationCache.onError in QueryProvider has already surfaced a toast
-        // (or fired the session-expiry ramp on 401). Allow a retry on the
-        // next mount by releasing the latch.
-        mintedRef.current = false;
-      });
-    // tokenMutation is referentially unstable; we intentionally key only on
-    // authStatus and rely on mintedRef to dedupe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authStatus]);
+  const qr = useMemberQr();
 
   // Espresso edge-to-edge: paint html bg to brown900 while this fullscreen
   // surface is mounted so safe-area zones (notch, home indicator) don't reveal
@@ -127,7 +97,7 @@ export default function CodigoPage() {
       </div>
 
       {qr ? (
-        <QrMockCard value={qr.token} backupCode={qr.backup} />
+        <QrMockCard value={qr.token} backupCode={qr.backupCode} />
       ) : (
         <div
           style={{
