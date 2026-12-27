@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidateMenuAfterStockSave } from "../../../../src/server/menu-revalidation";
 import { type NextRequest } from "next/server";
 import {
   forwardStockRequest,
@@ -17,6 +17,6 @@ export async function POST(request: NextRequest) {
     method: "POST",
     body
   });
-  if (response.ok) revalidateTag("menu", { expire: 0 });
+  if (response.ok) revalidateMenuAfterStockSave();
   return response;
 }

@@ -193,7 +193,7 @@ test("the homepage reads public menu highlights and has no stale card prices", (
     "utf8"
   );
 
-  assert.match(homepage, /getPublicMenuView/);
+  assert.match(homepage, /getLandingMenuView/);
   assert.match(homepage, /selectLandingCoffeeHighlights/);
   assert.match(homepage, /cafetería de especialidad en Providencia, Santiago/i);
   assert.doesNotMatch(homepage, /\$3\.900|\$5\.200|Tostada Italiana|Kasler House/);
