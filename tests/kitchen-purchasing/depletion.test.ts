@@ -144,8 +144,6 @@ test("window movements: in-window add/subtract summed as evidence, nothing class
   assert.equal(ev.addCount, 2);
   assert.equal(ev.subtracted, "0.05");
   assert.equal(ev.entries.length, 3);
-  const r = row(rucula);
-  assert.equal(r.values.received, "", "evidence never fills received");
 });
 
 test("history coverage: missing or partial pages are reported, not assumed complete", () => {

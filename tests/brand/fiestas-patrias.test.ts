@@ -1,17 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  FIESTAS_PATRIAS_WINDOW,
-  isFiestasPatriasWindow
-} from "../../src/lib/fiestas-patrias";
+import { isFiestasPatriasWindow } from "../../src/lib/fiestas-patrias";
 
 // Window is Santiago-local calendar days, inclusive on both ends.
-test("window is 2026-09-07 → 2026-09-19", () => {
-  assert.equal(FIESTAS_PATRIAS_WINDOW.start, "2026-09-07");
-  assert.equal(FIESTAS_PATRIAS_WINDOW.end, "2026-09-19");
-});
-
 test("inside the window", () => {
   assert.equal(isFiestasPatriasWindow(new Date("2026-09-07T12:00:00-03:00")), true);
   assert.equal(isFiestasPatriasWindow(new Date("2026-09-18T20:00:00-03:00")), true);

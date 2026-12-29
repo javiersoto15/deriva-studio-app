@@ -24,7 +24,6 @@ import {
 } from "../../../../src/stock/client";
 import {
   countSummary,
-  DEFAULT_EDIT_MODE,
   filterStockItems,
   formatCount,
   isMenuLinked,
@@ -417,7 +416,9 @@ export function StockApp() {
       setPanel({
         type: "adjust",
         itemId: item.id,
-        mode: DEFAULT_EDIT_MODE,
+        // Always opens in "Fijar total": the barra counts what is physically there
+        // (founder decision, 28 Sep 2026). Sumar/Restar stay one tap away.
+        mode: "set",
         amount: "",
         reason: "",
         view: "edit",

@@ -12,29 +12,10 @@ import {
   type RefillDraftMap,
   type RefillLine,
 } from "../../src/salon-stock/operations";
-import type { Location, SalonItem } from "../../src/salon-stock/types";
+import { item } from "./fixtures";
 
 /* Quedan starts on the saved fridge balance; only confirmed, changed or refilled rows count. */
 
-const item = (id: string, location: Location, name: string, quantity: string | null, revision = 2): SalonItem => ({
-  id,
-  name,
-  location,
-  category: "bebidas",
-  category_label: "Bebidas",
-  category_is_inferred: false,
-  quantity,
-  unit: "unidades",
-  package_note: "",
-  source_markers: [],
-  source_notes: [],
-  source_line: "",
-  source_row_id: "t",
-  source_section: "BEBIDAS",
-  observation: { observed_at: null, date: null, period: null, precision: "unknown", source: null },
-  revision,
-  updated_at: "2026-12-15T18:00:00Z",
-});
 const fA = item("salon_fa", "fridge", "Agua", "5", 4);
 const sA = item("salon_sa", "storage", "Agua", "20", 7);
 const fB = item("salon_fb", "fridge", "Berries", "2", 3);

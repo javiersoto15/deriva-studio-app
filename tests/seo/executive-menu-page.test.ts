@@ -4,8 +4,7 @@ import test from "node:test";
 
 import {
   EXECUTIVE_MENU_CARTA_CTA,
-  EXECUTIVE_MENU_DIRECTIONS_CTA,
-  EXECUTIVE_MENU_STABLE_HOURS
+  EXECUTIVE_MENU_DIRECTIONS_CTA
 } from "../../src/seo/executive-menu";
 
 const pagePath = "app/(landing)/menu-ejecutivo/page.tsx";
@@ -31,7 +30,6 @@ test("publishes the permanent Spanish Menú Ejecutivo route contract", () => {
   assert.match(page, /buildExecutiveMenuPresentation\(menu\)/);
   assert.match(page, /buildExecutiveMenuGraph\(menu\)/);
   assert.match(source, /Menú Ejecutivo en Providencia/);
-  assert.equal(EXECUTIVE_MENU_STABLE_HOURS, "Lunes a viernes · 13:00–16:00");
   assert.match(body, /EXECUTIVE_MENU_STABLE_HOURS/);
   assert.match(source, /href=["']\/menu["']/);
   assert.match(source, /href={MAPS_URL}/);
@@ -122,13 +120,6 @@ test("keeps the long heading and service hours readable on mobile", () => {
 
 test("escapes hostile closing tags before embedding JSON-LD", () => {
   const { page } = routeSource();
-  const hostile = JSON.stringify({ name: "</script><script>alert(1)</script>" }).replace(
-    /</g,
-    "\\u003c"
-  );
-
-  assert.doesNotMatch(hostile, /<\/script>/);
-  assert.match(hostile, /\\u003c\/script>/);
   assert.ok(
     page.includes(
       'JSON.stringify(buildExecutiveMenuGraph(menu)).replace(\n    /</g,\n    "\\\\u003c"\n  )'

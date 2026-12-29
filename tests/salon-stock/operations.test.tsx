@@ -35,6 +35,7 @@ import {
   type SalonItem,
   type Snapshot,
 } from "../../src/salon-stock/types";
+import { memoryStorage } from "./fixtures";
 
 const item = (
   id: string,
@@ -202,12 +203,7 @@ test("latest observation per item wins regardless of list order", () => {
 });
 
 test("pending operations survive reload exactly and reject tampered payloads", () => {
-  const map = new Map<string, string>();
-  const s = {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
+  const { map, storage: s } = memoryStorage();
   const transfer = {
     kind: "transfer" as const,
     payload: {

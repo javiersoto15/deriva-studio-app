@@ -15,17 +15,13 @@ import { offerShape } from "../../src/api/offer-variants";
 import { colors } from "../../src/design/tokens";
 import type { Locale } from "../../src/i18n/locale";
 
-// Usage: npm run render:companion-fixtures -- [es|en|pt-BR] [menu-fixture.json] [output.html]
+// Usage: npm run render:companion-fixtures -- <es|en|pt-BR> <menu-fixture.json> [output.html]
 const locales = ["es", "en", "pt-BR"] as const;
 const localeArg = process.argv[2] ?? "es";
 if (!locales.includes(localeArg as Locale)) throw new Error(`Unsupported UI locale: ${localeArg}`);
 const locale = localeArg as Locale;
-const defaultFixtures: Record<Locale, string> = {
-  es: "/tmp/deriva-companion-menu-20261014-es.json",
-  en: "/tmp/deriva-companion-menu-20261014-en.json",
-  "pt-BR": "/tmp/deriva-companion-menu-20261014-pt.json"
-};
-const fixturePath = process.argv[3] ?? defaultFixtures[locale];
+const fixturePath = process.argv[3];
+if (!fixturePath) throw new Error("Usage: npm run render:companion-fixtures -- <es|en|pt-BR> <menu-fixture.json> [output.html]");
 const outputPath = process.argv[4] ?? `/tmp/deriva-companion-ssr-fixture-${locale}.html`;
 const menu = JSON.parse(readFileSync(fixturePath, "utf8")) as PublicMenuView;
 const messages = JSON.parse(readFileSync(`${process.cwd()}/src/i18n/messages/${locale}.json`, "utf8"));

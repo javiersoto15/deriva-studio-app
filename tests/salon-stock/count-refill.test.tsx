@@ -15,29 +15,11 @@ import {
   type StockObservation,
 } from "../../src/salon-stock/operations";
 import { readPending, writePending } from "../../src/salon-stock/pending";
-import type { Location, Movement, SalonItem } from "../../src/salon-stock/types";
+import type { Movement, SalonItem } from "../../src/salon-stock/types";
+import { item, memoryStorage } from "./fixtures";
 
 /* Contar y reponer: one partial fridge workflow, count-only rows mixed with transfers. */
 
-const item = (id: string, location: Location, name: string, quantity: string | null, revision = 2): SalonItem => ({
-  id,
-  name,
-  location,
-  category: "bebidas",
-  category_label: "Bebidas",
-  category_is_inferred: false,
-  quantity,
-  unit: "unidades",
-  package_note: "",
-  source_markers: [],
-  source_notes: [],
-  source_line: "",
-  source_row_id: "t",
-  source_section: "BEBIDAS",
-  observation: { observed_at: null, date: null, period: null, precision: "unknown", source: null },
-  revision,
-  updated_at: "2026-12-15T18:00:00Z",
-});
 const fA = item("salon_fa", "fridge", "Agua", "5", 4);
 const sA = item("salon_sa", "storage", "Agua", "20", 7);
 const fB = item("salon_fb", "fridge", "Berries", "2", 3);
@@ -219,12 +201,7 @@ test("commit: [fridge_count] or count/out/in per row; transfer_ids only for tran
 });
 
 test("pending: count-only rows survive reload; extra keys or mixed shapes are refused", () => {
-  const map = new Map<string, string>();
-  const s = {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
+  const { map, storage: s } = memoryStorage();
   const pending = { kind: "refill" as const, payload: { request_id: "same", rows: mixedRows } };
   writePending(s, "u", pending);
   assert.deepEqual(readPending(s, "u"), pending);
