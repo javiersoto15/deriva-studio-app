@@ -44,10 +44,8 @@ const MACHINE_CUTOUT = `${PHOTO_BASE}/cart-frente-maquina-cutout-v2.webp`;
 // Founder rule: the price is quoted per event, never a fixed list price.
 const PRICE_NOTE = "El valor depende del número de personas y de cafés.";
 
-function quoteHref(kind?: string): string {
-  const subject = kind
-    ? `Cotización · Deriva On Wheels · ${kind}`
-    : "Cotización · Deriva On Wheels";
+function quoteHref(): string {
+  const subject = "Cotización · Deriva On Wheels";
   const body =
     "Hola Deriva,\n\nQueremos el carro para nuestro evento.\n\nFecha:\nLugar / comuna:\nNúmero de personas:\nHorario:\n\nGracias.";
   return `mailto:${ON_WHEELS_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

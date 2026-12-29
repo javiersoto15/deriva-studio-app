@@ -9,10 +9,10 @@ import {
   percent,
   portionQuantity,
   quantity,
-  santiagoToday,
   unitMoney,
   dateLabel,
 } from "../../../../src/kitchen-purchasing/format";
+import { santiagoDay } from "../../../../src/lib/santiago";
 import { newOption, recipeOptions, optionSlug, type OptionChoice } from "../../../../src/kitchen-purchasing/options";
 import { portionInput, portionIssues, recipeKey, type DraftLine } from "../../../../src/kitchen-purchasing/portion";
 import type {
@@ -31,7 +31,7 @@ import { Banner, Field, GatedButton, Loading, Value } from "./ui";
 type Kind = "carta" | "executive";
 
 export function RecipesView({ api, onContribution }: { api: PurchasingAPI; onContribution: () => void }) {
-  const [date, setDate] = useState(santiagoToday());
+  const [date, setDate] = useState(santiagoDay());
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [menu, setMenu] = useState<MenuItemOption[]>([]);

@@ -22,6 +22,7 @@
 //   429 throttled · 503 unavailable (retry after ~30 s)
 // The server picks the outcome; the wheel only animates to what it returned.
 
+import { santiagoDay } from "./santiago";
 import { DEFAULT_RETRY_AFTER_S, parseRetryAfter } from "./tgc-promo";
 
 /**
@@ -395,15 +396,6 @@ export function landingRotation(
   return base + delta;
 }
 
-/** Which outcome sits under the top pointer for a given rotation. */
-export function outcomeAtRotation(rotation: number): RuletaOutcome {
-  const angle = ((360 - (rotation % 360)) % 360 + 360) % 360;
-  for (let i = SEGMENTS.length - 1; i >= 0; i--) {
-    if (angle >= SEGMENT_STARTS[i]) return SEGMENTS[i].outcome;
-  }
-  return SEGMENTS[0].outcome;
-}
-
 /** Index of the slice under the top pointer for a given rotation. */
 export function segmentAtRotation(rotation: number): number {
   const angle = ((360 - (rotation % 360)) % 360 + 360) % 360;
@@ -487,16 +479,7 @@ export function isExpired(result: SpinResult, now: number = Date.now()): boolean
 
 // — Session cache ————————————————————————————————————————————————————
 
-/** YYYY-MM-DD in Santiago — one game per day, so the cache is per day. */
-export function santiagoDay(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(d);
-}
-
+/** One game per Santiago day, so the cache is per day. */
 type CachedResult = { day: string; result: SpinResult };
 
 export function serializeResult(result: SpinResult, now: Date = new Date()): string {

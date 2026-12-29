@@ -6,10 +6,10 @@ import { useActivity, type ActivityLedgerEntry } from "../../../src/api/hooks";
 import { colors } from "../../../src/design/tokens";
 import { Eyebrow } from "../../../src/ui/Eyebrow";
 import { Shimmer } from "../../../src/ui/Shimmer";
+import { ES_MONTHS } from "../carta/_components/TodayEyebrow";
 
 // Actividad — matches Paper artboard 17G-0.
 const ES_DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-const ES_MONTHS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 
 function dayKey(iso: string) {
   const d = new Date(iso);

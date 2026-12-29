@@ -26,7 +26,8 @@ import {
   type RangeId,
   type StepPoint,
 } from "../../../../src/kitchen-purchasing/costs";
-import { dateLabel, money, percent, portionQuantity, santiagoToday, unitMoney } from "../../../../src/kitchen-purchasing/format";
+import { santiagoDay } from "../../../../src/lib/santiago";
+import { dateLabel, money, percent, portionQuantity, unitMoney } from "../../../../src/kitchen-purchasing/format";
 import type {
   CostBasis,
   CostTimeline,
@@ -51,7 +52,7 @@ type Props = {
 };
 
 export function CostsView({ api, dish, dishView, onRoute, onOpenInvoice, onRecipes, onInvoices }: Props) {
-  const today = santiagoToday();
+  const today = santiagoDay();
   const [serviceDate, setServiceDate] = useState(today);
   const [snapshot, setSnapshot] = useState<MenuCostSnapshot | null>(null);
   const [error, setError] = useState("");

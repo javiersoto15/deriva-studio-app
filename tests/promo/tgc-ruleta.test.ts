@@ -9,7 +9,6 @@ import {
   spinDuration,
   spinPlan,
   landingRotation,
-  outcomeAtRotation,
   parseSpinBody,
   purchaseCodeFromInput,
   readCachedResult,
@@ -20,7 +19,6 @@ import {
   isGrantExpired,
   isAcceptableEmail,
   safeQrUrl,
-  santiagoDay,
   serializeResult,
   spinStateFromResponse,
   formatChance,
@@ -30,6 +28,7 @@ import {
   RULETA_TERMS,
   type RuletaOutcome
 } from "../../src/lib/tgc-ruleta";
+import { santiagoDay } from "../../src/lib/santiago";
 
 test("wheel slices sum to 360 and prize slices are thin", () => {
   assert.equal(SEGMENTS.reduce((a, s) => a + s.deg, 0), 360);
@@ -44,7 +43,7 @@ test("landing rotation always stops on the server's outcome", () => {
     for (let i = 0; i < 200; i++) {
       const pick = i / 200;
       const r = landingRotation(o, from, pick);
-      assert.equal(outcomeAtRotation(r), o, `${o} pick=${pick}`);
+      assert.equal(SEGMENTS[segmentAtRotation(r)].outcome, o, `${o} pick=${pick}`);
       assert.ok(r >= from + 6 * 360, "spins at least six turns");
       from = r;
     }

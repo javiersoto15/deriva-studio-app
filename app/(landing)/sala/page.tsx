@@ -8,6 +8,7 @@ import { isFiestasPatriasWindow } from "../../../src/lib/fiestas-patrias";
 import { CrossfadeRotator } from "../../../src/components/landing/CrossfadeRotator";
 import { SalaKiosk } from "./SalaKiosk";
 import { getEditionMarkUppercase, getEditionParts } from "../../../src/lib/edition";
+import { isSantiagoWeekday } from "../../../src/lib/santiago";
 import {
   getPublicMenuView,
   getPublicExecutiveMenu,
@@ -195,16 +196,6 @@ function santiagoHour(now: Date): number {
       hour12: false
     }).format(now)
   );
-}
-
-// Menu Ejecutivo runs Lunes a viernes (Fri included — NOT the carta's
-// getCurrentSchedule, which treats Friday as weekend).
-function isWeekday(now: Date): boolean {
-  const wd = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Santiago",
-    weekday: "short"
-  }).format(now);
-  return wd !== "Sat" && wd !== "Sun";
 }
 
 const PAGE_DOTS = ["sala-1", "sala-2", "sala-3", "sala-4"];
@@ -517,7 +508,9 @@ async function SalaRotator({
   const view = await getPublicMenuView({ locale: "es-CL" });
   const columns = salaColumns(view);
   const ejecutivo = salaEjecutivo(await getPublicExecutiveMenu("es-CL"));
-  const showEjecutivo = isWeekday(now) && santiagoHour(now) < 16 && ejecutivo !== null;
+  // Menu Ejecutivo runs Lunes a viernes (Fri included — NOT the carta's
+  // getCurrentSchedule, which treats Friday as weekend).
+  const showEjecutivo = isSantiagoWeekday(now) && santiagoHour(now) < 16 && ejecutivo !== null;
 
   // Prices resolve from the live menu (name-matched); curated fallbacks cover
   // the build-time prerender and the Bagel (created in SumUp, not yet in the

@@ -5,9 +5,9 @@ import type { PublicMenuView } from "../../src/api/hooks";
 import {
   collectAvailableAuthorCoffees,
   collectMenuPromotions,
-  dailySelectionIndex,
-  santiagoDateKey
+  dailySelectionIndex
 } from "../../src/companion/menu-discovery";
+import { santiagoDay } from "../../src/lib/santiago";
 
 const menu = {
   locale: "es-CL",
@@ -93,5 +93,5 @@ test("daily selection is stable for a Santiago date and salted by content type",
 });
 
 test("Santiago date follows the cafe calendar across UTC midnight", () => {
-  assert.equal(santiagoDateKey(new Date("2026-10-14T02:30:00.000Z")), "2026-10-13");
+  assert.equal(santiagoDay(new Date("2026-10-14T02:30:00.000Z")), "2026-10-13");
 });

@@ -5,10 +5,9 @@ import { SiteNav } from "../../../src/components/landing/SiteNav";
 import { ReviewForm } from "../../../src/components/landing/ReviewForm";
 import { DerivaImage } from "../../../src/components/landing/DerivaImage";
 import { getEditionParts } from "../../../src/lib/edition";
+import { INSTAGRAM_URL, SITE_URL } from "../../../src/seo/local-business";
 
-const siteUrl = "https://derivastudio.cl";
-const pageUrl = `${siteUrl}/resenas`;
-const INSTAGRAM_URL = "https://www.instagram.com/deriva.coffee.studio/";
+const pageUrl = `${SITE_URL}/resenas`;
 
 export const metadata: Metadata = {
   title: "Deja tu reseña",

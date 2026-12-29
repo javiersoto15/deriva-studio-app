@@ -5,14 +5,6 @@
 
 const CHILE_TZ = "America/Santiago";
 
-// Canonical hours strings for signage. Anything that displays hours should
-// import these — keep open-now.ts as the single source of truth.
-export const HOURS_LINES = [
-  "LUN–VIE 08:00 → 21:00",
-  "SÁB 10:00 → 21:00",
-  "DOM CERRADO"
-] as const;
-
 // Today's published hours as a compact signage label, computed in
 // America/Santiago so it matches the day on the wall regardless of the
 // server's timezone. Lun–Vie "08:00–21:00" · Sáb "10:00–21:00" · Dom "Cerrado".

@@ -19,6 +19,7 @@ import { BUSINESS_DESCRIPTOR, SITE_NAME } from "../../../../../src/seo/local-bus
 import { BAGS_SUBGROUP_ID, BEAN_SHELF_COPY, resolveBeanShelf, type BeanShelf as BeanShelfData, type ShelfBean } from "../beans-on-bar";
 import { CARTA_COPY } from "./copy";
 import {
+  countItems,
   buildDoors,
   groupFloor,
   groupOffers,
@@ -570,10 +571,6 @@ function SubHeading({ title, count }: { title: string; count: number }) {
   );
 }
 
-function sectionCount(section: PublicMenuSection): number {
-  return (section.items?.length ?? 0) + (section.subgroups ?? []).reduce((n, sg) => n + sg.items.length, 0);
-}
-
 function SectionBlock({
   section,
   stopKey,
@@ -597,7 +594,7 @@ function SectionBlock({
           <GroupHeading
             id={`${stopKey}-title`}
             title={section.title.replace(/[.·\s]+$/, "")}
-            count={sectionCount(section)}
+            count={countItems([section])}
             window={section.service_window}
           />
           {section.lede ? <p className={styles.lede}>{section.lede}</p> : null}
@@ -1213,10 +1210,6 @@ function DoorView({
   const [active, setActive] = useState(stops[0]?.key ?? "");
   const [compact, setCompact] = useState(false);
   const raf = useRef(0);
-
-  useEffect(() => {
-    setActive(stops[0]?.key ?? "");
-  }, [stops]);
 
   useEffect(() => {
     function compute() {

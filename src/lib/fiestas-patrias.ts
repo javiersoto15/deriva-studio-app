@@ -9,24 +9,14 @@
 // that closes the long weekend). Edit `end` here to extend; nothing else
 // needs touching.
 
-const CHILE_TZ = "America/Santiago";
+import { santiagoDay } from "./santiago";
 
 export const FIESTAS_PATRIAS_WINDOW = {
   start: "2026-09-07",
   end: "2026-09-19"
 } as const;
 
-// YYYY-MM-DD for `now` in Santiago. en-CA formats as ISO-like y-m-d.
-function santiagoDate(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: CHILE_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(now);
-}
-
 export function isFiestasPatriasWindow(now: Date = new Date()): boolean {
-  const d = santiagoDate(now);
+  const d = santiagoDay(now);
   return d >= FIESTAS_PATRIAS_WINDOW.start && d <= FIESTAS_PATRIAS_WINDOW.end;
 }
