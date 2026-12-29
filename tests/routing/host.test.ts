@@ -163,7 +163,7 @@ test("app host does not serve /ruleta", () => {
 // --- Staff dashboard -------------------------------------------------------
 
 test("/staff is served in place, never rewritten to itself", () => {
-  for (const host of ["localhost:3000", "127.0.0.1:18477", "x.vercel.app", "staff.derivastudio.cl"]) {
+  for (const host of ["localhost:3000", "127.0.0.1:18477", "x.vercel.app"]) {
     const res = call(host, "/staff");
     assert.equal(res.status, 200, host);
     assert.equal(res.rewrite, null, host);
@@ -171,10 +171,22 @@ test("/staff is served in place, never rewritten to itself", () => {
   }
 });
 
-test("the staff host root still opens the dashboard, and stock paths pass through", () => {
-  const root = call("staff.derivastudio.cl", "/");
-  assert.equal(new URL(root.rewrite ?? "").pathname, "/staff");
-  assert.equal(root.surface, "staff");
+test("admin serves the staff dashboard, attendance API and stock on one origin", () => {
+  for (const path of ["/staff", "/api/staff/attendance", "/stock", "/stock-cocina", "/stock-salon"]) {
+    const res = call("admin.derivastudio.cl", path);
+    assert.equal(res.location, null);
+    assert.equal(res.rewrite, null);
+    assert.equal(res.surface, "admin");
+  }
+  assert.equal(new URL(call("admin.derivastudio.cl", "/").rewrite ?? "").pathname, "/match-up");
+});
+
+test("legacy dashboard bookmarks redirect to admin without forwarding query data", () => {
+  for (const path of ["/", "/staff?from=stock"]) {
+    const res = call("staff.derivastudio.cl", path);
+    assert.equal(res.status, 302);
+    assert.equal(res.location, "https://admin.derivastudio.cl/staff");
+  }
   const stock = call("staff.derivastudio.cl", "/stock-salon");
   assert.equal(stock.rewrite, null);
   assert.equal(stock.surface, "staff");

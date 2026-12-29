@@ -66,12 +66,10 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders
       },
-      // Clock-in reads the position once. Later entries win, so only the staff
-      // dashboard (by path, or as the staff. host's root) may ask for it.
-      { source: "/staff", headers: [permissionsPolicy("(self)")] },
+      // Only the admin dashboard and its local/preview equivalents need location.
       {
-        source: "/",
-        has: [{ type: "host" as const, value: "staff\\..+" }],
+        source: "/staff",
+        has: [{ type: "host" as const, value: "(?:admin\\.derivastudio\\.cl|localhost|127\\.0\\.0\\.1|.+\\.vercel\\.app)" }],
         headers: [permissionsPolicy("(self)")]
       }
     ];

@@ -40,7 +40,14 @@ test("only the staff dashboard may ask for location, and its page is never cache
   const allowing = rules.filter((rule) =>
     rule.headers.some(({ key, value }) => key === "Permissions-Policy" && value.includes("geolocation=(self)"))
   );
-  assert.deepEqual(allowing.map((rule) => [rule.source, rule.has?.[0].value]), [["/staff", undefined], ["/", "staff\\..+"]]);
+  assert.deepEqual(allowing.map((rule) => rule.source), ["/staff"]);
+  const hostRule = allowing[0].has?.[0];
+  assert.equal(hostRule?.type, "host");
+  const allowed = new RegExp(`^${hostRule?.value}$`);
+  assert.ok(allowed.test("admin.derivastudio.cl"));
+  assert.ok(allowed.test("localhost"));
+  assert.ok(!allowed.test("staff.derivastudio.cl"));
+  assert.ok(!allowed.test("derivastudio.cl"));
   assert.equal(rules[0].source, "/(.*)");
   assert.equal(isStockNetworkOnlyRequest("/staff", "GET", "document"), true);
 });

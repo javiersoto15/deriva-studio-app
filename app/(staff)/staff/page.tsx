@@ -5,6 +5,7 @@ import "./staff.css";
 
 export const metadata: Metadata = {
   title: "Mi jornada",
+  alternates: { canonical: "https://admin.derivastudio.cl/staff" },
   robots: { index: false, follow: false }
 };
 

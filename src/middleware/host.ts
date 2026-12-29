@@ -192,23 +192,20 @@ export function routeByHost(request: NextRequest): NextResponse {
     return redirectTo(request, "/inicio");
   }
 
-  // staff. / admin. — not yet public. No allowlist gating until those surfaces
-  // ship. Shared infra still passes.
+  // Keep bookmarked staff dashboard URLs on the same origin as stock.
   if (host.startsWith("staff.")) {
-    const headers = withSurfaceHeader(request, "staff");
-    if (pathname === "/" || pathname === "") {
-      url.pathname = "/staff";
+    if (pathname === "/" || pathname === STAFF_PREFIX) {
+      return NextResponse.redirect("https://admin.derivastudio.cl/staff", 302);
+    }
+    return NextResponse.next({ request: { headers: withSurfaceHeader(request, "staff") } });
+  }
+  if (host.startsWith("admin.")) {
+    const headers = withSurfaceHeader(request, "admin");
+    if (pathname === "/") {
+      url.pathname = "/match-up";
       return NextResponse.rewrite(url, { request: { headers } });
     }
     return NextResponse.next({ request: { headers } });
-  }
-  if (host.startsWith("admin.")) {
-    // admin. root lands on the live Match Up staff tool (the /admin-console
-    // stub isn't shipped yet). Other admin paths rewrite as-is.
-    if (pathname === "/" || pathname === "") url.pathname = "/match-up";
-    return NextResponse.rewrite(url, {
-      request: { headers: withSurfaceHeader(request, "admin") }
-    });
   }
 
   // Apex (derivastudio.cl) — landing surface.
