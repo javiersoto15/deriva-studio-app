@@ -3,11 +3,13 @@
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from "firebase/auth";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { getFirebaseAuth } from "../../../../src/auth/firebase";
+import { monthOf } from "../../../../src/staff/attendance";
 import { createAttendanceApi } from "../../../../src/staff/client";
 import { readLocationOnce } from "../../../../src/staff/location";
 import { googleProvider } from "../../../../src/staff/login";
 import { canReview, INITIAL_REVIEW, ReviewSession } from "../../../../src/staff/review";
 import { AttendanceSession, INITIAL_STATE } from "../../../../src/staff/session";
+import { canSeeTeam, INITIAL_TEAM, TeamSession } from "../../../../src/staff/team";
 import { Login } from "./Login";
 import { StaffDashboard } from "./StaffDashboard";
 
@@ -162,8 +164,57 @@ function Workspace({
     initialReview
   );
 
+  const owner = canSeeTeam(state.attendance?.role);
+  const [teamSession, setTeamSession] = useState<TeamSession | null>(null);
+
+  useEffect(() => {
+    if (!owner) return;
+    const next = new TeamSession({
+      api: createAttendanceApi(account.uid, () => getFirebaseAuth().currentUser),
+      onSessionExpired: onExpired
+    });
+    setTeamSession(next);
+    const wake = () => {
+      if (document.visibilityState === "visible") void next.load();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      next.dispose();
+      setTeamSession(null);
+    };
+  }, [owner, account.uid, onExpired]);
+
+  const teamState = useSyncExternalStore(
+    teamSession?.subscribe ?? noSubscription,
+    teamSession?.getState ?? initialTeam,
+    initialTeam
+  );
+  const elapsedMs = Math.max(0, now - state.receivedAt);
+  const currentMonth = state.attendance ? monthOf(Date.parse(state.attendance.now) + elapsedMs) : "";
+
+  // Loads the roster first, then again after each own punch and each settled decision.
+  const revision = state.attendance?.revision;
+  const deciding = reviewState.deciding !== null;
+  useEffect(() => {
+    if (teamSession && currentMonth && !deciding) void teamSession.load(teamSession.getState().month || currentMonth);
+  }, [teamSession, currentMonth, revision, deciding]);
+
   return (
     <StaffDashboard
+      team={
+        owner
+          ? {
+              state: teamState,
+              currentMonth,
+              elapsedMs: Math.max(0, now - teamState.receivedAt),
+              onMonth: (month) => void teamSession?.load(month),
+              onRefresh: () => void teamSession?.load()
+            }
+          : undefined
+      }
       state={state}
       review={
         reviewer
@@ -176,7 +227,7 @@ function Workspace({
       }
       email={account.email}
       google={account.google}
-      elapsedMs={Math.max(0, now - state.receivedAt)}
+      elapsedMs={elapsedMs}
       onPunch={(action) => void session?.punch(action)}
       onRetry={() => void session?.retry()}
       onRefresh={() => void session?.refresh()}
@@ -188,3 +239,4 @@ function Workspace({
 const noSubscription = () => () => {};
 const initialState = () => INITIAL_STATE;
 const initialReview = () => INITIAL_REVIEW;
+const initialTeam = () => INITIAL_TEAM;

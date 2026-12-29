@@ -2,26 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  formatDay,
   formatDuration,
   formatLongDay,
   formatPunch,
   formatTime,
   liveTotals,
+  LONG_SHIFT_SECONDS,
   openShift,
   roleLabel,
   shiftPhase,
   stockLinks,
   type Attendance,
-  type LocationStatus,
   type PunchAction,
   type Shift,
   type ShiftPhase
 } from "../../../../src/staff/attendance";
 import type { AttendanceState } from "../../../../src/staff/session";
 import { LocationReview, REVIEW_ID, type ReviewControls } from "./LocationReview";
-
-const LONG_SHIFT_SECONDS = 16 * 3600;
+import { OwnerHome } from "./OwnerHome";
+import { locationLabel, ShiftTable } from "./ShiftTable";
+import type { TeamControls } from "./TeamRoster";
 
 const PHASE_TITLE: Record<ShiftPhase, string> = {
   off: "Fuera de turno",
@@ -37,19 +37,6 @@ const PUNCH_NAME: Record<PunchAction, string> = {
   clock_out: "tu salida"
 };
 
-const LOCATION_LABEL: Record<LocationStatus, string> = {
-  captured: "Con ubicación",
-  denied: "Sin permiso de ubicación",
-  unavailable: "Ubicación no disponible"
-};
-
-function locationLabel(shift: Shift): string {
-  if (shift.review_status === "pending") return "Ubicación en revisión";
-  if (shift.review_status === "approved") return "Ubicación aprobada";
-  if (shift.review_status === "rejected") return "Ubicación rechazada";
-  return shift.location_check === "inside" ? "En el local" : LOCATION_LABEL[shift.location_status];
-}
-
 function pendingReason(shift: Shift): string {
   if (shift.location_check === "outside") return "El navegador te ubicó fuera del local.";
   if (shift.location_check === "uncertain") return "La lectura no alcanza para confirmar que estabas en el local.";
@@ -62,6 +49,8 @@ type Props = {
   state: AttendanceState;
   /** Present only for managers and owners. */
   review?: ReviewControls;
+  /** Present only for owners. */
+  team?: TeamControls;
   email: string;
   /** The account can enter with Google, which anyone can do without being staff. */
   google?: boolean;
@@ -115,18 +104,55 @@ export function StaffDashboard(props: Props) {
   return <Ready {...props} attendance={state.attendance} />;
 }
 
-function Ready({ state, review, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Props & { attendance: Attendance }) {
+function Ready({ state, review, team, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Props & { attendance: Attendance }) {
   const now = Date.parse(attendance.now) + elapsedMs;
   const shift = openShift(attendance);
   const links = stockLinks(attendance.role);
   const role = roleLabel(attendance.role);
+
+  const meta = [attendance.name, role, formatLongDay(now)].filter(Boolean).join(" · ");
+
+  const stale = state.stale && (
+    <div className="stock-banner" role="alert">
+      <span>
+        <strong>Sin conexión.</strong> Mostramos lo leído a las {formatTime(attendance.now)}.
+      </span>
+      <button type="button" className="stock-text-button" onClick={onRefresh} disabled={state.phase !== "idle"}>
+        Actualizar
+      </button>
+    </div>
+  );
+  const current = (
+    <CurrentShift
+      state={state}
+      shift={shift}
+      now={now}
+      elapsedMs={elapsedMs}
+      onPunch={onPunch}
+      onRetry={onRetry}
+      onRefresh={onRefresh}
+    />
+  );
+  const history = <History shifts={attendance.shifts} elapsedMs={elapsedMs} />;
+
+  if (team && review) {
+    return (
+      <OwnerHome meta={meta} links={links} team={team} review={review}>
+        {stale}
+        <div className="staff-columns">
+          <div>{current}</div>
+          {history}
+        </div>
+      </OwnerHome>
+    );
+  }
 
   return (
     <main className="staff-main">
       <div className="staff-heading">
         <h1>Mi jornada</h1>
         <p className="stock-heading__meta">
-          {[attendance.name, role, formatLongDay(now)].filter(Boolean).join(" · ")}
+          {meta}
         </p>
       </div>
 
@@ -139,28 +165,11 @@ function Ready({ state, review, attendance, elapsedMs, onPunch, onRetry, onRefre
         </a>
       )}
 
-      {state.stale && (
-        <div className="stock-banner" role="alert">
-          <span>
-            <strong>Sin conexión.</strong> Mostramos lo leído a las {formatTime(attendance.now)}.
-          </span>
-          <button type="button" className="stock-text-button" onClick={onRefresh} disabled={state.phase !== "idle"}>
-            Actualizar
-          </button>
-        </div>
-      )}
+      {stale}
 
       <div className="staff-columns">
         <div>
-          <CurrentShift
-            state={state}
-            shift={shift}
-            now={now}
-            elapsedMs={elapsedMs}
-            onPunch={onPunch}
-            onRetry={onRetry}
-            onRefresh={onRefresh}
-          />
+          {current}
           {links.length > 0 && (
             <nav className="staff-links" aria-labelledby="staff-links-title">
               <h2 id="staff-links-title" className="staff-label">
@@ -181,7 +190,7 @@ function Ready({ state, review, attendance, elapsedMs, onPunch, onRetry, onRefre
         </div>
         <div className="staff-records">
           {review && <LocationReview {...review} />}
-          <History shifts={attendance.shifts} elapsedMs={elapsedMs} />
+          {history}
         </div>
       </div>
     </main>
@@ -383,41 +392,7 @@ function History({ shifts, elapsedMs }: { shifts: Shift[]; elapsedMs: number }) 
       {shifts.length === 0 ? (
         <p className="staff-hint">Todavía no tienes turnos. Tu primera entrada aparecerá aquí.</p>
       ) : (
-        <table role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader">Día</th>
-              <th role="columnheader">Horario</th>
-              <th role="columnheader">Colación</th>
-              <th role="columnheader">Ubicación</th>
-              <th role="columnheader">Trabajado</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {shifts.map((shift) => {
-              const totals = liveTotals(shift, elapsedMs);
-              return (
-                <tr role="row" key={shift.clock_in}>
-                  <td role="cell" className="staff-history__day">
-                    {formatDay(shift.clock_in)}
-                  </td>
-                  <td role="cell" className="staff-history__hours">
-                    {formatTime(shift.clock_in)}–{shift.clock_out ? formatPunch(shift.clock_out, shift.clock_in) : "en curso"}
-                  </td>
-                  <td role="cell" className="staff-history__lunch">
-                    {shift.lunch_start ? formatDuration(totals.lunch) : "Sin colación"}
-                  </td>
-                  <td role="cell" className="staff-history__location">
-                    {locationLabel(shift)}
-                  </td>
-                  <td role="cell" className="staff-history__worked">
-                    {formatDuration(totals.worked)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ShiftTable shifts={shifts} elapsedMs={elapsedMs} />
       )}
       {shifts.length > 0 && (
         <p className="staff-hint">

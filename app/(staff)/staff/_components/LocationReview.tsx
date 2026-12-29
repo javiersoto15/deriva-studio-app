@@ -86,7 +86,7 @@ export function LocationReview({ state, onDecide, onRefresh }: ReviewControls) {
           </button>
         </div>
       ) : state.items.length === 0 ? (
-        <p className="staff-hint">No hay ubicaciones por revisar.</p>
+        <p className="staff-hint">No hay ubicaciones por revisar. Las tuyas las revisa otra persona.</p>
       ) : (
         <>
           <p className="staff-hint">

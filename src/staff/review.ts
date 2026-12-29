@@ -115,6 +115,7 @@ export class ReviewSession {
   dispose() {
     this.disposed = true;
     this.listeners.clear();
+    this.state = INITIAL_REVIEW;
   }
 
   /** Resolves true when the queue on screen is the server's current one. */

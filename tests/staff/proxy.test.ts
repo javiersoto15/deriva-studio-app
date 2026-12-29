@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { GET, POST } from "../../app/api/staff/attendance/route";
 import { GET as listExceptions } from "../../app/api/staff/attendance/exceptions/route";
 import { POST as reviewException } from "../../app/api/staff/attendance/exceptions/[id]/route";
+import { GET as readTeam } from "../../app/api/staff/attendance/team/route";
 import nextConfig from "../../next.config";
 import { isStockNetworkOnlyRequest } from "../../src/sw/routing";
 
@@ -80,6 +81,30 @@ test("reviews forward to one fixed route and keep the caller's identity", async 
     for (const id of ["..", "a/b", "a?b", "", "a b"]) assert.equal((await review(id)).status, 400, id);
     assert.equal((await review("e1", "")).status, 400);
     assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("the team month is required, validated and forwarded with the caller's identity", async () => {
+  const original = globalThis.fetch;
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return Response.json({ message: "denied" }, { status: 403 });
+  };
+  const get = (query: string, headers: Record<string, string> = { authorization: "Bearer duena" }) =>
+    readTeam(new NextRequest(`${URL_}/team${query}`, { headers }));
+  try {
+    assert.equal((await get("?month=2026-12", {})).status, 401);
+    for (const query of ["", "?month=", "?month=2026-13", "?month=2026-1", "?month=2026-12%26id=x", "?month=2026-12&month=2026-11"])
+      assert.equal((await get(query)).status, 400, query);
+    assert.equal(calls.length, 0);
+    const answer = await get("?month=2026-12&role=owner");
+    assert.equal(answer.status, 403);
+    assert.match(answer.headers.get("cache-control") ?? "", /no-store/);
+    assert.ok(calls[0].url.endsWith("/staff/attendance/team?month=2026-12"));
+    assert.equal(new Headers(calls[0].init?.headers).get("authorization"), "Bearer duena");
   } finally {
     globalThis.fetch = original;
   }

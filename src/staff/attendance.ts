@@ -48,7 +48,7 @@ function fail(field: string): never {
   throw new Error(`Invalid attendance response: ${field}`);
 }
 
-function instant(value: unknown, field: string): string {
+export function instant(value: unknown, field: string): string {
   if (typeof value !== "string" || Number.isNaN(Date.parse(value))) fail(field);
   return value;
 }
@@ -63,7 +63,7 @@ function oneOf<T extends string>(allowed: readonly T[], value: unknown, field: s
   return value as T;
 }
 
-function normalizeShift(value: unknown): Shift {
+export function normalizeShift(value: unknown): Shift {
   if (!value || typeof value !== "object") fail("shift");
   const raw = value as Record<string, unknown>;
   const shift: Shift = {
@@ -171,6 +171,23 @@ const clock = new Intl.DateTimeFormat("es-CL", { timeZone: TIME_ZONE, hour: "2-d
 const day = new Intl.DateTimeFormat("es-CL", { timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short" });
 const longDay = new Intl.DateTimeFormat("es-CL", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" });
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+const monthName = new Intl.DateTimeFormat("es-CL", { timeZone: "UTC", month: "long" });
+
+/** A shift still open after this long probably has a forgotten clock-out. */
+export const LONG_SHIFT_SECONDS = 16 * 3600;
+
+/** Calendar months travel as "2026-12". */
+export const isMonth = (value: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
+export const monthOf = (value: string | number) => dayKey.format(new Date(value)).slice(0, 7);
+export function addMonths(month: string, change: number): string {
+  const [year, index] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, index - 1 + change, 1)).toISOString().slice(0, 7);
+}
+export function formatMonth(month: string): string {
+  const name = monthName.format(new Date(`${month}-01T00:00:00Z`));
+  return `${name.charAt(0).toLocaleUpperCase("es-CL")}${name.slice(1)} ${month.slice(0, 4)}`;
+}
 
 const clean = (text: string) => text.replace(/[.,]/g, "");
 

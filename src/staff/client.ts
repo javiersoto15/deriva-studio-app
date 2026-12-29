@@ -1,5 +1,6 @@
 import { normalizeAttendance, type Attendance, type PunchPayload } from "./attendance";
 import { normalizeExceptions, normalizeReview, type ReviewApi } from "./review";
+import { normalizeTeam, type TeamApi } from "./team";
 
 const TIMEOUT_MS = 12_000;
 
@@ -22,7 +23,7 @@ export type AttendanceApi = {
 type TokenUser = { uid: string; getIdToken: () => Promise<string> };
 
 /** Bound to one account: if another one is signed in, the request is never sent. */
-export function createAttendanceApi(uid: string, currentUser: () => TokenUser | null): AttendanceApi & ReviewApi {
+export function createAttendanceApi(uid: string, currentUser: () => TokenUser | null): AttendanceApi & ReviewApi & TeamApi {
   async function bearer(): Promise<string> {
     const user = currentUser();
     if (user?.uid !== uid) throw new AttendanceError(401, false);
@@ -73,6 +74,8 @@ export function createAttendanceApi(uid: string, currentUser: () => TokenUser | 
     read: () => request("", { method: "GET" }, normalizeAttendance),
     punch: (payload) => request("", post(payload), normalizeAttendance),
     exceptions: () => request("/exceptions", { method: "GET" }, normalizeExceptions),
+    team: (month) =>
+      request(`/team?month=${encodeURIComponent(month)}`, { method: "GET" }, (body) => normalizeTeam(body, month)),
     review: (id, decision, reason) =>
       request(`/exceptions/${encodeURIComponent(id)}`, post({ decision, reason }), (body) =>
         normalizeReview(body, decision)

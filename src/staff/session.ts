@@ -77,6 +77,7 @@ export class AttendanceSession {
   dispose() {
     this.disposed = true;
     this.listeners.clear();
+    this.state = INITIAL_STATE;
   }
 
   refresh = async (): Promise<void> => {
