@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveBackendBaseUrl } from "./backend-url";
-import { isBearer, noStoreHeaders } from "./barra-stock-proxy";
+import { isBearer, noStoreHeaders, UUID } from "./barra-stock-proxy";
 
 /**
  * Kitchen purchasing BFF. Every browser path maps to ONE fixed backend route
@@ -24,7 +24,6 @@ export type PurchasingRoute = {
 };
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,100}$/;
-const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const INVOICE_TYPES = new Set(["application/pdf", "application/xml", "text/xml", "application/octet-stream"]);
 
 const route = (

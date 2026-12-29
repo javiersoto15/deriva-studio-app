@@ -3,6 +3,8 @@ import { resolveBackendBaseUrl } from "./backend-url";
 
 const STOCK_PROXY_TIMEOUT_MS = 10_000;
 
+export const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 export function noStoreHeaders(contentType?: string | null): Headers {
   const headers = new Headers();
   headers.set("Cache-Control", "no-store, max-age=0");
