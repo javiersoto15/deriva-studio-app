@@ -61,7 +61,6 @@ function MatchUpRound({ onReset }: { onReset: () => void }) {
         </h1>
       </div>
 
-      {/* 01 · RUT del cliente */}
       <div className="resenas-row">
         <span className="resenas-row__num" aria-hidden="true">
           01
@@ -92,7 +91,6 @@ function MatchUpRound({ onReset }: { onReset: () => void }) {
         </div>
       </div>
 
-      {/* 02 · Dónde lo compra */}
       <div className="resenas-row">
         <span className="resenas-row__num" aria-hidden="true">
           02
@@ -119,7 +117,6 @@ function MatchUpRound({ onReset }: { onReset: () => void }) {
         </div>
       </div>
 
-      {/* 03 · Qué café */}
       <div className="resenas-row">
         <span className="resenas-row__num" aria-hidden="true">
           03
@@ -146,7 +143,6 @@ function MatchUpRound({ onReset }: { onReset: () => void }) {
         </div>
       </div>
 
-      {/* 04 · Cuánto pagó */}
       <div className="resenas-row">
         <span className="resenas-row__num" aria-hidden="true">
           04

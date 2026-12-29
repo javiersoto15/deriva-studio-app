@@ -23,29 +23,27 @@ import type {
   PendingOperation,
 } from "../../../../src/bean-stock/types";
 import { BeanCountForm, BeanList, StockSections, kgLabel } from "./BeanView";
+import { useIsDesktop } from "./use-is-desktop";
 
 type Draft = { mode: Mode; amount: string; reason: string };
 const emptyDraft: Draft = { mode: "set", amount: "", reason: "" };
-const errorText = requestMessage;
+const fold = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function BeanWorkspace({
   uid,
   onProducts,
   onSessionExpired,
   api = beanAPI,
-  initialSnapshot,
 }: {
   uid: string;
   onProducts: () => void;
   onSessionExpired: (uid: string) => void;
   api?: typeof beanAPI;
-  initialSnapshot?: Snapshot;
 }) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(
-    initialSnapshot ?? null,
-  );
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [state, setState] = useState<
     "loading" | "ready" | "error" | "unavailable" | "forbidden"
-  >(initialSnapshot ? "ready" : "loading");
+  >("loading");
   const [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [query, setQuery] = useState(""),
@@ -63,7 +61,7 @@ export function BeanWorkspace({
     [historyError, setHistoryError] = useState("");
   const [linkQuery, setLinkQuery] = useState(""),
     [linkIds, setLinkIds] = useState<string[]>([]);
-  const [desktop, setDesktop] = useState(false);
+  const desktop = useIsDesktop();
   const dialog = useRef<HTMLDivElement>(null),
     returnFocus = useRef<string | null>(null);
   const live = useRef(true),
@@ -77,13 +75,6 @@ export function BeanWorkspace({
       serial.current++;
       historySerial.current++;
     };
-  }, []);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setDesktop(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
   }, []);
   const load = useCallback(async () => {
     const request = ++serial.current;
@@ -103,7 +94,7 @@ export function BeanWorkspace({
             ? "forbidden"
             : "error",
       );
-      setError(errorText(e));
+      setError(requestMessage(e));
       if (
         e instanceof BeanRequestError &&
         e.status === 401 &&
@@ -123,8 +114,8 @@ export function BeanWorkspace({
         "Hay un cambio por confirmar. Se conserva la operación original.",
       );
     }
-    if (!initialSnapshot) void load();
-  }, [uid, load, initialSnapshot]);
+    void load();
+  }, [uid, load]);
   const panelOpen = selected !== null || share;
   useEffect(() => {
     if (!panelOpen) return;
@@ -173,16 +164,7 @@ export function BeanWorkspace({
     snapshot?.items.filter(
       (b) =>
         (!uncounted || b.quantity_kg === null) &&
-        b.name
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase()
-          .includes(
-            query
-              .normalize("NFD")
-              .replace(/[\u0300-\u036f]/g, "")
-              .toLowerCase(),
-          ),
+        fold(b.name).includes(fold(query)),
     ) ?? [];
   const perform = async (op: PendingOperation, next = false) => {
     if (busyRef.current) return;
@@ -226,7 +208,7 @@ export function BeanWorkspace({
       }
     } catch (e) {
       if (!live.current) return;
-      setError(errorText(e));
+      setError(requestMessage(e));
       if (e instanceof BeanRequestError && e.status === 409) {
         setConflict(true);
         const fresh = await load();
@@ -234,7 +216,6 @@ export function BeanWorkspace({
         if (fresh) {
           clearPending(uid);
           setPending(null);
-          setConflict(true);
           setNotice(
             "El stock o sus vínculos cambiaron. Revisa el estado actual antes de guardar una operación nueva.",
           );
@@ -260,7 +241,7 @@ export function BeanWorkspace({
               .map((link) => link.menu_item_id),
           );
         }
-        setError(errorText(e));
+        setError(requestMessage(e));
       }
     } finally {
       busyRef.current = false;
@@ -279,7 +260,7 @@ export function BeanWorkspace({
       );
       void perform({ kind: "count", beanId: item.id, payload }, next);
     } catch (e) {
-      setError(errorText(e));
+      setError(requestMessage(e));
     }
   };
   const showHistory = async (more = false) => {
@@ -302,7 +283,7 @@ export function BeanWorkspace({
       );
     } catch (e) {
       if (!live.current || request !== historySerial.current) return;
-      setHistoryError(errorText(e));
+      setHistoryError(requestMessage(e));
       if (
         e instanceof BeanRequestError &&
         e.status === 401 &&

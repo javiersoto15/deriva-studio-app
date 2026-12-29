@@ -48,6 +48,7 @@ import type {
 import { StockShare, type StockShareState } from "./StockShare";
 import { ShelfLifeGroupsPanel } from "./StockShelfLife";
 import { formatClock, formatHeaderDate, formatUpdated } from "./format";
+import { DESKTOP_QUERY, useIsDesktop } from "./use-is-desktop";
 import {
   AdjustEditor,
   CreateRawEditor,
@@ -80,7 +81,6 @@ const KIND_FILTERS: Array<{ value: KindFilter; label: string }> = [
 
 const MODE_VERB: Record<EditMode, string> = { set: "fijar total", add: "sumar", subtract: "restar" };
 const SESSION_EXPIRED = "Tu sesión expiró. Vuelve a entrar para continuar.";
-const DESKTOP_QUERY = "(min-width: 1024px)";
 const STOCK_SHARE_TRIGGER_ID = "stock-share-trigger";
 const STOCK_PLAZOS_TRIGGER_ID = "stock-plazos-trigger";
 
@@ -118,18 +118,6 @@ function describeRequestError(error: unknown): string {
     return "El inventario no incluye una hora de lectura válida. Actualiza la lista.";
   }
   return "Ocurrió un problema. Inténtalo de nuevo.";
-}
-
-function useIsDesktop(): boolean {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia(DESKTOP_QUERY);
-    const update = () => setDesktop(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return desktop;
 }
 
 function countButtonId(itemId: string): string {
@@ -345,6 +333,14 @@ export function StockApp() {
     if (target) window.requestAnimationFrame(() => document.getElementById(target)?.focus());
   }, [busy]);
 
+  const isCurrentShare = useCallback(
+    (sessionGeneration: number, uid: string, requestGeneration: number) =>
+      isCurrentSession(sessionGeneration, uid) &&
+      requestGeneration === shareRequestGenerationRef.current &&
+      panelStateRef.current?.type === "share",
+    [isCurrentSession]
+  );
+
   const refreshShareSnapshot = useCallback(async () => {
     const uid = sessionUidRef.current;
     if (!uid) return;
@@ -355,19 +351,10 @@ export function StockApp() {
     try {
       const next = await getStockSnapshot();
       const readAt = new Date(next.now);
-      if (!Number.isFinite(readAt.getTime())) throw new Error("Stock response has an invalid now for tracked inventory");
-      if (
-        !isCurrentSession(sessionGeneration, uid) ||
-        requestGeneration !== shareRequestGenerationRef.current ||
-        panelStateRef.current?.type !== "share"
-      ) return;
+      if (!isCurrentShare(sessionGeneration, uid, requestGeneration)) return;
 
       const depletedIds = await findSameDayDepletionIds(next.items, readAt, getStockHistoryPage);
-      if (
-        !isCurrentSession(sessionGeneration, uid) ||
-        requestGeneration !== shareRequestGenerationRef.current ||
-        panelStateRef.current?.type !== "share"
-      ) return;
+      if (!isCurrentShare(sessionGeneration, uid, requestGeneration)) return;
 
       setSnapshot(next);
       setLoadState("ready");
@@ -376,11 +363,7 @@ export function StockApp() {
       setStaleSnapshot(false);
       setShareState({ status: "ready", snapshot: next, readAt, depletedIds, copied: false, copyError: "" });
     } catch (error) {
-      if (
-        !isCurrentSession(sessionGeneration, uid) ||
-        requestGeneration !== shareRequestGenerationRef.current ||
-        panelStateRef.current?.type !== "share"
-      ) return;
+      if (!isCurrentShare(sessionGeneration, uid, requestGeneration)) return;
       if (error instanceof StockRequestError && error.status === 401) {
         await signOutAndClear(SESSION_EXPIRED);
         return;
@@ -399,7 +382,7 @@ export function StockApp() {
       else setLoadState("error");
       setShareState({ status: "error", message });
     }
-  }, [isCurrentSession, signOutAndClear]);
+  }, [isCurrentShare, signOutAndClear]);
 
   const openShare = useCallback(() => {
     if (busy || pending !== null || panelStateRef.current !== null || !snapshot) return;
@@ -418,23 +401,15 @@ export function StockApp() {
     const sessionGeneration = sessionGenerationRef.current;
     try {
       await navigator.clipboard.writeText(message);
-      if (
-        !isCurrentSession(sessionGeneration, uid) ||
-        requestGeneration !== shareRequestGenerationRef.current ||
-        panelStateRef.current?.type !== "share"
-      ) return;
+      if (!isCurrentShare(sessionGeneration, uid, requestGeneration)) return;
       setShareState((current) => current.status === "ready" ? { ...current, copied: true, copyError: "" } : current);
     } catch {
-      if (
-        !isCurrentSession(sessionGeneration, uid) ||
-        requestGeneration !== shareRequestGenerationRef.current ||
-        panelStateRef.current?.type !== "share"
-      ) return;
+      if (!isCurrentShare(sessionGeneration, uid, requestGeneration)) return;
       setShareState((current) => current.status === "ready"
         ? { ...current, copied: false, copyError: "No pudimos copiar el mensaje. Puedes seleccionarlo y copiarlo manualmente." }
         : current);
     }
-  }, [isCurrentSession, shareState]);
+  }, [isCurrentShare, shareState]);
 
   const openAdjust = useCallback(
     (item: StockItem, draft?: Partial<AdjustPanel>) => {
@@ -581,15 +556,11 @@ export function StockApp() {
           const before = items.find((entry) => entry.id === mutation.itemId)?.quantity ?? null;
           if (conflict.code === "request_conflict") {
             setNotice({ kind: "error", message: "Esa solicitud ya se usó con otros datos. Revisa el conteo actual y guarda de nuevo." });
-            void loadSnapshot({ background: true });
-          } else if (conflict.current) {
-            updateItem(conflict.current);
-            void loadSnapshot({ background: true });
-            setNotice({ kind: "conflict", before });
           } else {
+            if (conflict.current) updateItem(conflict.current);
             setNotice({ kind: "conflict", before });
-            void loadSnapshot({ background: true });
           }
+          void loadSnapshot({ background: true });
           return;
         }
         if (error instanceof StockRequestError && error.status === 404) {

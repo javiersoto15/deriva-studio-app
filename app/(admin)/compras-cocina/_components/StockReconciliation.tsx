@@ -342,7 +342,7 @@ function CountSheet({
   const counts = state ? countCandidates(state.entries) : [];
   const current = row.sources[field]?.revision;
   return (
-    <Sheet title={`${field === "opening" ? "Conteo inicial" : "Conteo final"} · ${row.name}`} onClose={onClose} labelledBy="kp-count-title">
+    <Sheet title={`${field === "opening" ? "Conteo inicial" : "Conteo final"} · ${row.name}`} onClose={onClose}>
       <p className="kp-small kp-muted">
         Período {dateLabel(from)} – {dateLabel(to)} (hora de Santiago). Las horas son de registro en el libro. Elige el conteo físico que corresponde; no elegimos uno por ti.
       </p>

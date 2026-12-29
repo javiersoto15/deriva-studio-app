@@ -1,54 +1,12 @@
 "use client";
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-} from "firebase/auth";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { getFirebaseAuth } from "../../../../src/auth/firebase";
+import { StaffSignInForm, useStaffSession } from "../../_components/staff-session";
 import { SalonWorkspace } from "./SalonWorkspace";
 export function SalonApp() {
-  const [session, setSession] = useState<
-    { uid: string; email: string } | null | undefined
-  >(undefined);
-  const [error, setError] = useState("");
+  const staff = useStaffSession("No pudimos iniciar la sesión de Salón.");
+  const { session, error } = staff;
   const [blocked, setBlocked] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  useEffect(() => {
-    try {
-      return onAuthStateChanged(getFirebaseAuth(), (u) =>
-        setSession(u ? { uid: u.uid, email: u.email ?? "" } : null),
-      );
-    } catch {
-      setError("No pudimos iniciar la sesión de Salón.");
-      setSession(null);
-    }
-  }, []);
-  async function login(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
-      setPassword("");
-    } catch {
-      setError("No pudimos entrar. Revisa tu correo, contraseña y conexión.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function logout(forReauthentication = false) {
-    if (blocked && !forReauthentication) return;
-    try {
-      await signOut(getFirebaseAuth());
-    } catch {
-      setError("No pudimos cerrar la sesión. Inténtalo de nuevo.");
-    }
-  }
   return (
     <div className="stock-shell salon-shell">
       <header className="salon-top" inert={blocked}>
@@ -59,7 +17,7 @@ export function SalonApp() {
           </Link>
         </nav>
         {session && (
-          <button className="stock-text-button" onClick={() => void logout()}>
+          <button className="stock-text-button" onClick={() => !blocked && void staff.logout()}>
             Salir
           </button>
         )}
@@ -79,37 +37,14 @@ export function SalonApp() {
           accountId={session.uid}
           accountEmail={session.email}
           onBlockingChange={setBlocked}
-          onReauthenticate={() => void logout(true)}
+          onReauthenticate={() => void staff.logout()}
         />
       ) : (
         <main className="salon-signin">
           <p className="stock-mono">ADMIN · SALÓN</p>
           <h1>Stock Salón</h1>
           <p>Entra con tu cuenta autorizada para Salón.</p>
-          <form onSubmit={login}>
-            <label htmlFor="salon-email">Correo</label>
-            <input
-              id="salon-email"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <label htmlFor="salon-password">Contraseña</label>
-            <input
-              id="salon-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {error && <p role="alert">{error}</p>}
-            <button className="stock-button" disabled={busy}>
-              {busy ? "Entrando…" : "Entrar"}
-            </button>
-          </form>
+          <StaffSignInForm idPrefix="salon" staff={staff} />
         </main>
       )}
     </div>

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import {
-  isStaffUnlocked,
-  signOutStaffMatchUp
-} from "../../../../src/server/staff-match-up";
+import { isStaffUnlocked } from "../../../../src/server/staff-match-up";
 import { StaffUnlock } from "../../match-up/_components/StaffUnlock";
+import { Bar } from "../_components/Bar";
 import { WalletRewardRedeemer } from "./_components/WalletRewardRedeemer";
 import "../redemptions.css";
 
@@ -21,7 +19,7 @@ export default function WalletRedemptionsPage({
 }) {
   return (
     <div className="redeem-shell">
-      <Suspense fallback={<Bar />}>
+      <Suspense fallback={<Bar label="Barra · Miembros" />}>
         <Gate searchParams={searchParams} />
       </Suspense>
     </div>
@@ -37,7 +35,7 @@ async function Gate({
   const unlocked = await isStaffUnlocked();
   return (
     <>
-      <Bar unlocked={unlocked} />
+      <Bar label="Barra · Miembros" unlocked={unlocked} />
       <main className="redeem-body">
         {unlocked ? (
           <>
@@ -54,23 +52,5 @@ async function Gate({
         )}
       </main>
     </>
-  );
-}
-
-function Bar({ unlocked }: { unlocked?: boolean }) {
-  return (
-    <header className="redeem-bar">
-      <span className="redeem-bar__brand">
-        <span className="redeem-bar__diamond" aria-hidden="true" />
-        Barra · Miembros
-      </span>
-      {unlocked && (
-        <form action={signOutStaffMatchUp}>
-          <button type="submit" className="redeem-bar__signout">
-            Cerrar sesión
-          </button>
-        </form>
-      )}
-    </header>
   );
 }

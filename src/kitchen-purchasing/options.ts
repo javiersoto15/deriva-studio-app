@@ -3,7 +3,7 @@
 // 2. Only for a NEW option, derive an ID with optionSlug(), shared by recipe
 //    saving and sales evidence so costing joins. Never regenerate an ID that
 //    was read from the backend, and never re-slug when a label is edited.
-import type { Course, Recipe } from "./types";
+import type { Course, ExecutiveCourseName, Recipe } from "./types";
 
 export const OPTION_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
@@ -36,6 +36,21 @@ export function recipeOptions(recipes: Recipe[], date: string, course: Course): 
     out.push({ id: r.option, label: humanizeOption(r.option), source: "recipe" });
   }
   return out;
+}
+
+/** Recipe-backed options plus the published course names no recipe covers yet. */
+export function courseOptions(
+  recipes: Recipe[],
+  courseNames: ExecutiveCourseName[],
+  date: string,
+  course: Course,
+): { fromRecipes: OptionChoice[]; published: OptionChoice[] } {
+  const fromRecipes = recipeOptions(recipes, date, course);
+  const published = courseNames
+    .filter((c) => c.course === course)
+    .map((c) => ({ id: optionSlug(c.name), label: c.name, source: "new" as const }))
+    .filter((o) => o.id && !fromRecipes.some((r) => r.id === o.id));
+  return { fromRecipes, published };
 }
 
 export function humanizeOption(id: string): string {

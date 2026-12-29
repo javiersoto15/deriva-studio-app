@@ -18,7 +18,8 @@ import {
   type StockDraftRow,
 } from "../../../../src/kitchen-purchasing/depletion";
 import type { ContributionGap, ContributionInput, ContributionReport, Ingredient, SalesImport } from "../../../../src/kitchen-purchasing/types";
-import { Banner, Field, GatedButton, Loading, Value, sessionStore } from "./ui";
+import { sessionStore } from "../../../../src/lib/session-store";
+import { Banner, Field, GatedButton, Loading, Value } from "./ui";
 import { DepletionResults, StockInputs } from "./StockReconciliation";
 
 export function groupGaps(gaps: ContributionGap[]): { code: string; label: string; count: number; details: string[] }[] {

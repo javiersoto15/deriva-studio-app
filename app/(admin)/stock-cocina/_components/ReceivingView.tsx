@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KitchenRequestError, type KitchenAPI } from "../../../../src/kitchen-stock/client";
-import { formatAmount, ingredientMatches, parseQuantity, previewCount } from "../../../../src/kitchen-stock/model";
+import { formatAmount as qty, ingredientMatches, parseQuantity, previewCount } from "../../../../src/kitchen-stock/model";
 import type { KitchenItem } from "../../../../src/kitchen-stock/types";
 import {
   buildReceiptPayload,
@@ -24,19 +24,12 @@ import {
   type ReceiptDraft,
   type ReceiptDraftLine,
 } from "../../../../src/kitchen-stock/receiving";
+import { sessionStore } from "../../../../src/lib/session-store";
 import { receiptErrorCopy, receiptProgress } from "../../../../src/kitchen-purchasing/receipts";
 import type { Receipt, ReceiptCreate, ReceiptCandidate } from "../../../../src/kitchen-purchasing/types";
 
 type Mode = "list" | "entry" | "review";
 type Failure = { text: string; line?: number };
-
-const storage = () => {
-  try {
-    return typeof window === "undefined" ? null : window.sessionStorage;
-  } catch {
-    return null;
-  }
-};
 
 const timeLabel = (iso?: string) =>
   iso
@@ -49,7 +42,6 @@ const dayLabel = (iso: string) => {
   const day = fmt(new Date(iso));
   return day === today ? "hoy" : day === yesterday ? "ayer" : day;
 };
-const qty = (value: string) => formatAmount(value);
 
 const ACTION_LABEL: Record<string, string> = {
   add: "Sumó al stock",
@@ -124,7 +116,7 @@ export function ReceivingView({
 
   useEffect(() => {
     void loadReceipts();
-    const stored = readPendingReceipt(storage(), accountId);
+    const stored = readPendingReceipt(sessionStore(), accountId);
     if (stored) {
       setPending(stored);
       setMode("review");
@@ -233,7 +225,7 @@ export function ReceivingView({
     setFailure(null);
     try {
       const receipt = await api.createReceipt(payload);
-      clearPendingReceipt(storage(), accountId);
+      clearPendingReceipt(sessionStore(), accountId);
       setPending(null);
       setNotice(
         receipt.replayed
@@ -255,7 +247,7 @@ export function ReceivingView({
         return;
       }
       // Definite refusal: not applied. Never resend silently; review and use a new id.
-      clearPendingReceipt(storage(), accountId);
+      clearPendingReceipt(sessionStore(), accountId);
       setPending(null);
       const body = e instanceof KitchenRequestError ? (e.body as { line_number?: number; movement_id?: string; code?: string }) : null;
       const lineNumber = body?.line_number;
@@ -277,7 +269,7 @@ export function ReceivingView({
 
   function confirm() {
     const payload = buildReceiptPayload(draft, crypto.randomUUID());
-    writePendingReceipt(storage(), accountId, payload);
+    writePendingReceipt(sessionStore(), accountId, payload);
     setPending(payload);
     void send(payload);
   }

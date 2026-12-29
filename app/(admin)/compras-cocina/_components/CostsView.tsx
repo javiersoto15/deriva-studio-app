@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { PurchasingAPI } from "../../../../src/kitchen-purchasing/client";
 import { errorMessage } from "../../../../src/kitchen-purchasing/copy";
 import {
+  addDays,
   categoriesIn,
   categoryLabel,
   costCell,
@@ -809,7 +810,7 @@ function StepChart({ timeline, compact }: { timeline: CostTimeline; compact: boo
 
   const marks = timeline.events.filter((e) => e.type !== "gap");
   const yTicks = known.length ? [lo, (lo + hi) / 2, hi].filter((v, i, a) => a.indexOf(v) === i) : [];
-  const xTicks = compact ? [timeline.from, timeline.to] : [0, 1, 2, 3].map((k) => addDaysLocal(timeline.from, Math.round((span * k) / 3)));
+  const xTicks = compact ? [timeline.from, timeline.to] : [0, 1, 2, 3].map((k) => addDays(timeline.from, Math.round((span * k) / 3)));
 
   return (
     <svg
@@ -864,12 +865,6 @@ function StepChart({ timeline, compact }: { timeline: CostTimeline; compact: boo
       ))}
     </svg>
   );
-}
-
-function addDaysLocal(date: string, days: number): string {
-  const d = new Date(date + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
 }
 
 function whatChanged(e: CostTimelineEvent): string {

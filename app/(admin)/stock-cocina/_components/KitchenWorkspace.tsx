@@ -12,7 +12,6 @@ import {
   kitchenAPI,
   KitchenRequestError,
   requestMessage,
-  type KitchenAPI,
 } from "../../../../src/kitchen-stock/client";
 import {
   CATEGORIES,
@@ -70,35 +69,27 @@ const UNITS = [
   "guatero",
 ];
 export function KitchenWorkspace({
-  accountEmail = "",
-  accountId = "",
+  accountEmail,
+  accountId,
   onBlockingChange,
   onReauthenticate,
-  initialSnapshot = null,
-  api = kitchenAPI,
-  initialPanel = null,
   initialView = "stock",
 }: {
-  accountEmail?: string;
-  accountId?: string;
+  accountEmail: string;
+  accountId: string;
   onBlockingChange?: (blocked: boolean) => void;
   onReauthenticate?: () => void;
-  initialSnapshot?: Snapshot | null;
-  api?: KitchenAPI;
-  initialPanel?: Panel | null;
   initialView?: "stock" | "recepciones";
 }) {
   const [view, setView] = useState<"stock" | "recepciones">(initialView);
   const [receivingBlocked, setReceivingBlocked] = useState(false);
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(initialSnapshot);
-  const [load, setLoad] = useState<"loading" | "ready" | "error">(
-    initialSnapshot ? "ready" : "loading",
-  );
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
   const [uncounted, setUncounted] = useState(false);
-  const [panel, setPanel] = useState<Panel | null>(initialPanel);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -144,7 +135,7 @@ export function KitchenWorkspace({
   const refresh = useCallback(async () => {
     const run = ++generation.current;
     try {
-      const next = await api.list();
+      const next = await kitchenAPI.list();
       if (!mounted.current || run !== generation.current) return;
       setSnapshot(next);
       setLoad("ready");
@@ -154,17 +145,16 @@ export function KitchenWorkspace({
       setLoad("error");
       setError(requestMessage(e));
     }
-  }, [api]);
+  }, []);
   useEffect(() => {
     mounted.current = true;
-    if (!initialSnapshot) void refresh();
+    void refresh();
     return () => {
       mounted.current = false;
       generation.current++;
     };
-  }, [initialSnapshot, refresh]);
+  }, [refresh]);
   useEffect(() => {
-    if (!accountId) return;
     let saved: Pending | null = null;
     try {
       saved = readPending(sessionStorage, accountId);
@@ -259,15 +249,13 @@ export function KitchenWorkspace({
     if (busyRef.current) return;
     const previouslyUnconfirmed = pendingRef.current !== null;
     // Save before the request: even a reload during an in-flight mutation must replay its original ID.
-    if (accountId) {
-      try {
-        writePending(sessionStorage, accountId, change);
-      } catch {
-        setFieldError(
-          "No pudimos conservar el cambio para reintentos. Habilita el almacenamiento de esta pestaña antes de guardar.",
-        );
-        return;
-      }
+    try {
+      writePending(sessionStorage, accountId, change);
+    } catch {
+      setFieldError(
+        "No pudimos conservar el cambio para reintentos. Habilita el almacenamiento de esta pestaña antes de guardar.",
+      );
+      return;
     }
     generation.current++;
     pendingRef.current = change;
@@ -277,12 +265,10 @@ export function KitchenWorkspace({
     setFieldError("");
     setReauthenticate(false);
     function confirmed() {
-      if (accountId) {
-        try {
-          clearPending(sessionStorage, accountId);
-        } catch {
-          /* Replaying this confirmed request remains safe. */
-        }
+      try {
+        clearPending(sessionStorage, accountId);
+      } catch {
+        /* Replaying this confirmed request remains safe. */
       }
       pendingRef.current = null;
       setPending(null);
@@ -290,12 +276,12 @@ export function KitchenWorkspace({
     try {
       const item =
         change.kind === "create"
-          ? await api.create(change.payload)
-          : await api.adjust(change.id, change.payload);
+          ? await kitchenAPI.create(change.payload)
+          : await kitchenAPI.adjust(change.id, change.payload);
       if (!mounted.current) return;
       // Replays return their immutable result. Read current inventory before enabling another edit.
       try {
-        const latest = await api.list();
+        const latest = await kitchenAPI.list();
         if (!mounted.current) return;
         setSnapshot(latest);
         setLoad("ready");
@@ -402,7 +388,7 @@ export function KitchenWorkspace({
     setHistoryBusy(true);
     setFieldError("");
     try {
-      const page = await api.history(id, before);
+      const page = await kitchenAPI.history(id, before);
       if (!mounted.current || run !== generation.current) return;
       setHistory((old) =>
         before && old
@@ -423,7 +409,7 @@ export function KitchenWorkspace({
     setCopied(false);
     setFieldError("");
     try {
-      const next = await api.list();
+      const next = await kitchenAPI.list();
       if (mounted.current && run === generation.current) {
         setShare(next);
         setSnapshot(next);
@@ -563,7 +549,7 @@ export function KitchenWorkspace({
         </nav>
         {snapshot && view === "recepciones" && (
           <ReceivingView
-            api={api}
+            api={kitchenAPI}
             accountId={accountId}
             items={items}
             onStockChanged={() => void refresh()}

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import {
-  isStaffUnlocked,
-  signOutStaffMatchUp
-} from "../../../../src/server/staff-match-up";
+import { isStaffUnlocked } from "../../../../src/server/staff-match-up";
 import { prevalidate } from "../../../../src/server/campaign-rewards";
 import { StaffUnlock } from "../../match-up/_components/StaffUnlock";
+import { Bar } from "../_components/Bar";
 import { RewardValidator } from "../_components/RewardValidator";
 import "../redemptions.css";
 
@@ -54,23 +52,5 @@ async function Gate({ params }: { params: Promise<{ code: string }> }) {
         <RewardValidator initialCode={code} initialState={initialState} />
       </main>
     </>
-  );
-}
-
-function Bar({ unlocked }: { unlocked?: boolean }) {
-  return (
-    <header className="redeem-bar">
-      <span className="redeem-bar__brand">
-        <span className="redeem-bar__diamond" aria-hidden="true" />
-        Barra · Canje
-      </span>
-      {unlocked && (
-        <form action={signOutStaffMatchUp}>
-          <button type="submit" className="redeem-bar__signout">
-            Cerrar sesión
-          </button>
-        </form>
-      )}
-    </header>
   );
 }

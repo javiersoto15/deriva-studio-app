@@ -49,7 +49,7 @@ function formatKnownItem(item: StockItem): string | null {
   }
 }
 
-function missingItemsLine(count: number): string | null {
+export function missingItemsLine(count: number): string | null {
   if (count === 0) return null;
   return count === 1
     ? "1 artículo sin contar, no incluido."

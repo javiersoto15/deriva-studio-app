@@ -56,14 +56,12 @@ export function Sheet({
   children,
   footer,
   wide = false,
-  labelledBy,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  labelledBy?: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const opener = useRef<Element | null>(null);
@@ -82,7 +80,7 @@ export function Sheet({
       (opener.current as HTMLElement | null)?.focus?.();
     };
   }, [onClose]);
-  const id = labelledBy ?? "kp-sheet-title";
+  const id = "kp-sheet-title";
   return (
     <div className="kp-sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} className={`kp-sheet ${wide ? "kp-sheet--wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={id}>
@@ -176,12 +174,4 @@ export function Field({
 export function newRequestId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return "req-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-}
-
-export function sessionStore(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.sessionStorage;
-  } catch {
-    return null;
-  }
 }

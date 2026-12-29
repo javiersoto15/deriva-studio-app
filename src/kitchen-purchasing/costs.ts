@@ -122,7 +122,7 @@ export function filterItems(
     .sort((a, b) => ORDER[a.coverage] - ORDER[b.coverage] || a.name.localeCompare(b.name, "es"));
 }
 
-function normalize(s: string): string {
+export function normalize(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 

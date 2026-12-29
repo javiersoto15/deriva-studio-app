@@ -9,15 +9,13 @@ import { Banner, Loading, Value } from "./ui";
 
 export function PricesView({
   api,
-  initialItem,
   onOpenInvoice,
 }: {
   api: PurchasingAPI;
-  initialItem?: string;
   onOpenInvoice?: (id: string) => void;
 }) {
   const [ingredients, setIngredients] = useState<Ingredient[] | null>(null);
-  const [itemId, setItemId] = useState<string | undefined>(initialItem);
+  const [itemId, setItemId] = useState<string>();
   const [prices, setPrices] = useState<PurchasePrice[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
