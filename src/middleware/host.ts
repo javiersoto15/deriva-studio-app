@@ -58,8 +58,8 @@ const LANDING_PREFIXES = [
   "/unsubscribe",
   "/companion",
   // Event promo landings (/promo?evento=tgc). The Trading Fest flyer QR is
-  // printed with this URL; never rename. Was listed as shared infra for a
-  // public/promo folder that never existed, which also served it on app.
+  // printed with this URL; never rename. Keep it out of shared infra: that
+  // would also serve it on app.
   "/promo",
   // Trading Fest prize roulette (instant play after purchase validation).
   // Printed material points here; never rename while the event is live.
@@ -103,15 +103,6 @@ function isPreviewHost(host: string): boolean {
   );
 }
 
-function withSurfaceHeader(
-  request: NextRequest,
-  surface: "landing" | "companion" | "staff" | "admin"
-): Headers {
-  const headers = new Headers(request.headers);
-  headers.set("x-deriva-surface", surface);
-  return headers;
-}
-
 function redirectTo(request: NextRequest, pathname: string): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
@@ -134,27 +125,19 @@ export function routeByHost(request: NextRequest): NextResponse {
     if (pathname === COMPANION_PREFIX || pathname.startsWith(`${COMPANION_PREFIX}/`)) {
       url.pathname = pathname.slice(COMPANION_PREFIX.length) || "/inicio";
       if (url.pathname === "/") url.pathname = "/inicio";
-      return NextResponse.rewrite(url, {
-        request: { headers: withSurfaceHeader(request, "companion") }
-      });
+      return NextResponse.rewrite(url);
     }
     if (pathname === STAFF_PREFIX || pathname.startsWith(`${STAFF_PREFIX}/`)) {
       url.pathname = pathname.slice(STAFF_PREFIX.length) || "/staff";
       if (url.pathname === "/") url.pathname = "/staff";
-      return NextResponse.rewrite(url, {
-        request: { headers: withSurfaceHeader(request, "staff") }
-      });
+      return NextResponse.rewrite(url);
     }
     if (pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`)) {
       url.pathname = pathname.slice(ADMIN_PREFIX.length) || "/match-up";
       if (url.pathname === "/") url.pathname = "/match-up";
-      return NextResponse.rewrite(url, {
-        request: { headers: withSurfaceHeader(request, "admin") }
-      });
+      return NextResponse.rewrite(url);
     }
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return NextResponse.next();
   }
 
   // Production hosts. Each branch gates its allowlist + redirects strays.
@@ -162,9 +145,7 @@ export function routeByHost(request: NextRequest): NextResponse {
   // app.derivastudio.cl — companion surface.
   if (host.startsWith("app.")) {
     if (isSharedInfra(pathname)) {
-      return NextResponse.next({
-        request: { headers: withSurfaceHeader(request, "companion") }
-      });
+      return NextResponse.next();
     }
     if (pathname === "/privacidad") {
       const privacyUrl = new URL(`${pathname}${url.search}`, "https://derivastudio.cl");
@@ -172,14 +153,10 @@ export function routeByHost(request: NextRequest): NextResponse {
     }
     if (pathname === "/" || pathname === "") {
       url.pathname = "/inicio";
-      return NextResponse.rewrite(url, {
-        request: { headers: withSurfaceHeader(request, "companion") }
-      });
+      return NextResponse.rewrite(url);
     }
     if (matchesPrefix(pathname, COMPANION_PREFIXES)) {
-      return NextResponse.rewrite(url, {
-        request: { headers: withSurfaceHeader(request, "companion") }
-      });
+      return NextResponse.rewrite(url);
     }
     // Landing path landed on the app host — bounce to the companion root.
     return redirectTo(request, "/inicio");
@@ -189,34 +166,24 @@ export function routeByHost(request: NextRequest): NextResponse {
   // (no allowlist gating) until those surfaces ship. Shared infra still passes.
   if (host.startsWith("staff.")) {
     if (pathname === "/" || pathname === "") url.pathname = "/staff";
-    return NextResponse.rewrite(url, {
-      request: { headers: withSurfaceHeader(request, "staff") }
-    });
+    return NextResponse.rewrite(url);
   }
   if (host.startsWith("admin.")) {
     // admin. root lands on the live Match Up staff tool (the /admin-console
     // stub isn't shipped yet). Other admin paths rewrite as-is.
     if (pathname === "/" || pathname === "") url.pathname = "/match-up";
-    return NextResponse.rewrite(url, {
-      request: { headers: withSurfaceHeader(request, "admin") }
-    });
+    return NextResponse.rewrite(url);
   }
 
   // Apex (derivastudio.cl) — landing surface.
   if (isSharedInfra(pathname)) {
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return NextResponse.next();
   }
   if (pathname === "/" || pathname === "") {
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return NextResponse.next();
   }
   if (matchesPrefix(pathname, LANDING_PREFIXES)) {
-    return NextResponse.next({
-      request: { headers: withSurfaceHeader(request, "landing") }
-    });
+    return NextResponse.next();
   }
   // Companion path landed on the apex host — bounce home.
   return redirectTo(request, "/");

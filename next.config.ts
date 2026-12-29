@@ -8,9 +8,8 @@ import path from "node:path";
 import os from "node:os";
 import fs from "node:fs/promises";
 
-// Static, framework-applied security headers. These complement the per-request
-// Content-Security-Policy-Report-Only header that middleware.ts sets (it can't
-// live here because it needs a per-request nonce).
+// Static, framework-applied security headers. These complement the
+// Content-Security-Policy header that middleware.ts sets.
 const securityHeaders = [
   {
     key: "Strict-Transport-Security",

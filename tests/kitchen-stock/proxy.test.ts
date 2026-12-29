@@ -55,7 +55,6 @@ test("kitchen pages and API bypass service worker cache", () => {
     assert.equal(
       isStockNetworkOnlyRequest(
         p,
-        "GET",
         p.startsWith("/api") ? "" : "document",
       ),
       true,
