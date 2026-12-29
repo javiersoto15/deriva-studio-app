@@ -1131,6 +1131,12 @@ main.stock-screen-message {
 
 /* ---------- Narrow phones ---------- */
 
+@media (max-width: 400px) {
+  .stock-bar {
+    gap: 10px;
+  }
+}
+
 @media (max-width: 360px) {
   .stock-count,
   .stock-loading__count {

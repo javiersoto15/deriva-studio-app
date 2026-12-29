@@ -159,3 +159,27 @@ test("app host does not serve /ruleta", () => {
   const res = call("app.derivastudio.cl", "/ruleta");
   assert.equal(res.status, 302);
 });
+
+// --- Staff dashboard -------------------------------------------------------
+
+test("/staff is served in place, never rewritten to itself", () => {
+  for (const host of ["localhost:3000", "127.0.0.1:18477", "x.vercel.app", "staff.derivastudio.cl"]) {
+    const res = call(host, "/staff");
+    assert.equal(res.status, 200, host);
+    assert.equal(res.rewrite, null, host);
+    assert.equal(res.surface, "staff", host);
+  }
+});
+
+test("the staff host root still opens the dashboard, and stock paths pass through", () => {
+  const root = call("staff.derivastudio.cl", "/");
+  assert.equal(new URL(root.rewrite ?? "").pathname, "/staff");
+  assert.equal(root.surface, "staff");
+  const stock = call("staff.derivastudio.cl", "/stock-salon");
+  assert.equal(stock.rewrite, null);
+  assert.equal(stock.surface, "staff");
+});
+
+test("preview staff subpaths keep their prefix rewrite", () => {
+  assert.equal(new URL(call("localhost:3000", "/staff/stock").rewrite ?? "").pathname, "/stock");
+});

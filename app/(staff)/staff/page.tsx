@@ -1,12 +1,13 @@
-import { Eyebrow } from "../../../src/ui/Eyebrow";
+import type { Metadata } from "next";
+import { StaffApp } from "./_components/StaffApp";
+import "../../(admin)/stock/stock.css";
+import "./staff.css";
+
+export const metadata: Metadata = {
+  title: "Mi jornada",
+  robots: { index: false, follow: false }
+};
 
 export default function StaffHomePage() {
-  return (
-    <main style={{ padding: 24 }}>
-      <Eyebrow>Staff · Barra</Eyebrow>
-      <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
-        Próximamente: búsqueda de socias, canje, ajustes.
-      </p>
-    </main>
-  );
+  return <StaffApp />;
 }

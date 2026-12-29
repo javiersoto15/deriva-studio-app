@@ -138,8 +138,15 @@ export function routeByHost(request: NextRequest): NextResponse {
         request: { headers: withSurfaceHeader(request, "companion") }
       });
     }
-    if (pathname === STAFF_PREFIX || pathname.startsWith(`${STAFF_PREFIX}/`)) {
-      url.pathname = pathname.slice(STAFF_PREFIX.length) || "/staff";
+    // /staff is itself the route. Rewriting it to the same URL makes a server
+    // bound to one address proxy to itself and fail, so pass it through.
+    if (pathname === STAFF_PREFIX) {
+      return NextResponse.next({
+        request: { headers: withSurfaceHeader(request, "staff") }
+      });
+    }
+    if (pathname.startsWith(`${STAFF_PREFIX}/`)) {
+      url.pathname = pathname.slice(STAFF_PREFIX.length);
       if (url.pathname === "/") url.pathname = "/staff";
       return NextResponse.rewrite(url, {
         request: { headers: withSurfaceHeader(request, "staff") }
@@ -185,13 +192,15 @@ export function routeByHost(request: NextRequest): NextResponse {
     return redirectTo(request, "/inicio");
   }
 
-  // staff. / admin. — not yet public. Keep the existing rewrite-only behavior
-  // (no allowlist gating) until those surfaces ship. Shared infra still passes.
+  // staff. / admin. — not yet public. No allowlist gating until those surfaces
+  // ship. Shared infra still passes.
   if (host.startsWith("staff.")) {
-    if (pathname === "/" || pathname === "") url.pathname = "/staff";
-    return NextResponse.rewrite(url, {
-      request: { headers: withSurfaceHeader(request, "staff") }
-    });
+    const headers = withSurfaceHeader(request, "staff");
+    if (pathname === "/" || pathname === "") {
+      url.pathname = "/staff";
+      return NextResponse.rewrite(url, { request: { headers } });
+    }
+    return NextResponse.next({ request: { headers } });
   }
   if (host.startsWith("admin.")) {
     // admin. root lands on the live Match Up staff tool (the /admin-console

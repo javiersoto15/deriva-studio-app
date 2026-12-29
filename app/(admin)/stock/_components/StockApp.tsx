@@ -1130,9 +1130,16 @@ export function TopBar({ onSignOut }: { onSignOut: () => void }) {
         <span>Barra · Stock</span>
       </div>
       <a
+        href="/staff"
+        className="stock-text-button"
+        style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", fontSize: 12, whiteSpace: "nowrap" }}
+      >
+        Mi jornada
+      </a>
+      <a
         href="/stock-cocina"
         className="stock-text-button"
-        style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", fontSize: 12 }}
+        style={{ display: "inline-flex", alignItems: "center", fontSize: 12, whiteSpace: "nowrap" }}
       >
         Cocina
       </a>

@@ -8,6 +8,11 @@ import path from "node:path";
 import os from "node:os";
 import fs from "node:fs/promises";
 
+const permissionsPolicy = (geolocation: "()" | "(self)") => ({
+  key: "Permissions-Policy",
+  value: `camera=(), microphone=(), geolocation=${geolocation}, interest-cohort=()`
+});
+
 // Static, framework-applied security headers. These complement the per-request
 // Content-Security-Policy-Report-Only header that middleware.ts sets (it can't
 // live here because it needs a per-request nonce).
@@ -19,10 +24,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-  }
+  permissionsPolicy("()")
 ];
 
 // Phase 2A.1 — Service worker via Serwist in "configurator mode".
@@ -63,6 +65,14 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders
+      },
+      // Clock-in reads the position once. Later entries win, so only the staff
+      // dashboard (by path, or as the staff. host's root) may ask for it.
+      { source: "/staff", headers: [permissionsPolicy("(self)")] },
+      {
+        source: "/",
+        has: [{ type: "host" as const, value: "staff\\..+" }],
+        headers: [permissionsPolicy("(self)")]
       }
     ];
   },

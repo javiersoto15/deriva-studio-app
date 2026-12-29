@@ -1,0 +1,258 @@
+/* Mi jornada. Builds on the stock surface's tokens, buttons and callouts. */
+
+.staff-main {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 18px var(--stock-gutter-right) calc(48px + env(safe-area-inset-bottom)) var(--stock-gutter);
+}
+
+.staff-heading {
+  margin-bottom: 20px;
+}
+
+.staff-heading h1 {
+  margin: 0;
+  font: 500 34px/1.06 var(--font-display), Georgia, serif;
+  letter-spacing: -.01em;
+}
+
+.staff-heading p {
+  overflow-wrap: anywhere;
+}
+
+.staff-session-error {
+  margin: 0;
+  padding: 12px var(--stock-gutter-right) 12px var(--stock-gutter);
+  background: var(--stock-inset);
+  color: var(--stock-brown);
+  font-size: 14px;
+}
+
+.staff-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+
+.staff-label {
+  margin: 0;
+  color: var(--stock-brown);
+  font: 500 12px/1.4 var(--font-mono), monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.staff-shift {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--stock-brown);
+}
+
+.staff-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.staff-total strong {
+  font: 500 40px/1 var(--font-tracked), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+.staff-total span,
+.staff-hint {
+  margin: 0;
+  color: var(--stock-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.staff-punches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--stock-line);
+  border-bottom: 1px solid var(--stock-line);
+}
+
+.staff-punches > div {
+  min-width: 0;
+  padding: 10px 8px 10px 0;
+}
+
+.staff-punches dt {
+  color: var(--stock-muted);
+  font-size: 13px;
+}
+
+.staff-punches dd {
+  margin: 2px 0 0;
+  font: 500 16px/1.35 var(--font-mono), monospace;
+}
+
+.staff-notice:empty {
+  display: none;
+}
+
+.staff-notice__text {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--stock-brown);
+  background: var(--stock-inset);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.staff-notice__text.is-problem {
+  border: 1px solid var(--stock-brown);
+  color: var(--stock-brown);
+  font-weight: 500;
+}
+
+.staff-location {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.staff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.staff-actions .stock-button {
+  flex: 1 1 180px;
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.staff-links ul {
+  margin: 8px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--stock-line);
+  list-style: none;
+}
+
+.staff-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: 1px solid var(--stock-line);
+  color: var(--stock-ink);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.staff-links a:hover {
+  color: var(--stock-brown);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.staff-history {
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--stock-brown);
+}
+
+.staff-history > .staff-hint {
+  margin-top: 12px;
+}
+
+.staff-history table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.staff-history__hours,
+.staff-history__worked {
+  font-family: var(--font-mono), monospace;
+}
+
+.staff-history__worked {
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.staff-history__lunch,
+.staff-history__location {
+  color: var(--stock-muted);
+}
+
+@media (max-width: 639px) {
+  .staff-history table,
+  .staff-history tbody {
+    display: block;
+  }
+
+  .staff-history thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .staff-history tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--stock-line);
+  }
+
+  .staff-history td {
+    padding: 0;
+  }
+
+  .staff-history__day { grid-area: 1 / 1; font-weight: 500; }
+  .staff-history__worked { grid-area: 1 / 2; }
+  .staff-history__hours { grid-area: 2 / 1; font-size: 13px; }
+  .staff-history__lunch { grid-area: 2 / 2; font-size: 13px; text-align: right; }
+  .staff-history__location { grid-area: 3 / 1 / auto / span 2; font-size: 13px; }
+}
+
+@media (min-width: 640px) {
+  .staff-history th,
+  .staff-history td {
+    padding: 11px 12px 11px 0;
+    border-bottom: 1px solid var(--stock-line);
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  .staff-history th {
+    color: var(--stock-muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .staff-history th:last-child,
+  .staff-history td:last-child {
+    padding-right: 0;
+    text-align: right;
+  }
+}
+
+@media (min-width: 1024px) {
+  .staff-main {
+    padding-top: 28px;
+  }
+
+  .staff-columns {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    gap: 56px;
+  }
+}
