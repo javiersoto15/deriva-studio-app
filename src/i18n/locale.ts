@@ -16,7 +16,7 @@ export const locales = ["es", "en", "pt-BR"] as const;
 export type Locale = (typeof locales)[number];
 
 // Cookie that carries the active UI locale. Mirrors next-intl's own default
-// cookie name so the convention is familiar. Written by LocaleSwitcher; read
+// cookie name so the convention is familiar. Written by the /menu carta; read
 // by the request config (server) and the companion locale provider (client).
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 
