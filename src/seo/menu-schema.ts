@@ -1,10 +1,7 @@
 import type { PublicMenuItem, PublicMenuView } from "../api/server";
 import { MENU_URL, SITE_URL } from "./local-business";
 
-function menuItemNode(
-  item: PublicMenuItem,
-  showPrices: boolean
-): Record<string, unknown> {
+function menuItemNode(item: PublicMenuItem): Record<string, unknown> {
   const node: Record<string, unknown> = {
     "@type": "MenuItem",
     "@id": `${MENU_URL}#item-${item.id}`,
@@ -12,7 +9,7 @@ function menuItemNode(
     description: item.description
   };
 
-  if (showPrices && typeof item.price_clp === "number") {
+  if (typeof item.price_clp === "number") {
     node.offers = {
       "@type": "Offer",
       price: item.price_clp,
@@ -26,7 +23,7 @@ function menuItemNode(
   return node;
 }
 
-export function buildMenuGraph(menu: PublicMenuView, showPrices: boolean) {
+export function buildMenuGraph(menu: PublicMenuView) {
   const menuId = `${MENU_URL}#menu`;
 
   return {
@@ -57,7 +54,7 @@ export function buildMenuGraph(menu: PublicMenuView, showPrices: boolean) {
           hasMenuItem: [
             ...(section.items ?? []),
             ...(section.subgroups?.flatMap((group) => group.items) ?? [])
-          ].map((item) => menuItemNode(item, showPrices))
+          ].map((item) => menuItemNode(item))
         }))
       }
     ]

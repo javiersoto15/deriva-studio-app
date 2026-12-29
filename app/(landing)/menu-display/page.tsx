@@ -4,14 +4,12 @@ import { connection } from "next/server";
 import Image from "next/image";
 import {
   menuSections,
-  PRICING_OPEN_AT,
   type MenuItem,
   type MenuSection as MenuSectionType,
   type MenuSubgroup,
   type MenuAddons,
   type Schedule
 } from "../../../src/data/menu";
-import { getTemporarilyUnavailableItemIds } from "../../../src/data/apertura-windows";
 import {
   getCurrentSchedule,
   isClosedToday,
@@ -45,47 +43,30 @@ const LEFT_SECTIONS = ["cafeteria", "croissants", "baguettes", "tostadas", "foca
 // standard name·meta·price row treatment.
 const DENSE_PASTRY_ID = "pasteleria";
 
-function chileNow(): Date {
-  return new Date();
-}
-
 function filterItems(
   items: readonly MenuItem[] | undefined,
-  current: Schedule,
-  unavailable: ReadonlySet<string>
+  current: Schedule
 ): MenuItem[] {
   if (!items) return [];
   return items.filter(
     (it) =>
       matchesSchedule(current, it.schedule) &&
-      !it.unavailable &&
-      !unavailable.has(it.id)
+      !it.unavailable
   );
 }
 
 function filterSubgroups(
   subgroups: readonly MenuSubgroup[] | undefined,
-  current: Schedule,
-  unavailable: ReadonlySet<string>
+  current: Schedule
 ): MenuSubgroup[] {
   if (!subgroups) return [];
   return subgroups
     .filter((g) => matchesSchedule(current, g.schedule))
-    .map((g) => ({ ...g, items: filterItems(g.items, current, unavailable) }))
+    .map((g) => ({ ...g, items: filterItems(g.items, current) }))
     .filter((g) => g.items.length > 0);
 }
 
-function formatPrice(item: MenuItem, showPrices: boolean): string | null {
-  if (!showPrices) return null;
-  if (item.priceLabel) return item.priceLabel;
-  if (typeof item.priceClp === "number") {
-    return `$${item.priceClp.toLocaleString("es-CL")}`;
-  }
-  return null;
-}
-
-function Row({ item, showPrices }: { item: MenuItem; showPrices: boolean }) {
-  const price = formatPrice(item, showPrices);
+function Row({ item }: { item: MenuItem }) {
   // Description doubles as meta when there's no `meta` field — keeps the row
   // single-line, which is what the signage needs at this density.
   const subline = item.meta ?? item.description.split(".")[0];
@@ -94,17 +75,14 @@ function Row({ item, showPrices }: { item: MenuItem; showPrices: boolean }) {
     <div className="md-row">
       <span className="md-row__name">{item.name}</span>
       <span className={isMeta ? "md-row__meta" : "md-row__desc"}>{subline}</span>
-      {price ? <span className="md-row__price">{price}</span> : null}
     </div>
   );
 }
 
-function PastryRow({ item, showPrices }: { item: MenuItem; showPrices: boolean }) {
-  const price = formatPrice(item, showPrices);
+function PastryRow({ item }: { item: MenuItem }) {
   return (
     <div className="md-pastry__row">
       <span className="md-pastry__name">{item.name}</span>
-      {price ? <span className="md-pastry__price">{price}</span> : null}
     </div>
   );
 }
@@ -125,17 +103,13 @@ function Addons({ addons }: { addons: MenuAddons | MenuAddons[] }) {
 
 function SectionBlock({
   section,
-  showPrices,
-  current,
-  unavailable
+  current
 }: {
   section: MenuSectionType;
-  showPrices: boolean;
   current: Schedule;
-  unavailable: ReadonlySet<string>;
 }) {
-  const subgroups = filterSubgroups(section.subgroups, current, unavailable);
-  const items = filterItems(section.items, current, unavailable);
+  const subgroups = filterSubgroups(section.subgroups, current);
+  const items = filterItems(section.items, current);
   // Addons-only doesn't justify a section block on signage — drop entirely.
   if (items.length === 0 && subgroups.length === 0) return null;
 
@@ -148,7 +122,7 @@ function SectionBlock({
       <div className="md-sec">
         <SectionHead section={section} />
         {subgroups.map((g) => (
-          <PastryGroup key={g.id} group={g} showPrices={showPrices} />
+          <PastryGroup key={g.id} group={g} />
         ))}
         <span className="md-pastry__more">
           — pregunta en vitrina por la selección completa —
@@ -163,7 +137,7 @@ function SectionBlock({
       {items.length > 0 ? (
         <div className="md-sub" style={{ paddingTop: 4 }}>
           {items.map((it) => (
-            <Row key={it.id} item={it} showPrices={showPrices} />
+            <Row key={it.id} item={it} />
           ))}
         </div>
       ) : null}
@@ -171,7 +145,7 @@ function SectionBlock({
         <div className="md-sub" key={g.id}>
           <span className="md-sub__label">{g.label}</span>
           {g.items.map((it) => (
-            <Row key={it.id} item={it} showPrices={showPrices} />
+            <Row key={it.id} item={it} />
           ))}
           {g.addons ? <Addons addons={g.addons} /> : null}
         </div>
@@ -214,7 +188,7 @@ function SectionHead({ section }: { section: MenuSectionType }) {
 // the vitrina, signage stays at-a-glance.
 const PASTRY_ITEMS_PER_GROUP = 4;
 
-function PastryGroup({ group, showPrices }: { group: MenuSubgroup; showPrices: boolean }) {
+function PastryGroup({ group }: { group: MenuSubgroup }) {
   const capped = group.items.slice(0, PASTRY_ITEMS_PER_GROUP);
   const half = Math.ceil(capped.length / 2);
   const left = capped.slice(0, half);
@@ -225,12 +199,12 @@ function PastryGroup({ group, showPrices }: { group: MenuSubgroup; showPrices: b
       <div className="md-pastry">
         <div className="md-pastry__col">
           {left.map((it) => (
-            <PastryRow key={it.id} item={it} showPrices={showPrices} />
+            <PastryRow key={it.id} item={it} />
           ))}
         </div>
         <div className="md-pastry__col">
           {right.map((it) => (
-            <PastryRow key={it.id} item={it} showPrices={showPrices} />
+            <PastryRow key={it.id} item={it} />
           ))}
         </div>
       </div>
@@ -238,24 +212,12 @@ function PastryGroup({ group, showPrices }: { group: MenuSubgroup; showPrices: b
   );
 }
 
-function MenuEjecutivoBox({
-  showPrices,
-  backendExecutive
-}: {
-  showPrices: boolean;
-  backendExecutive: ExecutiveMenu | null;
-}) {
+function MenuEjecutivoBox({ backendExecutive }: { backendExecutive: ExecutiveMenu | null }) {
   if (!backendExecutive) return null;
   const priceLabel = backendExecutive.price_label;
   const subline = backendExecutive.subline;
 
   type Course = { tag: string; name: string; note?: string };
-  const courses: Course[] = backendExecutive.courses.map((c) => ({
-    tag: c.tag,
-    name: c.name,
-    note: c.note
-  }));
-
   const CourseCol = ({ tag, name, note }: Course) => (
     <div className="md-ejec__course-col">
       <div className="md-ejec__course">
@@ -272,13 +234,11 @@ function MenuEjecutivoBox({
           <span className="md-ejec__numeral">§ 07</span>
           <span className="md-ejec__title">Menu Ejecutivo.</span>
         </div>
-        {showPrices ? (
-          <span className="md-ejec__price">{priceLabel}</span>
-        ) : null}
+        <span className="md-ejec__price">{priceLabel}</span>
       </div>
       <span className="md-ejec__sub">{subline}</span>
       <div className="md-ejec__courses">
-        {courses.map((c) => (
+        {backendExecutive.courses.map((c) => (
           <CourseCol key={c.tag} tag={c.tag} name={c.name} note={c.note} />
         ))}
       </div>
@@ -300,18 +260,14 @@ function splitByColumn(sections: MenuSectionType[]): {
 }
 
 function MenuDisplayShell({
-  showPrices,
   current,
-  unavailable,
   dateLabel,
   closedToday,
   editionMark,
   backendExecutive,
   festive = false
 }: {
-  showPrices: boolean;
   current: Schedule;
-  unavailable: ReadonlySet<string>;
   dateLabel: string;
   closedToday: boolean;
   editionMark: string;
@@ -325,19 +281,9 @@ function MenuDisplayShell({
   // Ejecutivo block (where the $10.990 price is part of the program copy).
   const renderSection = (s: MenuSectionType) =>
     s.id === "menu-ejecutivo" ? (
-      <MenuEjecutivoBox
-        key={s.id}
-        showPrices={showPrices}
-        backendExecutive={backendExecutive}
-      />
+      <MenuEjecutivoBox key={s.id} backendExecutive={backendExecutive} />
     ) : (
-      <SectionBlock
-        key={s.id}
-        section={s}
-        showPrices={false}
-        current={current}
-        unavailable={unavailable}
-      />
+      <SectionBlock key={s.id} section={s} current={current} />
     );
 
   return (
@@ -410,20 +356,15 @@ function MenuDisplayShell({
 
 export async function LiveMenuDisplay() {
   await connection();
-  const now = chileNow();
-  const forceShow = process.env.DERIVA_SHOW_PRICES === "1";
-  const showPrices = forceShow || Date.now() >= PRICING_OPEN_AT.getTime();
+  const now = new Date();
   const current = getCurrentSchedule(now);
-  const unavailable = getTemporarilyUnavailableItemIds(now);
   const dateLabel = getMenuEjecutivoDateLabel(now);
   const closedToday = isClosedToday(now);
   const editionMark = getEditionMark(now);
   const backendExecutive = await getPublicExecutiveMenu();
   return (
     <MenuDisplayShell
-      showPrices={showPrices}
       current={current}
-      unavailable={unavailable}
       dateLabel={dateLabel}
       closedToday={closedToday}
       editionMark={editionMark}
@@ -438,9 +379,7 @@ export default function MenuDisplayPage() {
     <Suspense
       fallback={
         <MenuDisplayShell
-          showPrices={false}
           current="weekday"
-          unavailable={new Set()}
           dateLabel="HOY"
           closedToday={false}
           editionMark="Vol. 001"

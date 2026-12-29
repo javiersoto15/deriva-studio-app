@@ -15,28 +15,7 @@ function chileWeekday(now: Date): string {
   }).format(now);
 }
 
-// One-off override: run the full (Fri/Sat) carta every day from this date
-// through WEEKEND_OVERRIDE_UNTIL inclusive (Chile calendar). Set both to the
-// same value to disable. Remove after the window passes.
-const WEEKEND_OVERRIDE_FROM = "2026-05-21";
-const WEEKEND_OVERRIDE_UNTIL = "2026-05-24";
-
-function chileDateISO(now: Date): string {
-  // YYYY-MM-DD in Santiago, regardless of server TZ.
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: CHILE_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(now);
-  return parts;
-}
-
 export function getCurrentSchedule(now: Date): Schedule {
-  const today = chileDateISO(now);
-  if (today >= WEEKEND_OVERRIDE_FROM && today <= WEEKEND_OVERRIDE_UNTIL) {
-    return "weekend";
-  }
   // Get the weekday as it is right now in Santiago, regardless of server TZ.
   const weekday = chileWeekday(now);
   return weekday === "Fri" || weekday === "Sat" ? "weekend" : "weekday";
