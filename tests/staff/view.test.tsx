@@ -87,7 +87,7 @@ test("staff see their own review state and that the punch stands", () => {
 
 test("the notice explains accuracy, single reading, review and retention", () => {
   const html = render([]);
-  for (const text of [/margen de error/, /la lee una vez/, /revisa la ubicación/, /piloto interno/, /30 días/]) assert.match(html, text);
+  for (const text of [/margen de error/, /la lee una vez/, /revisa la ubicación/, /piloto interno/, /45 días/]) assert.match(html, text);
 });
 
 test("only managers and owners get the queue", () => {

@@ -282,7 +282,7 @@ function CurrentShift({
             <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador la lee una vez, con un margen de error, y
             no te seguimos durante el turno. Si estás fuera del local, la lectura es imprecisa o no la compartes, tu
             entrada se registra igual y un encargado revisa la ubicación. Es un piloto interno: borramos las coordenadas
-            y su precisión a los 30 días.
+            y su precisión a los 45 días.
           </p>
           <div className="staff-actions">
             <button
