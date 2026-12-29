@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { colors } from "../../../src/design/tokens";
 import { Button } from "../../../src/ui/Button";
 import { FestiveLogoLockup } from "../../../src/ui/FestiveLogoLockup";
 import { RedirectIfAuthed } from "./_components/RedirectIfAuthed";
+
+export const metadata: Metadata = {
+  title: "Bienvenida"
+};
 
 // Splash — matches Paper artboard "INICIO Redesign · Variant C".
 // Editorial-poster register; single green moment lives on "a la Deriva."

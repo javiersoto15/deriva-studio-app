@@ -26,7 +26,6 @@ export default function ActividadPage() {
   const { data } = useActivity();
   const entries: ActivityLedgerEntry[] = data?.entries ?? [];
 
-  // Group by day key
   const groups = new Map<string, ActivityLedgerEntry[]>();
   for (const e of entries) {
     const k = dayKey(e.at);

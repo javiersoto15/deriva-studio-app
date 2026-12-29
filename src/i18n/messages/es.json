@@ -68,7 +68,6 @@
     "previous_coffee": "Café anterior",
     "next_coffee": "Café siguiente",
     "view_menu": "Ver en la carta",
-    "position": "{current} de {total}",
     "author_by": "Por",
     "author_coffee_item": "Café de autor"
   },

@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   apiClient,
   parseIdentityConflict,
@@ -13,7 +13,7 @@ import {
   useUnlinkProvider,
   type LinkedProvider
 } from "../../../src/api/hooks";
-import { useAuth } from "../../../src/auth/use-auth";
+import { useAuth } from "../../../src/auth/provider";
 import type { SsoProvider } from "../../../src/auth/provider";
 import { colors } from "../../../src/design/tokens";
 import { Button } from "../../../src/ui/Button";
@@ -182,6 +182,82 @@ function VerifiedPill({ verified }: { verified: boolean }) {
       )}
       {verified ? "Verificado" : "Sin verificar"}
     </span>
+  );
+}
+
+function ContactRow({
+  label,
+  value,
+  verified,
+  action,
+  onEdit
+}: {
+  label: string;
+  value: ReactNode;
+  verified: boolean;
+  action: string;
+  onEdit: () => void;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "14px 0",
+        borderTop: `1px solid ${colors.hairline}`
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span
+          style={{
+            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
+            fontWeight: 600,
+            fontSize: 10,
+            letterSpacing: "0.22em",
+            textTransform: "uppercase",
+            color: colors.inkMuted
+          }}
+        >
+          {label}
+        </span>
+        <span
+          style={{
+            fontFamily: "var(--font-display), serif",
+            fontStyle: "italic",
+            fontWeight: 300,
+            fontSize: 18,
+            color: colors.ink900
+          }}
+        >
+          {value}
+        </span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <VerifiedPill verified={verified} />
+        <button
+          type="button"
+          onClick={onEdit}
+          className="tap-target"
+          style={{
+            background: "transparent",
+            border: "none",
+            margin: "-10px -8px",
+            cursor: "pointer",
+            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
+            fontWeight: 600,
+            fontSize: 9,
+            letterSpacing: "0.22em",
+            textTransform: "uppercase",
+            color: colors.brown700,
+            textDecoration: "underline",
+            textUnderlineOffset: 2
+          }}
+        >
+          {action}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -442,124 +518,20 @@ export default function EstudioPage() {
           <div style={{ marginBottom: 8 }}>
             <Eyebrow>Contactos</Eyebrow>
           </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "14px 0",
-              borderTop: `1px solid ${colors.hairline}`
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span
-                style={{
-                  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 10,
-                  letterSpacing: "0.22em",
-                  textTransform: "uppercase",
-                  color: colors.inkMuted
-                }}
-              >
-                Teléfono
-              </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display), serif",
-                  fontStyle: "italic",
-                  fontWeight: 300,
-                  fontSize: 18,
-                  color: colors.ink900
-                }}
-              >
-                {maskPhone(profile?.phone)}
-              </span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <VerifiedPill verified={phoneVerified} />
-              <button
-                type="button"
-                onClick={() => setOpenSheet("phone")}
-                className="tap-target"
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  margin: "-10px -8px",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 9,
-                  letterSpacing: "0.22em",
-                  textTransform: "uppercase",
-                  color: colors.brown700,
-                  textDecoration: "underline",
-                  textUnderlineOffset: 2
-                }}
-              >
-                Cambiar
-              </button>
-            </div>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "14px 0",
-              borderTop: `1px solid ${colors.hairline}`
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span
-                style={{
-                  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 10,
-                  letterSpacing: "0.22em",
-                  textTransform: "uppercase",
-                  color: colors.inkMuted
-                }}
-              >
-                Email
-              </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display), serif",
-                  fontStyle: "italic",
-                  fontWeight: 300,
-                  fontSize: 18,
-                  color: colors.ink900
-                }}
-              >
-                {profile?.email ? maskEmail(profile.email) : <em style={{ color: colors.inkMuted }}>Sin email</em>}
-              </span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <VerifiedPill verified={emailVerified} />
-              <button
-                type="button"
-                onClick={() => setOpenSheet("email")}
-                className="tap-target"
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  margin: "-10px -8px",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                  fontWeight: 600,
-                  fontSize: 9,
-                  letterSpacing: "0.22em",
-                  textTransform: "uppercase",
-                  color: colors.brown700,
-                  textDecoration: "underline",
-                  textUnderlineOffset: 2
-                }}
-              >
-                {profile?.email ? "Cambiar" : "Sumar"}
-              </button>
-            </div>
-          </div>
+          <ContactRow
+            label="Teléfono"
+            value={maskPhone(profile?.phone)}
+            verified={phoneVerified}
+            action="Cambiar"
+            onEdit={() => setOpenSheet("phone")}
+          />
+          <ContactRow
+            label="Email"
+            value={profile?.email ? maskEmail(profile.email) : <em style={{ color: colors.inkMuted }}>Sin email</em>}
+            verified={emailVerified}
+            action={profile?.email ? "Cambiar" : "Sumar"}
+            onEdit={() => setOpenSheet("email")}
+          />
         </section>
 
         <section style={{ display: "flex", flexDirection: "column" }}>

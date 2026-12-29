@@ -3,8 +3,9 @@
 import { FestiveStackedLogo } from "../../../../src/ui/FestiveStackedLogo";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { useAuth } from "../../../../src/auth/use-auth";
+import { useAuth } from "../../../../src/auth/provider";
 import { colors } from "../../../../src/design/tokens";
+import { ArrowRight, ctaStyle, errorStyle } from "../../../../src/ui/cta";
 import { OtpGrid } from "../../../../src/ui/OtpGrid";
 
 // SSO-first signup step 2 of N — mandatory phone capture.
@@ -233,7 +234,7 @@ export default function TelefonoCapturePage() {
             <button
               type="submit"
               disabled={digits.length !== 8 || stage.kind === "sending"}
-              style={ctaStyle(digits.length === 8 && stage.kind !== "sending")}
+              style={{ ...ctaStyle(digits.length === 8 && stage.kind !== "sending"), marginTop: 8 }}
             >
               <span>{stage.kind === "sending" ? "Enviando…" : "Mándame el código"}</span>
               <ArrowRight />
@@ -319,56 +320,6 @@ export default function TelefonoCapturePage() {
     </main>
   );
 }
-
-function ArrowRight() {
-  return (
-    <svg width="20" height="14" viewBox="0 0 22 14" fill="none" aria-hidden>
-      <path
-        d="M1 7 H 20 M 14 1 L 20 7 L 14 13"
-        stroke={colors.beige100}
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </svg>
-  );
-}
-
-function ctaStyle(enabled: boolean): React.CSSProperties {
-  return {
-    marginTop: 8,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 18,
-    padding: "0 24px",
-    width: "100%",
-    height: 56,
-    backgroundColor: colors.brown700,
-    color: colors.beige100,
-    border: "none",
-    borderRadius: 999,
-    boxShadow: "4px 5px 0 rgba(94, 35, 15, 0.2)",
-    opacity: enabled ? 1 : 0.5,
-    cursor: enabled ? "pointer" : "not-allowed",
-    fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-    fontWeight: 600,
-    fontSize: 12,
-    letterSpacing: "0.22em",
-    textTransform: "uppercase"
-  };
-}
-
-const errorStyle: React.CSSProperties = {
-  padding: "10px 14px",
-  borderLeft: `2px solid ${colors.brown700}`,
-  backgroundColor: "rgba(94, 35, 15, 0.04)",
-  fontFamily: "var(--font-display), serif",
-  fontStyle: "italic",
-  fontSize: 14,
-  color: colors.brown900
-};
 
 const whyButtonStyle: React.CSSProperties = {
   background: "transparent",

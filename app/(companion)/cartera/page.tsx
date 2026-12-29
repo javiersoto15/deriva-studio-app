@@ -188,7 +188,6 @@ export default function CarteraPage() {
           }}
         >
 
-        {/* Rewards rows */}
         <section style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{
@@ -329,7 +328,6 @@ export default function CarteraPage() {
           })}
         </section>
 
-        {/* Activity preview */}
         <section style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{

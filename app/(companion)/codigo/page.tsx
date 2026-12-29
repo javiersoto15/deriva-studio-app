@@ -8,7 +8,7 @@ import {
   useMyRewards,
   usePointsBalance
 } from "../../../src/api/hooks";
-import { useAuth } from "../../../src/auth/use-auth";
+import { useAuth } from "../../../src/auth/provider";
 import { colors } from "../../../src/design/tokens";
 import { QrMockCard } from "../../../src/ui/QrMockCard";
 import { Shimmer } from "../../../src/ui/Shimmer";

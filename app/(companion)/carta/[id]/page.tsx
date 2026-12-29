@@ -12,15 +12,11 @@ import { Eyebrow } from "../../../../src/ui/Eyebrow";
 import {
   ItemBackLink,
   ItemBodyFallback,
-  ItemSaveButton,
-  ItemUsualCta
+  ItemSaveButton
 } from "./_components/ItemActions";
 import { ItemPriceRow, OriginPriceList } from "./_components/OriginPriceList";
 
 // Item detail (non-origin) — matches Paper artboard 26X-0. Zero green moments.
-// Phase 2B.5 — Converted to RSC. Spec sheet, allergens, barista note are all
-// server-rendered HTML. The favorite/usual buttons are the only client island.
-// Phase 2B.6 — generateMetadata sets <title> to the item name for SEO + share.
 //
 // Locale: the localized item copy (name/description/spec/allergens/barista
 // note) comes from the backend via ?locale. getActiveBackendLocale() reads the
@@ -139,7 +135,6 @@ async function ItemBody({ id }: { id: string }) {
         defaultMarker={t("default_origin")}
       />
 
-      {/* Spec sheet */}
       {spec.length > 0 ? (
         <section style={{ display: "flex", flexDirection: "column" }}>
           {spec.map((row) => (
@@ -169,7 +164,6 @@ async function ItemBody({ id }: { id: string }) {
         </section>
       ) : null}
 
-      {/* Allergens */}
       {allergens ? (
         <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <span style={labelStyle}>{t("contains")}</span>
@@ -212,8 +206,6 @@ async function ItemBody({ id }: { id: string }) {
           {data.barista_note}
         </p>
       ) : null}
-
-      <ItemUsualCta itemId={id} />
     </>
   );
 }

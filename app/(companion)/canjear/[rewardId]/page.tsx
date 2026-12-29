@@ -72,7 +72,6 @@ export default function CanjearPage() {
         flexDirection: "column"
       }}
     >
-      {/* Header eyebrow row */}
       <div
         style={{
           display: "flex",
@@ -94,7 +93,6 @@ export default function CanjearPage() {
         </span>
       </div>
 
-      {/* Hero */}
       <div style={{ padding: "0 28px 28px", display: "flex", flexDirection: "column", gap: 12 }}>
         <h1
           style={{
@@ -128,7 +126,6 @@ export default function CanjearPage() {
         </span>
       </div>
 
-      {/* QR card + countdown ring cluster */}
       <div
         style={{
           position: "relative",
@@ -140,7 +137,6 @@ export default function CanjearPage() {
         <CountdownPod expiresAt={expiresAt} />
       </div>
 
-      {/* Eligibility */}
       <div
         style={{
           padding: "16px 28px 24px",
@@ -174,7 +170,6 @@ export default function CanjearPage() {
         </span>
       </div>
 
-      {/* Footer */}
       <div
         style={{
           marginTop: "auto",

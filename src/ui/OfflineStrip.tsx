@@ -15,16 +15,16 @@
 
 import { useEffect, useState } from "react";
 import { colors } from "../design/tokens";
+import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 
 type Phase = "hidden" | "entering" | "shown" | "leaving";
 
 export function OfflineStrip() {
   const [online, setOnline] = useState(true);
   const [phase, setPhase] = useState<Phase>("hidden");
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const update = () => setOnline(navigator.onLine);
     update();
     window.addEventListener("online", update);
@@ -33,15 +33,6 @@ export function OfflineStrip() {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
     };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -65,7 +56,7 @@ export function OfflineStrip() {
   if (phase === "hidden") return null;
 
   const visible = phase === "shown" || (phase === "entering" && reducedMotion);
-  const opacity = visible ? 1 : phase === "entering" ? 0 : 0;
+  const opacity = visible ? 1 : 0;
   const translateY = visible ? 0 : -8;
 
   return (

@@ -9,13 +9,6 @@ import {
   type PricedOrigin
 } from "../../../../../src/api/origin-pricing";
 
-export {
-  groupByTier,
-  hasMultipleOriginPrices,
-  renderableOrigins,
-  type PricedOrigin
-} from "../../../../../src/api/origin-pricing";
-
 // Origin-level pricing for the carta item detail. Generic on purpose: it renders
 // for ANY MenuItemView that carries priced `origin_options`, never for a specific
 // item id. Every string and every number here is backend-owned — the frontend

@@ -25,7 +25,6 @@ type ToastStore = {
   _lastPushAt: Record<string, number>;
   push: (toast: Omit<Toast, "id"> & { id?: string }) => string;
   dismiss: (id: string) => void;
-  clear: () => void;
   setPendingRedirect: (path: string | null) => void;
 };
 
@@ -80,6 +79,5 @@ export const useToast = create<ToastStore>((set) => ({
   dismiss: (id) => {
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
   },
-  clear: () => set({ toasts: [], _lastPushAt: {} }),
   setPendingRedirect: (path) => set({ pendingRedirect: path })
 }));

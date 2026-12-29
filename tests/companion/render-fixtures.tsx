@@ -50,7 +50,6 @@ const todayLabels: TodayMenuLabels = {
   previousCoffee: messages.today.previous_coffee,
   nextCoffee: messages.today.next_coffee,
   viewMenu: messages.today.view_menu,
-  position: messages.today.position,
   authorBy: messages.today.author_by
 };
 const promotions = collectMenuPromotions(menu);

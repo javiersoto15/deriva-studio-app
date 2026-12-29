@@ -7,6 +7,7 @@ import { colors } from "../design/tokens";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Sheet } from "./Sheet";
+import { ghostLinkStyle, PosterHead } from "./sheet-atoms";
 
 // Add or change the member's email. Wires POST /me/email and handles the
 // canonical 409 IdentityConflict body inline per the email_taken Paper mock
@@ -90,59 +91,14 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
               type="button"
               onClick={() => setState({ kind: "idle" })}
               className="tap-target"
-              style={{
-                background: "transparent",
-                border: "none",
-                margin: "-10px -8px",
-                fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                fontWeight: 600,
-                fontSize: 10,
-                letterSpacing: "0.22em",
-                textTransform: "uppercase",
-                color: colors.inkMuted,
-                cursor: "pointer",
-                textDecoration: "underline",
-                textUnderlineOffset: 3,
-                alignSelf: "center"
-              }}
+              style={ghostLinkStyle}
             >
               Usar otro email
             </button>
           </div>
         }
       >
-        <h2
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-display), serif",
-            letterSpacing: "-0.025em"
-          }}
-        >
-          <span
-            style={{
-              display: "block",
-              fontStyle: "italic",
-              fontWeight: 300,
-              fontSize: 44,
-              lineHeight: "44px",
-              color: colors.ink900
-            }}
-          >
-            Este email
-          </span>
-          <span
-            style={{
-              display: "block",
-              fontStyle: "italic",
-              fontWeight: 500,
-              fontSize: 44,
-              lineHeight: "48px",
-              color: colors.green
-            }}
-          >
-            ya tiene cuenta.
-          </span>
-        </h2>
+        <PosterHead lead="Este email" accent="ya tiene cuenta." />
         <p
           style={{
             margin: "20px 0 0",
@@ -191,38 +147,7 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
           </Button>
         }
       >
-        <h2
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-display), serif",
-            letterSpacing: "-0.025em"
-          }}
-        >
-          <span
-            style={{
-              display: "block",
-              fontStyle: "italic",
-              fontWeight: 300,
-              fontSize: 44,
-              lineHeight: "44px",
-              color: colors.ink900
-            }}
-          >
-            Revisa tu
-          </span>
-          <span
-            style={{
-              display: "block",
-              fontStyle: "italic",
-              fontWeight: 500,
-              fontSize: 44,
-              lineHeight: "48px",
-              color: colors.green
-            }}
-          >
-            bandeja.
-          </span>
-        </h2>
+        <PosterHead lead="Revisa tu" accent="bandeja." />
         <p
           style={{
             margin: "20px 0 0",
@@ -274,59 +199,14 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
             type="button"
             onClick={onClose}
             className="tap-target"
-            style={{
-              background: "transparent",
-              border: "none",
-              margin: "-10px -8px",
-              fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-              fontWeight: 600,
-              fontSize: 10,
-              letterSpacing: "0.22em",
-              textTransform: "uppercase",
-              color: colors.inkMuted,
-              cursor: "pointer",
-              textDecoration: "underline",
-              textUnderlineOffset: 3,
-              alignSelf: "center"
-            }}
+            style={ghostLinkStyle}
           >
             Ahora no
           </button>
         </div>
       }
     >
-      <h2
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-display), serif",
-          letterSpacing: "-0.025em"
-        }}
-      >
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 300,
-            fontSize: 44,
-            lineHeight: "44px",
-            color: colors.ink900
-          }}
-        >
-          Tu email,
-        </span>
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: 44,
-            lineHeight: "48px",
-            color: colors.green
-          }}
-        >
-          verificado.
-        </span>
-      </h2>
+      <PosterHead lead="Tu email," accent="verificado." />
       <p
         style={{
           margin: "20px 0 0",

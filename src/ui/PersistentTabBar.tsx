@@ -16,7 +16,6 @@ const ROUTE_TABS: ReadonlyArray<{ prefix: string; tab: TabKey }> = [
   { prefix: "/sumar-visita", tab: "cartera" },
   { prefix: "/carta", tab: "carta" },
   { prefix: "/cartera", tab: "cartera" },
-  { prefix: "/codigo", tab: "codigo" },
   { prefix: "/estudio", tab: "estudio" }
 ];
 
@@ -63,7 +62,6 @@ export function PersistentTabBar() {
     // page's first paint. Falls back to setTimeout for browsers without
     // requestIdleCallback (Safari < 18).
     const schedule =
-      typeof window !== "undefined" &&
       typeof (window as unknown as { requestIdleCallback?: unknown })
         .requestIdleCallback === "function"
         ? (cb: () => void) =>
@@ -78,13 +76,11 @@ export function PersistentTabBar() {
       }
     });
     return () => {
-      if (typeof window !== "undefined") {
-        const cancel = (
-          window as unknown as { cancelIdleCallback?: (id: number) => void }
-        ).cancelIdleCallback;
-        if (cancel && typeof id === "number") cancel(id);
-        else if (typeof id === "number") window.clearTimeout(id);
-      }
+      const cancel = (
+        window as unknown as { cancelIdleCallback?: (id: number) => void }
+      ).cancelIdleCallback;
+      if (cancel && typeof id === "number") cancel(id);
+      else if (typeof id === "number") window.clearTimeout(id);
     };
   }, [router]);
 

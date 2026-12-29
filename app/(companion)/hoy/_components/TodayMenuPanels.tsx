@@ -8,7 +8,7 @@ import {
   collectMenuPromotions
 } from "../../../../src/companion/menu-discovery";
 import { colors } from "../../../../src/design/tokens";
-import { MenuOfferCard, type MenuOfferCardLabels } from "../../carta/_components/MenuOfferCard";
+import { MenuOfferCard, SmallLabel, type MenuOfferCardLabels } from "../../carta/_components/MenuOfferCard";
 
 export type TodayMenuLabels = {
   promotions: string;
@@ -21,7 +21,6 @@ export type TodayMenuLabels = {
   previousCoffee: string;
   nextCoffee: string;
   viewMenu: string;
-  position: string;
   authorBy: string;
 };
 
@@ -155,14 +154,6 @@ function PanelHeader({
         </button>
       </div>
     </div>
-  );
-}
-
-function SmallLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: colors.inkMuted }}>
-      {children}
-    </span>
   );
 }
 

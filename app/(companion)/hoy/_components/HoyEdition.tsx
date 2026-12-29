@@ -76,7 +76,6 @@ export function HoyEdition({ edition }: { edition: EditionParts }) {
         previousCoffee: today("previous_coffee"),
         nextCoffee: today("next_coffee"),
         viewMenu: today("view_menu"),
-        position: today("position"),
         authorBy: today("author_by")
       }}
       offerLabels={{

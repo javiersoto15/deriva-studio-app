@@ -4,8 +4,9 @@ import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { useAuth } from "../../../src/auth/use-auth";
+import { useAuth } from "../../../src/auth/provider";
 import { colors } from "../../../src/design/tokens";
+import { ArrowRight, ctaStyle } from "../../../src/ui/cta";
 import { consumeEmailVerificationReturn } from "../../../src/lib/emailVerificationReturn";
 
 // Firebase action-code landing.
@@ -287,43 +288,4 @@ function surfaceConfig(stage: Stage) {
         body: "Tu email ya está verificado y conectado a tu cuenta. No tienes que hacer nada más."
       };
   }
-}
-
-function ArrowRight() {
-  return (
-    <svg width="20" height="14" viewBox="0 0 22 14" fill="none" aria-hidden>
-      <path
-        d="M1 7 H 20 M 14 1 L 20 7 L 14 13"
-        stroke={colors.beige100}
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </svg>
-  );
-}
-
-function ctaStyle(enabled: boolean): React.CSSProperties {
-  return {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 18,
-    padding: "0 24px",
-    width: "100%",
-    height: 56,
-    backgroundColor: colors.brown700,
-    color: colors.beige100,
-    border: "none",
-    borderRadius: 999,
-    boxShadow: "4px 5px 0 rgba(94, 35, 15, 0.2)",
-    opacity: enabled ? 1 : 0.5,
-    cursor: enabled ? "pointer" : "not-allowed",
-    fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-    fontWeight: 600,
-    fontSize: 12,
-    letterSpacing: "0.22em",
-    textTransform: "uppercase"
-  };
 }
