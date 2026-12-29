@@ -28,6 +28,7 @@ test("development emulator CSP admits the configured loopback origin", () => {
     assert.equal(firebaseAuthEmulatorOrigin(), "http://127.0.0.1:19099");
     const csp = buildCsp("test-nonce");
     assert.match(csp, /connect-src[^;]*http:\/\/127\.0\.0\.1:19099/);
+    assert.match(csp, /frame-src[^;]*http:\/\/127\.0\.0\.1:19099/);
     assert.match(csp, /connect-src[^;]*ws:\/\/127\.0\.0\.1:19099/);
   } finally {
     restoreEnv();

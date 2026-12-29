@@ -63,6 +63,8 @@ type Props = {
   /** Present only for managers and owners. */
   review?: ReviewControls;
   email: string;
+  /** The account can enter with Google, which anyone can do without being staff. */
+  google?: boolean;
   elapsedMs: number;
   onPunch: (action: PunchAction) => void;
   onRetry: () => void;
@@ -76,14 +78,16 @@ export function StaffDashboard(props: Props) {
   if (state.load === "forbidden") {
     return (
       <main className="stock-screen-message">
-        <h1>Esta cuenta no registra jornada.</h1>
+        <h1>{props.google ? "Esta cuenta de Google no tiene acceso al staff." : "Esta cuenta no registra jornada."}</h1>
         <p>
           {props.email && (
             <>
               Entraste como <strong>{props.email}</strong>.{" "}
             </>
           )}
-          Pide a un encargado que revise tu rol, o entra con otra cuenta.
+          {props.google
+            ? "Entrar con Google no crea un perfil de staff. Usa tu cuenta de staff o pide a un encargado que revise tu acceso."
+            : "Pide a un encargado que revise tu rol, o entra con otra cuenta."}
         </p>
         <button type="button" className="stock-button stock-button--outline" onClick={props.onLeave}>
           Entrar con otra cuenta

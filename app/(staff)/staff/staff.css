@@ -157,6 +157,34 @@
   text-underline-offset: 3px;
 }
 
+/* ---------- Sign-in ---------- */
+
+.stock-login > .staff-login-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.staff-login-or::before,
+.staff-login-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--stock-line);
+}
+
+/* Google's mark needs a plain white ground. */
+.staff-google {
+  min-height: 52px;
+  gap: 12px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.staff-google:disabled svg {
+  opacity: .4;
+}
+
 .staff-location-state {
   display: flex;
   flex-direction: column;
