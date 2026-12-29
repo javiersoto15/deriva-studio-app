@@ -80,7 +80,9 @@ export function InvoiceReview({
       setHeader(headerDraft(inv));
       setLines(draftsFromInvoice(inv));
       setDirty(false);
-      sessionStore()?.removeItem(draftKey(inv.id));
+      try {
+        sessionStore()?.removeItem(draftKey(inv.id));
+      } catch {}
     }
   }, []);
 

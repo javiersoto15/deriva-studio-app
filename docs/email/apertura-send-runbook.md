@@ -47,7 +47,7 @@ Firebase ID tokens still expire in ~1 hour, but each `:agent` invocation mints a
 npm run send:apertura:agent:dry -- --campaign-id=apertura-2026-05
 ```
 
-The `:agent` variant is the canonical path. The non-`:agent` scripts (`send:apertura:dry`, etc.) still exist for emergencies where the agent helper is unavailable, but they require manually setting `BACKEND_ADMIN_TOKEN` in the current shell — never paste it into `.env.local`.
+The `:agent` variant is the canonical path. The non-`:agent` scripts (`send:apertura:dry`, etc.) existed for emergencies where the agent helper was unavailable, but they required manually setting `BACKEND_ADMIN_TOKEN` in the current shell — never paste it into `.env.local`.
 
 What this does:
 - Pulls all contacts from the Resend audience

@@ -2,6 +2,10 @@
 
 The launch campaign for Deriva Coffee Studio's pilot opening.
 
+> **Campaign finished.** `src/emails/AperturaAnnouncement.tsx`, its built HTML and text, and
+> `npm run email:test-send` were removed after it closed, so the broadcast steps below no
+> longer run. Read the old files with `git show d726a8c:<path>`.
+
 ## The basics
 
 - **Date**: Monday, May 18, 2026
