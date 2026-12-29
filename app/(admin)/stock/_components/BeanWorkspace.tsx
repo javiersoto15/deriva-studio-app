@@ -11,10 +11,8 @@ import {
   savePending,
   clearPending,
 } from "../../../../src/bean-stock/pending";
-import {
-  buildBeanShareText,
-  beanWhatsAppUrl,
-} from "../../../../src/bean-stock/share";
+import { buildBeanShareText } from "../../../../src/bean-stock/share";
+import { whatsappUrl } from "../../../../src/lib/whatsapp";
 import type {
   BeanItem,
   Snapshot,
@@ -636,7 +634,7 @@ export function BeanWorkspace({
                     aria-disabled={!shareReady || state !== "ready"}
                     href={
                       shareReady && state === "ready"
-                        ? beanWhatsAppUrl(shareText)
+                        ? whatsappUrl(shareText)
                         : undefined
                     }
                     target="_blank"

@@ -24,7 +24,7 @@ import {
 } from "../../../../src/stock/client";
 import {
   countSummary,
-  defaultEditMode,
+  DEFAULT_EDIT_MODE,
   filterStockItems,
   formatCount,
   isMenuLinked,
@@ -417,7 +417,7 @@ export function StockApp() {
       setPanel({
         type: "adjust",
         itemId: item.id,
-        mode: defaultEditMode(),
+        mode: DEFAULT_EDIT_MODE,
         amount: "",
         reason: "",
         view: "edit",

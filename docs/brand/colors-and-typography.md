@@ -6,7 +6,7 @@ The Deriva visual system as currently deployed.
 
 Two files hold the brand tokens:
 
-- `src/brand/index.ts` — TypeScript constants (`derivaColors`, `derivaType`, `derivaAssets`, `derivaCopy`)
+- `src/brand/index.ts` — TypeScript constants (`derivaColors`, `derivaType`, `derivaAssets`)
 - `app/globals.css` — CSS custom properties for the live site
 
 These should agree. The `globals.css` values are slightly warmer/lighter than the raw brand values; this is intentional for screen rendering. When in doubt, the live site (`derivastudio.cl`) is canonical.

@@ -25,42 +25,8 @@ export const colors = {
   hairlineOnDark: "rgba(244,237,230,0.14)",
   // States — brown-700 carries every alert state per Rule 11
   errorBrown: "#5E230F",
-  successBrown: "#5E230F",
   // Single green moment (Rule 5)
   green: "#00311F"
-} as const;
-
-export type ColorToken = keyof typeof colors;
-
-export const spacing = {
-  sp1: 4,
-  sp2: 8,
-  sp3: 12,
-  sp4: 16,
-  sp5: 20,
-  sp6: 24,
-  sp8: 32,
-  sp10: 40,
-  sp12: 48,
-  sp16: 64,
-  sp24: 96,
-  sp32: 128
-} as const;
-
-export type SpacingToken = keyof typeof spacing;
-
-export const radii = {
-  none: 0,
-  sm: 2,
-  md: 8,
-  lg: 14,
-  pill: 999
-} as const;
-
-export const hairlines = {
-  hairline: 1,
-  hairlineLight: 1,
-  hairlineMark: 1
 } as const;
 
 // Type pairings — Recipe Rule 3.
@@ -107,5 +73,3 @@ export function poppinsTracked(size: number): TypeSpec {
     textTransform: "uppercase"
   };
 }
-
-export const tokens = { colors, spacing, radii, hairlines };

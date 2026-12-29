@@ -82,9 +82,6 @@ function validateHistoryPage(
   itemRevision: number,
   beforeRevision: number
 ): void {
-  if (!page || !Array.isArray(page.entries) || typeof page.has_more !== "boolean") {
-    throw new Error("Stock history page is invalid");
-  }
   if (page.entries.length > HISTORY_PAGE_LIMIT) throw new Error("Stock history page exceeded its limit");
   let previousRevision = beforeRevision;
   for (const entry of page.entries) {
@@ -131,7 +128,6 @@ async function hasSameDayDepletion(
     for (const entry of page.entries) {
       const createdAt = new Date(entry.created_at);
       const createdTime = createdAt.getTime();
-      if (!Number.isFinite(createdTime)) throw new Error("Stock history has an invalid timestamp");
       if (createdTime > readAt.getTime()) continue;
       const entryDate = santiagoDateKey(createdAt);
       if (entryDate < snapshotDate) return false;
@@ -184,7 +180,6 @@ export function formatStockShare(
   expiryNow: string | Date = readAt
 ): StockSharePreview {
   const positiveItems = items.flatMap((item) => {
-    if (item.quantity === null || item.quantity === 0) return [];
     const line = formatKnownItem(item);
     if (line === null) return [];
     const details = item.shelf_life
@@ -218,9 +213,4 @@ export function formatStockShare(
     uncountedCount,
     message
   };
-}
-
-/** WhatsApp opens recipient selection; staff review and send the message themselves. */
-export function buildWhatsAppShareUrl(message: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }

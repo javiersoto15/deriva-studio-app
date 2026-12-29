@@ -4,7 +4,7 @@ import test from "node:test";
 import { parseStockConflict } from "../../src/stock/contract";
 import {
   countSummary,
-  defaultEditMode,
+  DEFAULT_EDIT_MODE,
   filterStockItems,
   formatCount,
   isMenuLinked,
@@ -111,7 +111,7 @@ test("next uncounted follows the visible order and wraps", () => {
 });
 
 test("the editor always opens in Fijar total, counted or not", () => {
-  assert.equal(defaultEditMode(), "set");
+  assert.equal(DEFAULT_EDIT_MODE, "set");
 });
 
 test("counts use Chilean grouping", () => {

@@ -30,8 +30,8 @@ import {
   normalizeName,
   parseQuantity,
   previewCount,
-  whatsappUrl,
 } from "../../../../src/kitchen-stock/model";
+import { whatsappUrl } from "../../../../src/lib/whatsapp";
 import { IngredientSuggestions } from "./IngredientSuggestions";
 import { ReceivingView } from "./ReceivingView";
 

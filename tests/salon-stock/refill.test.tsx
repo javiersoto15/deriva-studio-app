@@ -13,7 +13,6 @@ import {
   confirmedItems,
   normalizeRefillResult,
   refillLines,
-  unlinkedFridgeItems,
   type RefillRow,
   type StockObservation,
 } from "../../src/salon-stock/operations";
@@ -70,7 +69,6 @@ test("refill lines: every fridge item; unlinked ones carry no source (count only
       ["salon_ft", "salon_st"],
     ],
   );
-  assert.deepEqual(unlinkedFridgeItems(items, links).map((i) => i.id), ["salon_fg"]);
 });
 
 test("refill check: blank is untouched, count alone is valid, refill needs count + Bodega", () => {

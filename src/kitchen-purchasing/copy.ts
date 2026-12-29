@@ -94,16 +94,6 @@ export const ERROR_COPY: Record<string, string> = {
 };
 
 export const SALES_ROW_FIELDS: Record<string, string> = {
-  Fecha: "Fecha",
-  Tipo: "Tipo",
-  Cantidad: "Cantidad",
-  "Descripción": "Descripción",
-  "Categoría": "Categoría",
-  SKU: "SKU",
-  Moneda: "Moneda",
-  "Precio (Bruto)": "Precio (Bruto)",
-  "Precio (Neto)": "Precio (Neto)",
-  IVA: "IVA",
   CSV: "archivo",
 };
 

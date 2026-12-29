@@ -22,13 +22,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 export const categoryLabel = (id: string) => CATEGORY_LABELS[id] ?? id;
 
-export const COVERAGE_LABELS: Record<CostCoverage, string> = {
-  costed: "Con costo",
-  missing_prices: "Falta precio",
-  no_recipe: "Sin receta",
-  outside_kitchen: "Fuera de cocina",
-};
-
 export function coverageChip(item: Pick<MenuCostItem, "coverage" | "missing_stock_item_ids">): Chip {
   switch (item.coverage) {
     case "costed":

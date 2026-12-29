@@ -23,8 +23,8 @@ import {
   parseQuantity,
   prepareWithdrawal,
   previewCount,
-  whatsappUrl,
 } from "../../../../src/salon-stock/model";
+import { whatsappUrl } from "../../../../src/lib/whatsapp";
 import {
   compatibleLocations,
   productInLocation,

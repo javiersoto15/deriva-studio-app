@@ -20,7 +20,7 @@ function singular(value: string): string {
     .map((x) => (x.length > 3 ? x.replace(/es$|s$/, "") : x))
     .join(" ");
 }
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
@@ -71,11 +71,11 @@ export function parseQuantity(value: string): string | null {
   if (!Number.isSafeInteger(milli) || milli > MAX_MILLI) return null;
   return fromMilli(milli);
 }
-function toMilli(value: string): number {
+export function toMilli(value: string): number {
   const [a, b = ""] = value.split(".");
   return Number(a) * 1000 + Number(b.padEnd(3, "0"));
 }
-function fromMilli(value: number): string {
+export function fromMilli(value: number): string {
   return `${Math.floor(value / 1000)}${
     value % 1000
       ? "." +
@@ -147,9 +147,6 @@ export function formatShare(items: KitchenItem[], readAt: string): string {
       `Sin contar: ${missing} ingrediente${missing === 1 ? "" : "s"} (no incluidos).`,
     );
   return lines.join("\n");
-}
-export function whatsappUrl(message: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))

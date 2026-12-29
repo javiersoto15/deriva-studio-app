@@ -1,6 +1,7 @@
 "use client";
 
-import { buildWhatsAppShareUrl, formatStockShare, missingItemsLine } from "../../../../src/stock/share";
+import { whatsappUrl } from "../../../../src/lib/whatsapp";
+import { formatStockShare, missingItemsLine } from "../../../../src/stock/share";
 import type { StockSnapshot } from "../../../../src/stock/types";
 import { CloseButton } from "./CloseButton";
 import { formatClock, formatHeaderDate } from "./format";
@@ -83,7 +84,7 @@ export function StockShare(props: {
             {canShare ? (
               <a
                 className="stock-button stock-share__whatsapp"
-                href={buildWhatsAppShareUrl(shareMessage)}
+                href={whatsappUrl(shareMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
               >

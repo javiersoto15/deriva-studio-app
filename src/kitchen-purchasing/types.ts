@@ -6,7 +6,6 @@ type S = components["schemas"];
 
 export type Invoice = S["KitchenInvoice"];
 export type InvoiceLine = Invoice["lines"][number];
-export type ExtractedLine = NonNullable<InvoiceLine["extracted"]>;
 export type InvoiceHeader = S["KitchenInvoiceHeader"];
 export type ReviewLine = S["KitchenInvoiceReviewLine"];
 export type InvoiceReview = S["KitchenInvoiceReview"];
@@ -64,14 +63,11 @@ export type MenuCostItem = S["KitchenMenuCostItem"];
 export type MenuCostLastChange = S["KitchenMenuCostLastChange"];
 export type CostTimeline = S["KitchenCostTimeline"];
 export type CostTimelineEvent = S["KitchenCostTimelineEvent"];
-export type CostIngredientChange = S["KitchenCostIngredientChange"];
-export type CostInvoiceReference = S["KitchenCostInvoiceReference"];
 export type CostBasis = CostTimeline["basis"];
 
 // Kitchen receiving (backend feat/kitchen-receiving contract).
 export type Receipt = S["KitchenReceipt"];
 export type ReceiptLine = S["KitchenReceiptLine"];
-export type ReceiptLineStatus = ReceiptLine["status"];
 export type ReceiptList = S["KitchenReceiptList"];
 export type ReceiptCreate = S["KitchenReceiptCreate"];
 export type ReceiptCreateLine = S["KitchenReceiptCreateLine"];

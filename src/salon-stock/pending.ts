@@ -144,8 +144,6 @@ export function readPending(
       p.source_item_id !== p.destination_item_id
     )
       return v;
-    const revision =
-      Number.isSafeInteger(p.expected_revision) && p.expected_revision >= 0;
     if (
       v.kind === "withdrawal" &&
       (p.location === "storage" || p.location === "cleaning") &&
@@ -154,7 +152,7 @@ export function readPending(
       EXPECTED_WITHDRAWAL_TAKERS.some((t) => t === p.taker) &&
       amount !== null &&
       amount !== "0" &&
-      revision &&
+      rev(p.expected_revision) &&
       typeof p.reason === "string"
     )
       return v;
@@ -163,7 +161,7 @@ export function readPending(
       id(v.id) &&
       ["set", "add", "subtract"].includes(p.mode) &&
       amount !== null &&
-      revision &&
+      rev(p.expected_revision) &&
       typeof p.reason === "string"
     )
       return v;
