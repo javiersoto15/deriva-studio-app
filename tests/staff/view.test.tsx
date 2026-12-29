@@ -112,3 +112,12 @@ test("a queue entry shows what the browser measured and requires a reason", () =
   });
   assert.match(refused, /No compartió su ubicación<\/strong><\/p>/);
 });
+
+test("an uncertain check never blames the reading: earlier clock-ins were marked uncertain in bulk", () => {
+  const html = render([{ ...base, location_check: "uncertain", location_status: "captured", review_status: "pending" }], {}, "manager", {
+    items: [{ ...beto, location_check: "uncertain", distance_m: 12, accuracy_m: 8 }]
+  });
+  assert.match(html, /no alcanza para confirmar que estabas en el local/);
+  assert.match(html, /Sin confirmar en el local<\/strong> · a unos 12 m, margen ±8 m/);
+  assert.doesNotMatch(html, /poco precis|imprecisa/);
+});

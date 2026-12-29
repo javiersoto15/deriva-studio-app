@@ -52,7 +52,7 @@ function locationLabel(shift: Shift): string {
 
 function pendingReason(shift: Shift): string {
   if (shift.location_check === "outside") return "El navegador te ubicó fuera del local.";
-  if (shift.location_check === "uncertain") return "La lectura del navegador no fue lo bastante precisa.";
+  if (shift.location_check === "uncertain") return "La lectura no alcanza para confirmar que estabas en el local.";
   return shift.location_status === "denied"
     ? "No compartiste tu ubicación."
     : "El navegador no pudo leer tu ubicación.";
@@ -278,7 +278,7 @@ function CurrentShift({
             <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador la lee una vez, con un margen de error, y
             no te seguimos durante el turno. Si estás fuera del local, la lectura es imprecisa o no la compartes, tu
             entrada se registra igual y un encargado revisa la ubicación. Es un piloto interno: borramos las coordenadas
-            a los 30 días.
+            y su precisión a los 30 días.
           </p>
           <div className="staff-actions">
             <button

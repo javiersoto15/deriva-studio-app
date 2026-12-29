@@ -24,7 +24,7 @@ function finding(item: LocationException): string {
     case "outside":
       return "Fuera del local";
     case "uncertain":
-      return "Lectura poco precisa";
+      return "Sin confirmar en el local";
     case "inside":
       return "En el local";
     case "unavailable":
@@ -188,7 +188,7 @@ function Entry(props: {
           }}
         />
         <p id={`${id}-help`} className="staff-hint staff-review__help">
-          <span>{item.name} verá el resultado, no este motivo. Desde aquí no se puede cambiar después.</span>
+          <span>{item.name} verá el resultado, no este motivo. No anotes direcciones ni datos personales. La decisión no se puede cambiar.</span>
           <span>
             {reason.length}/{REASON_LIMIT}
           </span>
