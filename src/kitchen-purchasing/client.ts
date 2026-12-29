@@ -22,7 +22,6 @@ import type {
   Problem,
   PurchaseMapping,
   PurchasePrice,
-  Receipt,
   ReceiptCandidates,
   ReceiptList,
   Recipe,
