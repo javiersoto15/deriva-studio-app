@@ -20,13 +20,13 @@ export function ownerView(hash: string): OwnerView {
 
 /** An owner's three views and every stock. Views stay mounted, so a half-written reason survives. */
 export function OwnerHome({
-  meta,
+  today,
   links,
   team,
   review,
   children
 }: {
-  meta: string;
+  today: string;
   links: readonly StockLink[];
   team: TeamControls;
   review: ReviewControls;
@@ -73,7 +73,7 @@ export function OwnerHome({
       >
         {title}
       </h1>
-      <p className="stock-heading__meta">{meta}</p>
+      <p className="stock-heading__meta">{today}</p>
     </div>
   );
 

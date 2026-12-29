@@ -9,7 +9,6 @@ import {
   liveTotals,
   LONG_SHIFT_SECONDS,
   openShift,
-  roleLabel,
   shiftPhase,
   stockLinks,
   type Attendance,
@@ -108,9 +107,7 @@ function Ready({ state, review, team, attendance, elapsedMs, onPunch, onRetry, o
   const now = Date.parse(attendance.now) + elapsedMs;
   const shift = openShift(attendance);
   const links = stockLinks(attendance.role);
-  const role = roleLabel(attendance.role);
-
-  const meta = [attendance.name, role, formatLongDay(now)].filter(Boolean).join(" · ");
+  const today = formatLongDay(now);
 
   const stale = state.stale && (
     <div className="stock-banner" role="alert">
@@ -137,7 +134,7 @@ function Ready({ state, review, team, attendance, elapsedMs, onPunch, onRetry, o
 
   if (team && review) {
     return (
-      <OwnerHome meta={meta} links={links} team={team} review={review}>
+      <OwnerHome today={today} links={links} team={team} review={review}>
         {stale}
         <div className="staff-columns">
           <div>{current}</div>
@@ -151,9 +148,7 @@ function Ready({ state, review, team, attendance, elapsedMs, onPunch, onRetry, o
     <main className="staff-main">
       <div className="staff-heading">
         <h1>Mi jornada</h1>
-        <p className="stock-heading__meta">
-          {meta}
-        </p>
+        <p className="stock-heading__meta">{today}</p>
       </div>
 
       {review && review.state.items.length > 0 && (

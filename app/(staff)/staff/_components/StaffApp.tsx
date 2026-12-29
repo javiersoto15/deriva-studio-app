@@ -11,6 +11,7 @@ import { canReview, INITIAL_REVIEW, ReviewSession } from "../../../../src/staff/
 import { AttendanceSession, INITIAL_STATE } from "../../../../src/staff/session";
 import { canSeeTeam, INITIAL_TEAM, TeamSession } from "../../../../src/staff/team";
 import { Login } from "./Login";
+import { SessionBar } from "./SessionBar";
 import { StaffDashboard } from "./StaffDashboard";
 
 const TICK_MS = 10_000;
@@ -55,28 +56,12 @@ export function StaffApp() {
 
   return (
     <div className="stock-shell staff-shell">
-      {account && (
-        <header className="stock-bar">
-          <div className="stock-bar__brand">
-            <span className="stock-bar__diamond" aria-hidden="true" />
-            <span>Staff · Jornada</span>
-          </div>
-          <button type="button" className="stock-text-button" onClick={() => void leave()}>
-            Salir
-          </button>
-        </header>
-      )}
-      {account && message && (
-        <p className="staff-session-error" role="alert">
-          {message}
-        </p>
-      )}
       {account === undefined ? (
         <p className="stock-status-line" role="status">
           Abriendo sesión…
         </p>
       ) : account ? (
-        <Workspace key={account.uid} account={account} onExpired={expire} onLeave={() => void leave()} />
+        <Workspace key={account.uid} account={account} message={message} onExpired={expire} onLeave={() => void leave()} />
       ) : (
         <Login
           message={message}
@@ -89,12 +74,15 @@ export function StaffApp() {
   );
 }
 
+/** Keyed by account, so nothing here, the name in the bar included, outlives a change of user. */
 function Workspace({
   account,
+  message,
   onExpired,
   onLeave
 }: {
   account: Account;
+  message: string;
   onExpired: () => void;
   onLeave: () => void;
 }) {
@@ -203,36 +191,44 @@ function Workspace({
   }, [teamSession, currentMonth, revision, deciding]);
 
   return (
-    <StaffDashboard
-      team={
-        owner
-          ? {
-              state: teamState,
-              currentMonth,
-              elapsedMs: Math.max(0, now - teamState.receivedAt),
-              onMonth: (month) => void teamSession?.load(month),
-              onRefresh: () => void teamSession?.load()
-            }
-          : undefined
-      }
-      state={state}
-      review={
-        reviewer
-          ? {
-              state: reviewState,
-              onDecide: (id, decision, reason) => void reviewSession?.decide(id, decision, reason),
-              onRefresh: () => void reviewSession?.refresh()
-            }
-          : undefined
-      }
-      email={account.email}
-      google={account.google}
-      elapsedMs={elapsedMs}
-      onPunch={(action) => void session?.punch(action)}
-      onRetry={() => void session?.retry()}
-      onRefresh={() => void session?.refresh()}
-      onLeave={onLeave}
-    />
+    <>
+      <SessionBar attendance={state.attendance} email={account.email} onLeave={onLeave} />
+      {message && (
+        <p className="staff-session-error" role="alert">
+          {message}
+        </p>
+      )}
+      <StaffDashboard
+        team={
+          owner
+            ? {
+                state: teamState,
+                currentMonth,
+                elapsedMs: Math.max(0, now - teamState.receivedAt),
+                onMonth: (month) => void teamSession?.load(month),
+                onRefresh: () => void teamSession?.load()
+              }
+            : undefined
+        }
+        state={state}
+        review={
+          reviewer
+            ? {
+                state: reviewState,
+                onDecide: (id, decision, reason) => void reviewSession?.decide(id, decision, reason),
+                onRefresh: () => void reviewSession?.refresh()
+              }
+            : undefined
+        }
+        email={account.email}
+        google={account.google}
+        elapsedMs={elapsedMs}
+        onPunch={(action) => void session?.punch(action)}
+        onRetry={() => void session?.retry()}
+        onRefresh={() => void session?.refresh()}
+        onLeave={onLeave}
+      />
+    </>
   );
 }
 

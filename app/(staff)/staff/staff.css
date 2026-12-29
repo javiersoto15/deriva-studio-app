@@ -8,6 +8,36 @@
   padding: 18px var(--stock-gutter-right) calc(48px + env(safe-area-inset-bottom)) var(--stock-gutter);
 }
 
+/* Who is signed in. Phones give the title's room to the name, which wraps rather than being cut. */
+.staff-bar__who {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  color: var(--stock-muted);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: right;
+}
+
+.staff-bar__who strong {
+  display: block;
+  color: var(--stock-ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.staff-bar .stock-text-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 639px) {
+  .staff-bar__title {
+    display: none;
+  }
+}
+
 .staff-heading {
   margin-bottom: 20px;
 }
@@ -652,6 +682,13 @@ button.staff-team__row:hover .staff-team__name {
 
   .staff-main {
     padding-top: 28px;
+  }
+
+  /* The navigation sticks right below this bar, so its height stays fixed. */
+  .staff-bar__who strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .staff-nav {
