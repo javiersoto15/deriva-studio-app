@@ -1,5 +1,5 @@
 "use client";
-import { getFirebaseAuth } from "../auth/firebase";
+import { createStaffRequest } from "../lib/staff-request";
 import { normalizeHistory, normalizeItem, normalizeSnapshot } from "./model";
 import type { AdjustmentPayload, CreatePayload, KitchenItem } from "./types";
 import type {
@@ -26,62 +26,7 @@ export class KitchenRequestError extends Error {
     }
   }
 }
-async function request<T>(
-  path: string,
-  init: RequestInit,
-  parse: (v: unknown) => T,
-): Promise<T> {
-  let token: string | undefined;
-  try {
-    token = await getFirebaseAuth().currentUser?.getIdToken();
-  } catch {
-    throw new KitchenRequestError(401, "session_expired", null, false);
-  }
-  if (!token)
-    throw new KitchenRequestError(401, "session_expired", null, false);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  try {
-    const r = await fetch("/api/kitchen-stock" + path, {
-      ...init,
-      signal: controller.signal,
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...init.headers,
-      },
-    });
-    let body: unknown;
-    try {
-      body = await r.json();
-    } catch {
-      throw new KitchenRequestError(r.status, "invalid_response", null, true);
-    }
-    if (!r.ok) {
-      const code =
-        body && typeof body === "object" && "code" in body
-          ? String(body.code)
-          : "request_failed";
-      throw new KitchenRequestError(
-        r.status,
-        code,
-        body,
-        r.status >= 500 || r.status === 408 || r.status === 429,
-      );
-    }
-    try {
-      return parse(body);
-    } catch {
-      throw new KitchenRequestError(502, "invalid_response", body, true);
-    }
-  } catch (e) {
-    if (e instanceof KitchenRequestError) throw e;
-    throw new KitchenRequestError(null, "network_error", null, true);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const request = createStaffRequest("/api/kitchen-stock", KitchenRequestError);
 export const getKitchenStock = () =>
   request("", { method: "GET" }, normalizeSnapshot);
 export const createIngredient = (payload: CreatePayload) =>

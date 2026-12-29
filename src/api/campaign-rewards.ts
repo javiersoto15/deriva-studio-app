@@ -1,6 +1,9 @@
 import "server-only";
 
+import { fetchBackend, safeErrorMessage } from "../server/backend-fetch";
+import { resolveBackendBaseUrl } from "../server/backend-url";
 import { staffBearerToken } from "../server/staff-token";
+import type { components } from "./schema";
 
 // Typed client for the protected staff campaign-reward endpoints.
 //
@@ -11,31 +14,7 @@ import { staffBearerToken } from "../server/staff-token";
 //   410 → expired. Auth: Bearer (Firebase staff/manager/owner). We attach a
 //   server-held token (never the browser's). Never throws on transport.
 
-function resolveBaseUrl(): string {
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
-
-export type CampaignRewardStatus = "issued" | "redeemed" | "expired";
-
-export type CampaignReward = {
-  id: string;
-  campaign_id: string;
-  email: string;
-  reward_label: string;
-  reward_description?: string;
-  short_code: string;
-  qr_payload_url: string;
-  status: CampaignRewardStatus;
-  valid_from: string;
-  expires_at: string;
-  issued_at: string;
-  redeemed_at?: string;
-  redeemed_by_actor_id?: string;
-  redemption_notes?: string;
-};
+export type CampaignReward = components["schemas"]["CampaignReward"];
 
 export type RewardLookupResult =
   | { ok: true; reward: CampaignReward }
@@ -55,48 +34,44 @@ export type RewardRedeemResult =
   | { ok: false; kind: "server"; status: number; message?: string }
   | { ok: false; kind: "network"; message?: string };
 
-const REQUEST_TIMEOUT_MS = 8000;
-
-async function safeErrorMessage(res: Response): Promise<string | undefined> {
-  try {
-    const data = (await res.json()) as { message?: string; error?: string };
-    return data.message ?? data.error;
-  } catch {
-    return undefined;
-  }
-}
-
 function authHeaders(): Record<string, string> | null {
   const token = staffBearerToken();
   if (!token) return null;
   return { Authorization: `Bearer ${token}`, Accept: "application/json" };
 }
 
+/** Sends the request and reads a 2xx body; other statuses are left to the caller. */
+async function requestReward(
+  path: string,
+  init: RequestInit
+): Promise<
+  | { settled: true; result: Extract<RewardLookupResult, { ok: true } | { kind: "network" | "server" }> }
+  | { settled: false; res: Response }
+> {
+  let res: Response;
+  try {
+    res = await fetchBackend(`${resolveBackendBaseUrl()}/staff/campaign-rewards/${path}`, init);
+  } catch (error) {
+    return {
+      settled: true,
+      result: { ok: false, kind: "network", message: error instanceof Error ? error.message : "network error" }
+    };
+  }
+  if (!res.ok) return { settled: false, res };
+  try {
+    return { settled: true, result: { ok: true, reward: (await res.json()) as CampaignReward } };
+  } catch {
+    return { settled: true, result: { ok: false, kind: "server", status: res.status } };
+  }
+}
+
 export async function validateReward(code: string): Promise<RewardLookupResult> {
   const headers = authHeaders();
   if (!headers) return { ok: false, kind: "unconfigured" };
 
-  const url = `${resolveBaseUrl()}/staff/campaign-rewards/${encodeURIComponent(code)}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  let res: Response;
-  try {
-    res = await fetch(url, { method: "GET", headers, signal: controller.signal, cache: "no-store" });
-  } catch (error) {
-    clearTimeout(timeout);
-    return { ok: false, kind: "network", message: error instanceof Error ? error.message : "network error" };
-  }
-  clearTimeout(timeout);
-
-  if (res.ok) {
-    try {
-      const reward = (await res.json()) as CampaignReward;
-      return { ok: true, reward };
-    } catch {
-      return { ok: false, kind: "server", status: res.status };
-    }
-  }
+  const response = await requestReward(encodeURIComponent(code), { method: "GET", headers });
+  if (response.settled) return response.result;
+  const { res } = response;
   if (res.status === 401 || res.status === 403) return { ok: false, kind: "unauthorized", status: res.status };
   if (res.status === 404) return { ok: false, kind: "not_found", status: res.status };
   return { ok: false, kind: "server", status: res.status, message: await safeErrorMessage(res) };
@@ -106,33 +81,13 @@ export async function redeemReward(code: string, notes?: string): Promise<Reward
   const headers = authHeaders();
   if (!headers) return { ok: false, kind: "unconfigured" };
 
-  const url = `${resolveBaseUrl()}/staff/campaign-rewards/${encodeURIComponent(code)}/redeem`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      method: "POST",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify(notes ? { notes } : {}),
-      signal: controller.signal,
-      cache: "no-store"
-    });
-  } catch (error) {
-    clearTimeout(timeout);
-    return { ok: false, kind: "network", message: error instanceof Error ? error.message : "network error" };
-  }
-  clearTimeout(timeout);
-
-  if (res.ok) {
-    try {
-      const reward = (await res.json()) as CampaignReward;
-      return { ok: true, reward };
-    } catch {
-      return { ok: false, kind: "server", status: res.status };
-    }
-  }
+  const response = await requestReward(`${encodeURIComponent(code)}/redeem`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(notes ? { notes } : {})
+  });
+  if (response.settled) return response.result;
+  const { res } = response;
   switch (res.status) {
     case 401:
     case 403:

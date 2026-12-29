@@ -5,6 +5,8 @@ import {
   submitPublicReview,
   type PublicReviewRequest
 } from "../api/reviews";
+import { formText } from "../lib/form-data";
+import { createVisitorThrottle } from "../lib/visitor-throttle";
 
 // Server action behind the public review form. Mirrors the waitlist action:
 // zod validation + honeypot + timing gate + light throttling, then hands a
@@ -55,38 +57,20 @@ const COPY = {
 
 // Light per-process throttle keyed by contact when present. The backend owns
 // authoritative throttling; this just blunts trivial repeat-spam in the action.
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 6;
-
-function throttle(key: string): boolean {
-  const now = Date.now();
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (hits.length >= MAX_PER_WINDOW) {
-    recent.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  recent.set(key, hits);
-  return true;
-}
-
-function str(form: FormData, name: string): string {
-  const v = form.get(name);
-  return typeof v === "string" ? v.trim() : "";
-}
+// No key cap: entries live as long as the server instance.
+const throttle = createVisitorThrottle({ windowMs: 10 * 60 * 1000, max: 6, maxKeys: Infinity });
 
 export async function submitReview(
   _previous: ReviewFormState,
   formData: FormData
 ): Promise<ReviewFormState> {
   // 1) Honeypot — real users never see/fill `company`.
-  if (str(formData, "company").length > 0) {
+  if (formText(formData, "company").length > 0) {
     return { status: "error", message: COPY.spam };
   }
 
   // 2) Timing gate — reject submissions faster than a human could fill the form.
-  const renderStarted = Number(str(formData, "render_started"));
+  const renderStarted = Number(formText(formData, "render_started"));
   if (Number.isFinite(renderStarted) && renderStarted > 0) {
     if (Date.now() - renderStarted < MIN_FILL_MS) {
       return { status: "error", message: COPY.spam };
@@ -94,15 +78,15 @@ export async function submitReview(
   }
 
   // 3) Structured validation with field-level errors for the UI.
-  const ratingRaw = Number(str(formData, "rating_overall"));
-  const body = str(formData, "review_body");
-  const visitDate = str(formData, "visit_date");
-  const itemName = str(formData, "item_name");
-  const placeOnly = str(formData, "place_only") === "on";
-  const displayName = str(formData, "display_name");
-  const email = str(formData, "contact_email");
-  const phone = str(formData, "contact_phone");
-  const consent = str(formData, "consent_to_contact") === "on";
+  const ratingRaw = Number(formText(formData, "rating_overall"));
+  const body = formText(formData, "review_body");
+  const visitDate = formText(formData, "visit_date");
+  const itemName = formText(formData, "item_name");
+  const placeOnly = formText(formData, "place_only") === "on";
+  const displayName = formText(formData, "display_name");
+  const email = formText(formData, "contact_email");
+  const phone = formText(formData, "contact_phone");
+  const consent = formText(formData, "consent_to_contact") === "on";
 
   const fieldErrors: ReviewFieldErrors = {};
 
@@ -149,7 +133,7 @@ export async function submitReview(
 
   // 4) Throttle (best-effort; backend is authoritative).
   const throttleKey = email || phone || "anon";
-  if (throttleKey !== "anon" && !throttle(throttleKey)) {
+  if (throttleKey !== "anon" && !throttle.hit(throttleKey).ok) {
     return { status: "error", message: COPY.rateLimited };
   }
 

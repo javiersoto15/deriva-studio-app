@@ -6,6 +6,7 @@ import type { components } from "./schema";
 import type { ItemDetail, OriginCardView } from "./hooks";
 import { DEFAULT_BACKEND_LOCALE, type BackendLocale } from "../i18n/locale";
 import { getSeasonLabel } from "../lib/edition";
+import { resolveBackendBaseUrl } from "../server/backend-url";
 
 // Phase 2B.2 — Node-side fetcher for the customer carta routes.
 //
@@ -14,30 +15,12 @@ import { getSeasonLabel } from "../lib/edition";
 // admin menu-edit Server Action can bust the cache with
 // `revalidateTag('menu')` (background) or `updateTag('menu')` (same-request).
 //
-// Resolution order for the base URL:
-//   1. INTERNAL_API_BASE_URL — server-only, points at the private backend in prod
-//      (e.g. a Fly internal address or VPC hostname). Avoids the public hop.
-//   2. NEXT_PUBLIC_API_BASE_URL — fallback / dev / preview.
-//   3. http://localhost:8080 — last-resort local dev.
-//
 // We DO NOT forward auth tokens here: every endpoint below is public (the carta
 // is public on the marketing surface). Auth-gated reads still go through
 // `apiClient` on the client side via @tanstack/react-query.
 
-function resolveBaseUrl(): string {
-  // Server-side fetch needs an absolute URL. NEXT_PUBLIC_API_BASE_URL is often
-  // a relative path (e.g. "/api") because the browser relies on the Next dev
-  // rewrite to forward it to the Go backend — that rewrite doesn't apply when
-  // Node fetches directly. Treat any non-absolute value as "talk to the
-  // backend the rewrite would have hit."
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
-
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${resolveBaseUrl()}${path}`, init);
+  const res = await fetch(`${resolveBackendBaseUrl()}${path}`, init);
   if (!res.ok) {
     throw new Error(`GET ${path} failed: ${res.status}`);
   }

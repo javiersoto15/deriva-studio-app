@@ -207,9 +207,8 @@ export function SalonWorkspace({
   );
   const locked = busy || pending !== null || !!recoveryIssue;
   const readOnly = load !== "ready" || locked;
-  /** Operations are additive: an older backend (404) or a legacy API keeps the legacy views. */
+  /** Operations are additive: an older backend (404) keeps the legacy views. */
   const readOperations = useCallback(async () => {
-    if (!api.snapshot) return null;
     try {
       return await api.snapshot();
     } catch (error) {
@@ -486,10 +485,6 @@ export function SalonWorkspace({
   }
   type Dispatched = { items: SalonItem[]; result: OperationResult | null };
   async function dispatch(change: PendingMutation): Promise<Dispatched> {
-    const need = <T,>(fn: T | undefined): T => {
-      if (!fn) throw new SalonRequestError(404, "operations_unavailable", null, false);
-      return fn;
-    };
     switch (change.kind) {
       case "create":
         return { items: [(await api.create(change.payload)).item], result: null };
@@ -503,16 +498,16 @@ export function SalonWorkspace({
       default: {
         const r =
           change.kind === "count"
-            ? await need(api.count)(change.payload)
+            ? await api.count(change.payload)
             : change.kind === "correction"
-              ? await need(api.correct)(change.payload)
+              ? await api.correct(change.payload)
               : change.kind === "refill"
-                ? await need(api.refill)(change.payload)
+                ? await api.refill(change.payload)
               : change.kind === "transfer"
-                ? await need(api.transfer)(change.payload)
+                ? await api.transfer(change.payload)
                 : change.kind === "receipt"
-                  ? await need(api.receipt)(change.payload)
-                  : await need(api.link)(change.payload);
+                  ? await api.receipt(change.payload)
+                  : await api.link(change.payload);
         return { items: confirmedItems(change.kind, r), result: r };
       }
     }
@@ -778,7 +773,7 @@ export function SalonWorkspace({
   /* The standalone fridge count is retired; its panel stays only to finish a saved pending count. */
   async function reviewCount(event?: FormEvent) {
     event?.preventDefault();
-    if (panel?.kind !== "count" || readOnly || !api.previewCount) return;
+    if (panel?.kind !== "count" || readOnly) return;
     const { rows, invalid } = buildCountRows(panel.drafts, items);
     if (invalid.length || rows.length === 0) {
       setFieldError("Revisa las cantidades: números desde 0 con hasta tres decimales.");
@@ -834,8 +829,7 @@ export function SalonWorkspace({
   }
   async function reviewRefill(event?: FormEvent) {
     event?.preventDefault();
-    if (panel?.kind !== "refill" || readOnly || !operations || !api.previewRefill)
-      return;
+    if (panel?.kind !== "refill" || readOnly || !operations) return;
     const lines = refillLines(items, operations.links);
     const { rows, issues, overLimit } = buildRefillRows(panel.drafts, lines);
     if (issues.length || overLimit || rows.length === 0) {

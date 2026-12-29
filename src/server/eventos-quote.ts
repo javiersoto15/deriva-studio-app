@@ -7,6 +7,7 @@
 
 import { Resend } from "resend";
 import { z } from "zod";
+import { createVisitorThrottle } from "../lib/visitor-throttle";
 
 const EVENT_KINDS = ["Oficina", "Celebración", "Encuentro de equipo", "Otro"] as const;
 
@@ -33,21 +34,8 @@ const ERROR_INVALID = "Revisa tu nombre, correo, tipo de evento y número de per
 const ERROR_GENERIC = `No pudimos enviar tu solicitud. Escríbenos a hola@derivastudio.cl.`;
 const ERROR_RATE = "Ya recibimos varias solicitudes desde este correo. Te respondemos pronto.";
 
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 3;
-
-function allow(key: string): boolean {
-  const now = Date.now();
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (hits.length >= MAX_PER_WINDOW) {
-    recent.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  recent.set(key, hits);
-  return true;
-}
+// No key cap: entries live as long as the server instance.
+const throttle = createVisitorThrottle({ windowMs: 10 * 60 * 1000, max: 3, maxKeys: Infinity });
 
 function formatDate(iso: string): string {
   // <input type="date"> sends YYYY-MM-DD; show it the Chilean way.
@@ -76,7 +64,7 @@ export async function requestEventQuote(
   }
   const q = parsed.data;
 
-  if (!allow(q.email)) {
+  if (!throttle.hit(q.email).ok) {
     return { status: "error", message: ERROR_RATE };
   }
 

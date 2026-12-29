@@ -7,7 +7,8 @@ import {
   StockRequestError,
   updateShelfLifeGroup
 } from "../../../../src/stock/client";
-import { makeRequestId, parseGroupConflict } from "../../../../src/stock/contract";
+import { makeRequestId } from "../../../../src/lib/request-id";
+import { parseGroupConflict } from "../../../../src/stock/contract";
 import { formatCount, unitShort } from "../../../../src/stock/editor";
 import {
   formatLotDay,

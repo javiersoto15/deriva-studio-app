@@ -2,23 +2,10 @@ import createClient, { type Middleware } from "openapi-fetch";
 import * as Sentry from "@sentry/nextjs";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
 import { getFirebaseAuth } from "../auth/firebase";
+import { makeRequestId } from "../lib/request-id";
 import type { paths } from "./schema";
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
-
-// Generates a correlation ID for the request. Prefers Web Crypto's randomUUID,
-// falls back to a Math.random-based UUID v4 shape if unavailable (older runtimes).
-function generateRequestId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  // RFC4122-ish fallback. Not cryptographically strong, but fine as a correlation ID.
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 // Attempts to extract a W3C traceparent from the currently-active Sentry span.
 // Without one the backend still gets X-Request-Id for correlation.
@@ -34,7 +21,7 @@ function buildTraceparent(): string | undefined {
 
 const tracingMiddleware: Middleware = {
   async onRequest({ request }) {
-    request.headers.set("X-Request-Id", generateRequestId());
+    request.headers.set("X-Request-Id", makeRequestId());
     const traceparent = buildTraceparent();
     if (traceparent) {
       request.headers.set("traceparent", traceparent);

@@ -27,7 +27,6 @@ type AuthLike = {
 type Dependencies = {
   getAuth: () => AuthLike;
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
-  timeoutMs?: number;
 };
 /** Capture the account at every async boundary; responses never cross accounts. */
 export function createBeanClient(deps: Dependencies) {
@@ -57,7 +56,7 @@ export function createBeanClient(deps: Dependencies) {
     guard();
     if (!token) throw new BeanRequestError(401, "session_expired", null, false);
     const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 12000);
+      timer = setTimeout(() => controller.abort(), 12000);
     try {
       sent = true;
       const response = await deps.fetch("/api/barra-stock/beans" + path, {
@@ -209,14 +208,6 @@ export const beanAPI = createBeanClient({
   getAuth: getFirebaseAuth,
   fetch: (input, init) => fetch(input, init),
 });
-export type BeanAPI = typeof beanAPI;
-export const {
-  getBeans,
-  adjustBean,
-  getBeanHistory,
-  getBeanLinks,
-  putBeanLinks,
-} = beanAPI;
 export function requestMessage(error: unknown): string {
   if (error instanceof BeanRequestError) {
     if (error.status === 401)

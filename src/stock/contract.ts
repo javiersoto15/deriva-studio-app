@@ -16,8 +16,7 @@ import type {
   StockShelfLifeSummary,
   StockSnapshot
 } from "./types";
-
-const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
+import { makeRequestId } from "../lib/request-id";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -278,7 +277,7 @@ export function normalizeHistoryPage(value: unknown): StockHistoryPage {
   };
 }
 
-function normalizeGroup(value: unknown): StockShelfLifeGroup {
+export function normalizeShelfLifeGroup(value: unknown): StockShelfLifeGroup {
   const record = asRecord(value);
   if (!record) throw new Error("Shelf-life group is not an object");
   if (!Array.isArray(record.menu_item_ids)) throw new Error("Shelf-life group is missing menu_item_ids");
@@ -297,8 +296,6 @@ function normalizeGroup(value: unknown): StockShelfLifeGroup {
   };
 }
 
-export { normalizeGroup as normalizeShelfLifeGroup };
-
 export function normalizeShelfLifeConfiguration(value: unknown): StockShelfLifeConfiguration {
   const record = asRecord(value);
   if (!record) throw new Error("Shelf-life configuration is not an object");
@@ -306,7 +303,7 @@ export function normalizeShelfLifeConfiguration(value: unknown): StockShelfLifeC
     throw new Error("Shelf-life configuration is incomplete");
   }
   return {
-    groups: record.groups.map(normalizeGroup),
+    groups: record.groups.map(normalizeShelfLifeGroup),
     menu_items: record.menu_items.map((entry) => {
       const item = asRecord(entry);
       if (!item) throw new Error("Shelf-life menu item is not an object");
@@ -357,7 +354,7 @@ export function parseGroupConflict(body: unknown): {
   let current: StockShelfLifeGroup | null = null;
   if (record?.current) {
     try {
-      current = normalizeGroup(record.current);
+      current = normalizeShelfLifeGroup(record.current);
     } catch {
       current = null;
     }
@@ -365,25 +362,11 @@ export function parseGroupConflict(body: unknown): {
   return { code, current };
 }
 
-export function makeRequestId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = character === "x" ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
-}
-
 export function validateAdjustmentPayload(payload: StockAdjustmentPayload): string | null {
   if (payload.mode !== "set" && payload.mode !== "delta") return "El tipo de ajuste no es válido.";
   if (!Number.isSafeInteger(payload.quantity)) return "Ingresa una cantidad entera válida.";
   if (payload.mode === "set" && payload.quantity < 0) {
     return "El total no puede ser negativo.";
-  }
-  if (payload.mode === "delta" && Math.abs(payload.quantity) > MAX_SAFE_INTEGER) {
-    return "El ajuste supera el límite permitido.";
   }
   if (!Number.isSafeInteger(payload.expected_revision) || payload.expected_revision < 0) {
     return "La revisión del conteo no es válida.";
@@ -401,10 +384,9 @@ export function buildAdjustmentPayload(args: {
   requestId?: string;
   reason?: string;
 }): StockAdjustmentPayload {
-  const quantity = args.mode === "delta" ? args.amount : args.amount;
   const payload: StockAdjustmentPayload = {
     mode: args.mode,
-    quantity,
+    quantity: args.amount,
     expected_revision: args.expectedRevision,
     request_id: args.requestId ?? makeRequestId()
   };

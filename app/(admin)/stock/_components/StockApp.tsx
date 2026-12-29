@@ -11,7 +11,6 @@ import { getFirebaseAuth } from "../../../../src/auth/firebase";
 import {
   buildAdjustmentPayload,
   buildRawItemPayload,
-  makeRequestId,
   parseStockConflict
 } from "../../../../src/stock/contract";
 import {
@@ -37,6 +36,7 @@ import {
   type EditMode,
   type KindFilter
 } from "../../../../src/stock/editor";
+import { makeRequestId } from "../../../../src/lib/request-id";
 import { findSameDayDepletionIds } from "../../../../src/stock/share";
 import { expiryBreakdown, filterExpiring, shelfStatus } from "../../../../src/stock/shelf-life";
 import type {

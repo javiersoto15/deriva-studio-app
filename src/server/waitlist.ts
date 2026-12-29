@@ -3,6 +3,7 @@
 import { Resend } from "resend";
 import { z } from "zod";
 import { getCampaignCopy, campaignConfig, waitlistConfig, type Campaign } from "../config/waitlist";
+import { createVisitorThrottle } from "../lib/visitor-throttle";
 import { buildWelcomeEmailFor } from "./welcome-email";
 
 const schema = z.object({
@@ -19,21 +20,8 @@ export type WaitlistState =
   | { status: "success"; title: string; body: string }
   | { status: "error"; message: string };
 
-const recentSubmissions = new Map<string, number[]>();
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX = 5;
-
-function rateLimit(key: string): boolean {
-  const now = Date.now();
-  const recent = (recentSubmissions.get(key) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX) {
-    recentSubmissions.set(key, recent);
-    return false;
-  }
-  recent.push(now);
-  recentSubmissions.set(key, recent);
-  return true;
-}
+// No key cap: entries live as long as the server instance.
+const throttle = createVisitorThrottle({ windowMs: 10 * 60 * 1000, max: 5, maxKeys: Infinity });
 
 export async function subscribeToWaitlist(
   _previous: WaitlistState,
@@ -55,7 +43,7 @@ export async function subscribeToWaitlist(
   const copy = getCampaignCopy(campaign);
   const firstName = name && name.length > 0 ? name : undefined;
 
-  if (!rateLimit(`${campaign}:${email}`)) {
+  if (!throttle.hit(`${campaign}:${email}`).ok) {
     return { status: "error", message: copy.errorRateLimit };
   }
 

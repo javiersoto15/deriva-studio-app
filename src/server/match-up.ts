@@ -1,7 +1,8 @@
 "use server";
 
-import { z } from "zod";
 import { submitMatchUp, type MatchUpRequest } from "../api/match-up";
+import { formText } from "../lib/form-data";
+import { createVisitorThrottle } from "../lib/visitor-throttle";
 
 // Server action behind the Deriva Match Up campaign form. Mirrors the reviews
 // action: honeypot + timing gate + structured validation, then a clean typed
@@ -59,26 +60,8 @@ const COPY = {
 
 // Light per-process throttle keyed by normalized RUT. The backend owns
 // authoritative dedup/throttling; this just blunts trivial repeat-spam.
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-
-function throttle(key: string): boolean {
-  const now = Date.now();
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (hits.length >= MAX_PER_WINDOW) {
-    recent.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  recent.set(key, hits);
-  return true;
-}
-
-function str(form: FormData, name: string): string {
-  const v = form.get(name);
-  return typeof v === "string" ? v.trim() : "";
-}
+// No key cap: entries live as long as the server instance.
+const throttle = createVisitorThrottle({ windowMs: 10 * 60 * 1000, max: 5, maxKeys: Infinity });
 
 // ----- Chilean RUT (módulo 11) ----------------------------------------------
 // A RUT is a body of 7–8 digits plus a verification digit (0–9 or K), computed
@@ -126,12 +109,12 @@ export async function submitMatchUpAction(
   formData: FormData
 ): Promise<MatchUpFormState> {
   // 1) Honeypot — real users never see/fill `company`.
-  if (str(formData, "company").length > 0) {
+  if (formText(formData, "company").length > 0) {
     return { status: "error", message: COPY.spam };
   }
 
   // 2) Timing gate — reject submissions faster than a human could fill the form.
-  const renderStarted = Number(str(formData, "render_started"));
+  const renderStarted = Number(formText(formData, "render_started"));
   if (Number.isFinite(renderStarted) && renderStarted > 0) {
     if (Date.now() - renderStarted < MIN_FILL_MS) {
       return { status: "error", message: COPY.spam };
@@ -139,10 +122,10 @@ export async function submitMatchUpAction(
   }
 
   // 3) Structured validation with field-level errors for the UI.
-  const rutRaw = str(formData, "rut");
-  const place = str(formData, "competitor_place");
-  const coffee = str(formData, "coffee_name");
-  const priceRaw = str(formData, "competitor_price_clp").replace(/[^\d]/g, "");
+  const rutRaw = formText(formData, "rut");
+  const place = formText(formData, "competitor_place");
+  const coffee = formText(formData, "coffee_name");
+  const priceRaw = formText(formData, "competitor_price_clp").replace(/[^\d]/g, "");
 
   const fieldErrors: MatchUpFieldErrors = {};
 
@@ -171,7 +154,7 @@ export async function submitMatchUpAction(
   //    RUT so the same person can't hammer the action — the key never leaves
   //    this process.
   const normalizedRut = formatRut(rutRaw);
-  if (!throttle(cleanRut(rutRaw))) {
+  if (!throttle.hit(cleanRut(rutRaw)).ok) {
     return { status: "error", message: COPY.rateLimited };
   }
 
@@ -182,17 +165,6 @@ export async function submitMatchUpAction(
     coffee_name: coffee.slice(0, MAX_COFFEE_LEN),
     competitor_price_clp: price
   };
-
-  // Defense-in-depth: re-validate the shape before the network hop.
-  const guard = z.object({
-    rut: z.string().regex(/^\d{1,3}(\.\d{3})*-[0-9K]$/),
-    competitor_place: z.string().min(1).max(MAX_PLACE_LEN),
-    coffee_name: z.string().min(1).max(MAX_COFFEE_LEN),
-    competitor_price_clp: z.number().int().positive().max(MAX_PRICE_CLP)
-  });
-  if (!guard.safeParse(payload).success) {
-    return { status: "error", message: COPY.generic };
-  }
 
   const result = await submitMatchUp(payload);
 

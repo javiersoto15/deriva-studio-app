@@ -1,23 +1,11 @@
 import "server-only";
 
+import { safeErrorMessage } from "../server/backend-fetch";
+import { resolveBackendBaseUrl } from "../server/backend-url";
 import { staffBearerToken } from "../server/staff-token";
+import type { components } from "./schema";
 
-function resolveBaseUrl(): string {
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
-
-export type WalletRedemption = {
-  id: string;
-  member_id: string;
-  reward_id: string;
-  actor_id: string;
-  points_cost_at_redemption: number;
-  reason?: string;
-  created_at: string;
-};
+export type WalletRedemption = components["schemas"]["Redemption"];
 
 export type WalletRedeemResult =
   | { ok: true; redemption: WalletRedemption }
@@ -38,15 +26,6 @@ function authHeaders(): Record<string, string> | null {
   };
 }
 
-async function safeErrorMessage(res: Response): Promise<string | undefined> {
-  try {
-    const data = (await res.json()) as { message?: string; error?: string };
-    return data.message ?? data.error;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function redeemWalletReward(input: {
   token?: string;
   short_code?: string;
@@ -61,7 +40,7 @@ export async function redeemWalletReward(input: {
 
   let res: Response;
   try {
-    res = await fetch(`${resolveBaseUrl()}/staff/redemptions`, {
+    res = await fetch(`${resolveBackendBaseUrl()}/staff/redemptions`, {
       method: "POST",
       headers,
       body: JSON.stringify({

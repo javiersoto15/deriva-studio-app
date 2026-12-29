@@ -8,8 +8,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { claimStateFromStatus, type ClaimState } from "../lib/tgc-promo";
 import { createVisitorThrottle, trustedClientIp } from "../lib/visitor-throttle";
-
-const REQUEST_TIMEOUT_MS = 8000;
+import { fetchBackend } from "./backend-fetch";
+import { resolveBackendBaseUrl } from "./backend-url";
 
 // Cloud Run only sees Vercel's egress address, so the per-visitor limit lives
 // here. Generous on purpose: the flyer is scanned at a fair where many people
@@ -26,13 +26,6 @@ const schema = z.object({
   // Honeypot — hidden from people; bots fill it.
   company: z.string().max(0).optional().or(z.literal(""))
 });
-
-function resolveBaseUrl(): string {
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
 
 export async function claimTgcCoffee(
   _prev: ClaimState,
@@ -56,26 +49,14 @@ export async function claimTgcCoffee(
     if (!gate.ok) return { status: "throttled", retryAfter: gate.retryAfter };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(
-      new URL("/public/campaigns/tgc/claim", resolveBaseUrl()),
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json"
-        },
-        body: JSON.stringify({ email }),
-        cache: "no-store",
-        signal: controller.signal
-      }
-    );
+    const res = await fetchBackend(new URL("/public/campaigns/tgc/claim", resolveBackendBaseUrl()), {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ email })
+    });
     return claimStateFromStatus(res.status, email, res.headers.get("retry-after"));
   } catch {
     return { status: "error" };
-  } finally {
-    clearTimeout(timer);
   }
 }

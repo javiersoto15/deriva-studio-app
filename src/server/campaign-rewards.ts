@@ -25,11 +25,21 @@ export type RewardCardState =
   | { status: "error"; message: string };
 
 const COPY = {
-  generic: "No pudimos validar el código. Inténtalo de nuevo.",
-  unconfigured: "El canje no está configurado. Avisa a administración.",
-  notFound: "Código no encontrado.",
-  unauthorized: "Sesión de barra no válida. Vuelve a ingresar el código de la barra."
+  generic: "No pudimos validar el código. Inténtalo de nuevo."
 } as const;
+
+function failureState(kind: string): RewardCardState {
+  switch (kind) {
+    case "not_found":
+      return { status: "not_found" };
+    case "unauthorized":
+      return { status: "unauthorized" };
+    case "unconfigured":
+      return { status: "unconfigured" };
+    default:
+      return { status: "error", message: COPY.generic };
+  }
+}
 
 function code(form: FormData): string {
   const v = form.get("code");
@@ -46,16 +56,7 @@ export async function lookupRewardAction(
 
   const result = await validateReward(c);
   if (result.ok) return { status: "found", reward: result.reward };
-  switch (result.kind) {
-    case "not_found":
-      return { status: "not_found" };
-    case "unauthorized":
-      return { status: "unauthorized" };
-    case "unconfigured":
-      return { status: "unconfigured" };
-    default:
-      return { status: "error", message: COPY.generic };
-  }
+  return failureState(result.kind);
 }
 
 export async function redeemRewardAction(
@@ -84,14 +85,8 @@ export async function redeemRewardAction(
             : "Este código expiró. No entregues la recompensa."
       };
     }
-    case "not_found":
-      return { status: "not_found" };
-    case "unauthorized":
-      return { status: "unauthorized" };
-    case "unconfigured":
-      return { status: "unconfigured" };
     default:
-      return { status: "error", message: COPY.generic };
+      return failureState(result.kind);
   }
 }
 
@@ -101,8 +96,5 @@ export async function prevalidate(codeValue: string): Promise<RewardCardState> {
   if (!(await isStaffUnlocked())) return { status: "locked" };
   const result = await validateReward(codeValue);
   if (result.ok) return { status: "found", reward: result.reward };
-  if (result.kind === "not_found") return { status: "not_found" };
-  if (result.kind === "unauthorized") return { status: "unauthorized" };
-  if (result.kind === "unconfigured") return { status: "unconfigured" };
-  return { status: "error", message: COPY.generic };
+  return failureState(result.kind);
 }

@@ -1,16 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveBackendBaseUrl } from "./backend-url";
+import { fetchWithTimeout, isBearer } from "./barra-stock-proxy";
 
 const PRODUCTION_ADMIN_HOSTNAME = "admin.derivastudio.cl";
 const STATE_COOKIE_NAME = "__Host-uber_eats_oauth_state";
 const START_PATH = "/admin/integrations/uber-eats/oauth/start";
 const CALLBACK_PATH = "/integrations/uber-eats/oauth/callback";
 const PROXY_TIMEOUT_MS = 15_000;
-
-function backendBaseUrl(): string {
-  const explicit = process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit.replace(/\/$/, "");
-  return (process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080").replace(/\/$/, "");
-}
 
 function responseHeaders(contentType = "application/json; charset=utf-8"): Headers {
   return new Headers({
@@ -43,10 +39,6 @@ function isAllowedHost(request: NextRequest): boolean {
   }
 }
 
-function validBearer(value: string | null): value is string {
-  return typeof value === "string" && /^Bearer\s+\S+$/i.test(value);
-}
-
 function genericUpstreamFailure(status: number, callback: boolean): { status: number; error: string; message: string } {
   if (status === 401) {
     return { status, error: "missing_bearer", message: "Inicia sesión para continuar." };
@@ -76,34 +68,26 @@ function genericUpstreamFailure(status: number, callback: boolean): { status: nu
   return { status: 502, error: "uber_eats_backend_unavailable", message: "Uber Eats authorization is temporarily unavailable." };
 }
 
-async function fetchWithTimeout(url: string, init: RequestInit): Promise<{ response?: Response; timedOut: boolean }> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), PROXY_TIMEOUT_MS);
-  try {
-    return {
-      response: await fetch(url, { ...init, signal: controller.signal, cache: "no-store", redirect: "error" }),
-      timedOut: false
-    };
-  } catch (error) {
-    return { timedOut: error instanceof DOMException && error.name === "AbortError" };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 async function forward(
   path: string,
   options: { method: "POST"; authorization?: string; body?: string; callback?: boolean }
 ): Promise<NextResponse> {
-  const { response: upstream, timedOut } = await fetchWithTimeout(`${backendBaseUrl()}${path}`, {
-    method: options.method,
-    headers: {
-      Accept: "application/json",
-      ...(options.authorization ? { Authorization: options.authorization } : {}),
-      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {})
+  const { response: upstream, timedOut } = await fetchWithTimeout(
+    `${resolveBackendBaseUrl()}${path}`,
+    {
+      method: options.method,
+      headers: {
+        Accept: "application/json",
+        ...(options.authorization ? { Authorization: options.authorization } : {}),
+        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {})
+      },
+      body: options.body,
+      cache: "no-store",
+      // The bearer must never follow a redirect to another host.
+      redirect: "error"
     },
-    body: options.body
-  });
+    PROXY_TIMEOUT_MS
+  );
 
   if (!upstream) {
     const error = genericUpstreamFailure(timedOut ? 504 : 502, Boolean(options.callback));
@@ -131,7 +115,7 @@ export async function startUberEatsOAuth(request: NextRequest): Promise<NextResp
   }
 
   const authorization = request.headers.get("authorization");
-  if (!validBearer(authorization)) {
+  if (!isBearer(authorization)) {
     return jsonResponse(401, "missing_bearer", "Inicia sesión para continuar.");
   }
 

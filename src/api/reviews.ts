@@ -1,5 +1,9 @@
 import "server-only";
 
+import { fetchBackend, safeErrorMessage } from "../server/backend-fetch";
+import { resolveBackendBaseUrl } from "../server/backend-url";
+import type { components } from "./schema";
+
 // Typed client for the public reviews endpoint — `POST /public/reviews`.
 //
 // BACKEND CONTRACT (source of truth):
@@ -15,17 +19,6 @@ import "server-only";
 // `submitPublicReview` degrades to a typed `network`/`server` error result when
 // the endpoint is unreachable so the UI can show a calm failure state instead of
 // throwing.
-
-// ----- Resolution order matches src/api/server.ts ---------------------------
-// 1. INTERNAL_API_BASE_URL — server-only private backend address in prod.
-// 2. NEXT_PUBLIC_API_BASE_URL — fallback / dev / preview.
-// 3. http://localhost:8080 — last-resort local dev.
-function resolveBaseUrl(): string {
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
 
 // ----- Request --------------------------------------------------------------
 // One of `menu_item_id`, `item_name`, or `review_context: "place_only"` must be
@@ -64,12 +57,7 @@ export type PublicReviewRequest = {
 // We intentionally type only the display-safe envelope the public client needs.
 // Moderation/safety/agent fields exist on the record but are never returned to
 // an anonymous caller.
-export type PublicReviewStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "private_feedback"
-  | "follow_up";
+export type PublicReviewStatus = components["schemas"]["ReviewStatus"];
 
 export type PublicReviewResponse = {
   id: string;
@@ -85,42 +73,29 @@ export type SubmitReviewResult =
   | { ok: false; kind: "server"; status: number; message?: string }
   | { ok: false; kind: "network"; message?: string };
 
-const REQUEST_TIMEOUT_MS = 8000;
-
 /**
  * POST a public, anonymous review. Never throws on transport/HTTP failure —
  * returns a typed `SubmitReviewResult` the server action maps to UI copy.
  */
 export async function submitPublicReview(
-  body: PublicReviewRequest,
-  init?: { signal?: AbortSignal }
+  body: PublicReviewRequest
 ): Promise<SubmitReviewResult> {
-  const url = `${resolveBaseUrl()}/public/reviews`;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  if (init?.signal) {
-    init.signal.addEventListener("abort", () => controller.abort(), { once: true });
-  }
+  const url = `${resolveBackendBaseUrl()}/public/reviews`;
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await fetchBackend(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-      cache: "no-store"
+      body: JSON.stringify(body)
     });
   } catch (error) {
-    clearTimeout(timeout);
     return {
       ok: false,
       kind: "network",
       message: error instanceof Error ? error.message : "network error"
     };
   }
-  clearTimeout(timeout);
 
   if (res.ok) {
     try {
@@ -140,13 +115,4 @@ export async function submitPublicReview(
     return { ok: false, kind: "rate_limited", status: res.status, message };
   }
   return { ok: false, kind: "server", status: res.status, message };
-}
-
-async function safeErrorMessage(res: Response): Promise<string | undefined> {
-  try {
-    const data = (await res.json()) as { message?: string; error?: string };
-    return data.message ?? data.error;
-  } catch {
-    return undefined;
-  }
 }
