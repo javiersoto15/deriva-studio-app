@@ -3,7 +3,6 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { components } from "./schema";
-import { groupMenuItems, type MenuView } from "./menu-grouping";
 import type { ItemDetail, OriginCardView } from "./hooks";
 import { DEFAULT_BACKEND_LOCALE, type BackendLocale } from "../i18n/locale";
 import { getSeasonLabel } from "../lib/edition";
@@ -57,44 +56,6 @@ async function tryGetJson<T>(path: string, init?: RequestInit): Promise<T | null
   }
 }
 
-// ----- Public canonical /menu -----------------------------------------------
-// Returns the flat MenuItem[] from the canonical OpenAPI contract. `locale` is
-// an explicit arg (part of the cache key) — the caller resolves it from the
-// active locale in a dynamic scope so this cached function never reads cookies.
-export async function getMenuItems(
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE
-): Promise<components["schemas"]["MenuItem"][] | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("menu");
-  return tryGetJson<components["schemas"]["MenuItem"][]>(
-    `/menu?locale=${locale}`
-  );
-}
-
-// ----- UI-shaped MenuView (derived) -----------------------------------------
-// /carta wants a sectioned MenuView; the canonical contract only exposes the
-// flat /menu MenuItem[]. Group by `section` here so we don't depend on a
-// MSW-only /menu/view path. `today_origin` points at the house blend (the
-// all-purpose default origin per /12_menu/coffee_origins/README.md). The
-// specialty rotation and decaf live on their own origin cards reachable from
-// the item detail spec sheet.
-export async function getMenuView(
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE
-): Promise<MenuView | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("menu");
-  const items = await tryGetJson<components["schemas"]["MenuItem"][]>(
-    `/menu?locale=${locale}`
-  );
-  if (!items) return null;
-  return {
-    categories: groupMenuItems(items),
-    today_origin: { id: "orig_house_blend_dach", label: "House Blend · DACH" }
-  };
-}
-
 // ----- Per-item view --------------------------------------------------------
 // Used by /carta/[id] for the rich spec sheet. `locale` is part of the cache
 // key so each language caches independently; resolve it in the dynamic caller
@@ -132,7 +93,6 @@ export type PublicMenuSubgroup = components["schemas"]["PublicMenuSubgroup"];
 export type PublicMenuItem = components["schemas"]["PublicMenuItem"];
 export type PublicMenuAddon = components["schemas"]["PublicMenuAddon"];
 export type PublicMenuOffer = components["schemas"]["PublicMenuOffer"];
-export type PublicMenuOfferDetailItem = components["schemas"]["PublicMenuOfferDetailItem"];
 export type PublicMenuOfferItemPricing = components["schemas"]["PublicMenuOfferItemPricing"];
 export type ExecutiveMenu = components["schemas"]["ExecutiveMenu"];
 export type PublicFeaturedPick = components["schemas"]["PublicFeaturedPick"];

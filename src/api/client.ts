@@ -21,20 +21,12 @@ function generateRequestId(): string {
 }
 
 // Attempts to extract a W3C traceparent from the currently-active Sentry span.
-// Sentry's API has moved around between SDK versions, so we feature-detect both
-// `getActiveSpan` and `spanToTraceHeader`. If either is missing we silently skip
-// traceparent — the backend still gets X-Request-Id for correlation.
+// Without one the backend still gets X-Request-Id for correlation.
 function buildTraceparent(): string | undefined {
-  const sentryUnknown = Sentry as unknown as {
-    getActiveSpan?: () => unknown;
-    spanToTraceHeader?: (span: unknown) => string | undefined;
-  };
-  if (typeof sentryUnknown.getActiveSpan !== "function") return undefined;
-  if (typeof sentryUnknown.spanToTraceHeader !== "function") return undefined;
-  const span = sentryUnknown.getActiveSpan();
+  const span = Sentry.getActiveSpan();
   if (!span) return undefined;
   try {
-    return sentryUnknown.spanToTraceHeader(span);
+    return Sentry.spanToTraceHeader(span);
   } catch {
     return undefined;
   }
