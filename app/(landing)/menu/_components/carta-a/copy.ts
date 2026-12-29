@@ -2,7 +2,7 @@ import type { Locale } from "../../../../../src/i18n/locale";
 
 // UI chrome for the door carta. Backend copy (section titles, item names,
 // descriptions, offer text) is always rendered verbatim — this file only holds
-// the frame around it, in the same local-dictionary pattern as offer-copy.ts.
+// the frame around it, as a local dictionary.
 // Door names and blurbs come from the backend (`section.group`).
 
 type Copy = {

@@ -22,7 +22,7 @@ import type { Locale } from "../../src/i18n/locale";
 
 // The offer variant work is verified against the three backend draft payloads
 // (13_companion_backend/docs/examples/public-menu-offers, commit de078ae),
-// converted to public shape by scripts/build-offer-fixtures.ts. CartaBody
+// converted to public shape by scripts/build-offer-fixtures.ts. CartaA
 // imports a CSS module that node:test can't load, so — as with the origin
 // pricing tests — these cover the shared decision layer that drives the UI.
 
