@@ -4,12 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaffDashboard } from "../../app/(staff)/staff/_components/StaffDashboard";
 import type { Shift } from "../../src/staff/attendance";
+import { canReview, INITIAL_REVIEW, type LocationException, type ReviewState } from "../../src/staff/review";
 import { INITIAL_STATE, type AttendanceState } from "../../src/staff/session";
 
 const noop = () => {};
-const base: Shift = { clock_in: "2026-12-28T11:02:00Z", location_status: "denied", worked_seconds: 9000, lunch_seconds: 0 };
+const base: Shift = { clock_in: "2026-12-28T11:02:00Z", location_status: "denied", location_check: "unavailable", review_status: "not_required", worked_seconds: 9000, lunch_seconds: 0 };
 
-function render(shifts: Shift[], patch: Partial<AttendanceState> = {}, role = "staff") {
+function render(shifts: Shift[], patch: Partial<AttendanceState> = {}, role = "staff", review?: Partial<ReviewState>) {
   const state: AttendanceState = {
     ...INITIAL_STATE,
     load: "ready",
@@ -18,6 +19,7 @@ function render(shifts: Shift[], patch: Partial<AttendanceState> = {}, role = "s
   };
   return renderToStaticMarkup(
     createElement(StaffDashboard, {
+      review: review && { state: { ...INITIAL_REVIEW, load: "ready", ...review }, onDecide: noop, onRefresh: noop },
       state, email: "ana@example.test", elapsedMs: 0, onPunch: noop, onRetry: noop, onRefresh: noop, onLeave: noop
     })
   );
@@ -64,4 +66,49 @@ test("links follow the role and blocked accounts see no attendance", () => {
 test("an abandoned shift is called out", () => {
   assert.match(render([{ ...base, clock_in: "2026-12-27T11:02:00Z" }]), /más de 16 horas abierto/);
   assert.doesNotMatch(render([base]), /más de 16 horas/);
+});
+
+const beto: LocationException = {
+  id: "e1", name: "Beto", clock_in: "2026-12-28T11:02:00Z", location_check: "outside",
+  location_status: "captured", distance_m: 1340, accuracy_m: 35
+};
+
+test("staff see their own review state and that the punch stands", () => {
+  const pending = render([{ ...base, location_check: "outside", location_status: "captured", review_status: "pending" }]);
+  assert.match(pending, /Ubicación en revisión/);
+  assert.match(pending, /te ubicó fuera del local. Tu entrada ya está registrada/);
+  assert.match(pending, /Marcar salida/);
+  const rejected = render([{ ...base, review_status: "rejected" }]);
+  assert.match(rejected, /Ubicación rechazada/);
+  assert.match(rejected, /Tu entrada y tus horas siguen registradas/);
+  assert.match(rejected, /no borra entradas ni cambia horas/);
+  for (const html of [pending, rejected]) assert.doesNotMatch(html, /(entrada|turno|jornada) (rechazad|anulad|eliminad)/i);
+});
+
+test("the notice explains accuracy, single reading, review and retention", () => {
+  const html = render([]);
+  for (const text of [/margen de error/, /la lee una vez/, /revisa la ubicación/, /piloto interno/, /30 días/]) assert.match(html, text);
+});
+
+test("only managers and owners get the queue", () => {
+  assert.deepEqual(
+    ["owner", "manager", "staff", "kitchen_stock", "salon_stock", undefined].map(canReview),
+    [true, true, false, false, false, false]
+  );
+  assert.doesNotMatch(render([base]), /por revisar/);
+  assert.doesNotMatch(render([], {}, "manager", { load: "forbidden" }), /por revisar/);
+});
+
+test("a queue entry shows what the browser measured and requires a reason", () => {
+  const html = render([], {}, "manager", { items: [beto] });
+  assert.match(html, /1 ubicación por revisar/);
+  assert.match(html, /Fuera del local<\/strong> · a unos 1,3 km, margen ±35 m/);
+  assert.match(html, /<textarea[^>]*required[^>]*maxLength="500"/i);
+  assert.match(html, /Aprobar ubicación/);
+  assert.match(html, /Rechazar ubicación/);
+  assert.match(html, /la entrada y las horas quedan registradas en ambos casos/);
+  const refused = render([], {}, "owner", {
+    items: [{ ...beto, location_check: "unavailable", location_status: "denied", distance_m: undefined, accuracy_m: undefined }]
+  });
+  assert.match(refused, /No compartió su ubicación<\/strong><\/p>/);
 });

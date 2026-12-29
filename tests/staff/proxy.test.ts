@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { GET, POST } from "../../app/api/staff/attendance/route";
+import { GET as listExceptions } from "../../app/api/staff/attendance/exceptions/route";
+import { POST as reviewException } from "../../app/api/staff/attendance/exceptions/[id]/route";
 import nextConfig from "../../next.config";
 import { isStockNetworkOnlyRequest } from "../../src/sw/routing";
 
@@ -50,4 +52,35 @@ test("only the staff dashboard may ask for location, and its page is never cache
   assert.ok(!allowed.test("derivastudio.cl"));
   assert.equal(rules[0].source, "/(.*)");
   assert.equal(isStockNetworkOnlyRequest("/staff", "GET", "document"), true);
+});
+
+test("reviews forward to one fixed route and keep the caller's identity", async () => {
+  const original = globalThis.fetch;
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return Response.json({ message: "denied" }, { status: 403 });
+  };
+  const headers = { authorization: "Bearer jefa" };
+  const body = '{"decision":"rejected","reason":"No estaba en el local"}';
+  const review = (id: string, payload: string | undefined = body) =>
+    reviewException(new NextRequest(`${URL_}/exceptions/x`, { method: "POST", headers, body: payload }), {
+      params: Promise.resolve({ id })
+    });
+  try {
+    assert.equal((await listExceptions(new NextRequest(`${URL_}/exceptions`))).status, 401);
+    const list = await listExceptions(new NextRequest(`${URL_}/exceptions`, { headers }));
+    assert.equal(list.status, 403);
+    assert.match(list.headers.get("cache-control") ?? "", /no-store/);
+    assert.equal((await review("us_1:7")).status, 403);
+    assert.ok(calls[0].url.endsWith("/staff/attendance/exceptions"));
+    assert.ok(calls[1].url.endsWith("/staff/attendance/exceptions/us_1%3A7"));
+    assert.equal(calls[1].init?.body, body);
+    assert.equal(new Headers(calls[1].init?.headers).get("authorization"), "Bearer jefa");
+    for (const id of ["..", "a/b", "a?b", "", "a b"]) assert.equal((await review(id)).status, 400, id);
+    assert.equal((await review("e1", "")).status, 400);
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

@@ -157,6 +157,156 @@
   text-underline-offset: 3px;
 }
 
+.staff-location-state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--stock-brown);
+  background: var(--stock-inset);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.staff-location-state strong {
+  color: var(--stock-brown);
+  font-weight: 600;
+}
+
+/* ---------- Location review (managers and owners) ---------- */
+
+.staff-records {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.staff-review-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-bottom: 20px;
+  padding: 0 14px;
+  border: 1px solid var(--stock-brown);
+  background: var(--stock-inset);
+  color: var(--stock-brown);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.staff-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--stock-brown);
+  scroll-margin-top: 12px;
+}
+
+.staff-review .stock-banner {
+  margin-bottom: 0;
+}
+
+.staff-review__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.staff-review ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--stock-line);
+  list-style: none;
+}
+
+.staff-review li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stock-line);
+}
+
+.staff-review__entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.staff-review__entry > div {
+  min-width: 0;
+}
+
+.staff-review__entry > .stock-button {
+  flex: 0 0 96px;
+  padding: 0 8px;
+}
+
+.staff-review__entry p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.staff-review__entry .staff-review__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.staff-review__entry .staff-review__time {
+  color: var(--stock-muted);
+  font-size: 13px;
+}
+
+.staff-review__finding strong {
+  color: var(--stock-brown);
+  font-weight: 600;
+}
+
+.staff-review form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.staff-review label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.staff-review textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--stock-line-strong);
+  border-radius: 0;
+  background: #fff;
+  color: var(--stock-ink);
+  font: 400 16px/1.4 var(--font-tracked), sans-serif;
+  resize: vertical;
+}
+
+.staff-review textarea[aria-invalid="true"] {
+  border-color: var(--stock-brown);
+}
+
+.staff-review__help {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.staff-review__help span:last-child {
+  flex: 0 0 auto;
+  font-family: var(--font-mono), monospace;
+}
+
 .staff-history {
   min-width: 0;
   padding-top: 16px;
@@ -247,6 +397,11 @@
 }
 
 @media (min-width: 1024px) {
+  /* The queue is already beside the shift, above the fold. */
+  .staff-review-link {
+    display: none;
+  }
+
   .staff-main {
     padding-top: 28px;
   }

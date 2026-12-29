@@ -19,6 +19,7 @@ import {
   type ShiftPhase
 } from "../../../../src/staff/attendance";
 import type { AttendanceState } from "../../../../src/staff/session";
+import { LocationReview, REVIEW_ID, type ReviewControls } from "./LocationReview";
 
 const LONG_SHIFT_SECONDS = 16 * 3600;
 
@@ -42,8 +43,25 @@ const LOCATION_LABEL: Record<LocationStatus, string> = {
   unavailable: "Ubicación no disponible"
 };
 
+function locationLabel(shift: Shift): string {
+  if (shift.review_status === "pending") return "Ubicación en revisión";
+  if (shift.review_status === "approved") return "Ubicación aprobada";
+  if (shift.review_status === "rejected") return "Ubicación rechazada";
+  return shift.location_check === "inside" ? "En el local" : LOCATION_LABEL[shift.location_status];
+}
+
+function pendingReason(shift: Shift): string {
+  if (shift.location_check === "outside") return "El navegador te ubicó fuera del local.";
+  if (shift.location_check === "uncertain") return "La lectura del navegador no fue lo bastante precisa.";
+  return shift.location_status === "denied"
+    ? "No compartiste tu ubicación."
+    : "El navegador no pudo leer tu ubicación.";
+}
+
 type Props = {
   state: AttendanceState;
+  /** Present only for managers and owners. */
+  review?: ReviewControls;
   email: string;
   elapsedMs: number;
   onPunch: (action: PunchAction) => void;
@@ -93,7 +111,7 @@ export function StaffDashboard(props: Props) {
   return <Ready {...props} attendance={state.attendance} />;
 }
 
-function Ready({ state, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Props & { attendance: Attendance }) {
+function Ready({ state, review, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Props & { attendance: Attendance }) {
   const now = Date.parse(attendance.now) + elapsedMs;
   const shift = openShift(attendance);
   const links = stockLinks(attendance.role);
@@ -107,6 +125,15 @@ function Ready({ state, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Pr
           {[attendance.name, role, formatLongDay(now)].filter(Boolean).join(" · ")}
         </p>
       </div>
+
+      {review && review.state.items.length > 0 && (
+        <a href={`#${REVIEW_ID}`} className="staff-review-link">
+          {review.state.items.length === 1
+            ? "1 ubicación por revisar"
+            : `${review.state.items.length} ubicaciones por revisar`}
+          <span aria-hidden="true">↓</span>
+        </a>
+      )}
 
       {state.stale && (
         <div className="stock-banner" role="alert">
@@ -148,7 +175,10 @@ function Ready({ state, attendance, elapsedMs, onPunch, onRetry, onRefresh }: Pr
             </nav>
           )}
         </div>
-        <History shifts={attendance.shifts} elapsedMs={elapsedMs} />
+        <div className="staff-records">
+          {review && <LocationReview {...review} />}
+          <History shifts={attendance.shifts} elapsedMs={elapsedMs} />
+        </div>
       </div>
     </main>
   );
@@ -209,7 +239,7 @@ function CurrentShift({
             <Punch label="Colación" at={shift.lunch_start} now={now} />
             <Punch label="Vuelta" at={shift.lunch_end} now={now} />
           </dl>
-          <p className="staff-hint">Entrada: {LOCATION_LABEL[shift.location_status].toLocaleLowerCase("es-CL")}.</p>
+          <EntryLocation shift={shift} />
           {now - Date.parse(shift.clock_in) > LONG_SHIFT_SECONDS * 1000 && (
             <p className="stock-callout">
               <strong>Este turno lleva más de 16 horas abierto.</strong>
@@ -245,9 +275,10 @@ function CurrentShift({
       ) : phase === "off" ? (
         <>
           <p id="staff-location-note" className="staff-location">
-            <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador puede pedirte permiso. La leemos una vez
-            y se guarda con tu entrada; no te seguimos durante el turno. Si no la compartes, tu entrada se registra
-            igual.
+            <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador la lee una vez, con un margen de error, y
+            no te seguimos durante el turno. Si estás fuera del local, la lectura es imprecisa o no la compartes, tu
+            entrada se registra igual y un encargado revisa la ubicación. Es un piloto interno: borramos las coordenadas
+            a los 30 días.
           </p>
           <div className="staff-actions">
             <button
@@ -310,6 +341,26 @@ function CurrentShift({
   );
 }
 
+function EntryLocation({ shift }: { shift: Shift }) {
+  if (shift.review_status === "pending") {
+    return (
+      <div className="staff-location-state">
+        <strong>Ubicación en revisión</strong>
+        <span>{pendingReason(shift)} Tu entrada ya está registrada y tus horas siguen corriendo.</span>
+      </div>
+    );
+  }
+  if (shift.review_status === "rejected") {
+    return (
+      <div className="staff-location-state">
+        <strong>Ubicación rechazada</strong>
+        <span>Tu entrada y tus horas siguen registradas. Si tienes dudas, habla con un encargado.</span>
+      </div>
+    );
+  }
+  return <p className="staff-hint">Entrada: {locationLabel(shift).toLocaleLowerCase("es-CL")}.</p>;
+}
+
 function Punch({ label, at, now }: { label: string; at?: string; now: number }) {
   return (
     <div>
@@ -353,7 +404,7 @@ function History({ shifts, elapsedMs }: { shifts: Shift[]; elapsedMs: number }) 
                     {shift.lunch_start ? formatDuration(totals.lunch) : "Sin colación"}
                   </td>
                   <td role="cell" className="staff-history__location">
-                    {LOCATION_LABEL[shift.location_status]}
+                    {locationLabel(shift)}
                   </td>
                   <td role="cell" className="staff-history__worked">
                     {formatDuration(totals.worked)}
@@ -364,7 +415,13 @@ function History({ shifts, elapsedMs }: { shifts: Shift[]; elapsedMs: number }) 
           </tbody>
         </table>
       )}
-      {shifts.length > 0 && <p className="staff-hint">Horas de Santiago. El tiempo trabajado no incluye colación.</p>}
+      {shifts.length > 0 && (
+        <p className="staff-hint">
+          Horas de Santiago. El tiempo trabajado no incluye colación.
+          {shifts.some(({ review_status }) => review_status === "pending" || review_status === "rejected") &&
+            " La revisión de ubicación no borra entradas ni cambia horas."}
+        </p>
+      )}
     </section>
   );
 }

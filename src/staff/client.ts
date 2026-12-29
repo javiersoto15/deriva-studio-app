@@ -1,4 +1,5 @@
 import { normalizeAttendance, type Attendance, type PunchPayload } from "./attendance";
+import { normalizeExceptions, normalizeReview, type ReviewApi } from "./review";
 
 const TIMEOUT_MS = 12_000;
 
@@ -21,7 +22,7 @@ export type AttendanceApi = {
 type TokenUser = { uid: string; getIdToken: () => Promise<string> };
 
 /** Bound to one account: if another one is signed in, the request is never sent. */
-export function createAttendanceApi(uid: string, currentUser: () => TokenUser | null): AttendanceApi {
+export function createAttendanceApi(uid: string, currentUser: () => TokenUser | null): AttendanceApi & ReviewApi {
   async function bearer(): Promise<string> {
     const user = currentUser();
     if (user?.uid !== uid) throw new AttendanceError(401, false);
@@ -36,12 +37,12 @@ export function createAttendanceApi(uid: string, currentUser: () => TokenUser | 
     return token;
   }
 
-  async function request(init: RequestInit): Promise<Attendance> {
+  async function request<T>(path: string, init: RequestInit, parse: (body: unknown) => T): Promise<T> {
     const token = await bearer();
     let response: Response;
     let body: unknown;
     try {
-      response = await fetch("/api/staff/attendance", {
+      response = await fetch(`/api/staff/attendance${path}`, {
         ...init,
         cache: "no-store",
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -56,19 +57,25 @@ export function createAttendanceApi(uid: string, currentUser: () => TokenUser | 
       throw new AttendanceError(status, status >= 500 || status === 408 || status === 429);
     }
     try {
-      return normalizeAttendance(body);
+      return parse(body);
     } catch {
       throw new AttendanceError(502, true);
     }
   }
 
+  const post = (payload: unknown): RequestInit => ({
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
   return {
-    read: () => request({ method: "GET" }),
-    punch: (payload) =>
-      request({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      })
+    read: () => request("", { method: "GET" }, normalizeAttendance),
+    punch: (payload) => request("", post(payload), normalizeAttendance),
+    exceptions: () => request("/exceptions", { method: "GET" }, normalizeExceptions),
+    review: (id, decision, reason) =>
+      request(`/exceptions/${encodeURIComponent(id)}`, post({ decision, reason }), (body) =>
+        normalizeReview(body, decision)
+      )
   };
 }

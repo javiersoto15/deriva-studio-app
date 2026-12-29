@@ -15,6 +15,8 @@ import {
 const shift = (extra: Partial<Shift> = {}): Shift => ({
   clock_in: "2026-12-28T11:02:00Z",
   location_status: "captured",
+  location_check: "inside",
+  review_status: "not_required",
   worked_seconds: 3600,
   lunch_seconds: 0,
   ...extra
@@ -47,6 +49,14 @@ test("a malformed response is rejected instead of shown", () => {
   assert.throws(() => normalizeAttendance({ ...body(), revision: "1" }));
   assert.throws(() => normalizeAttendance(body([{ ...shift(), clock_in: "ayer" }])));
   assert.throws(() => normalizeAttendance(body([{ ...shift(), location_status: "tracked" }])));
+});
+
+test("an older backend without review fields still loads, but unknown values do not", () => {
+  const { location_check: _check, review_status: _review, ...legacy } = shift();
+  const [loaded] = normalizeAttendance(body([legacy])).shifts;
+  assert.equal(loaded.review_status, "not_required");
+  assert.throws(() => normalizeAttendance(body([{ ...shift(), review_status: "denied" }])));
+  assert.throws(() => normalizeAttendance(body([{ ...shift(), location_check: "near" }])));
 });
 
 test("times use Santiago, including summer time and midnight crossings", () => {

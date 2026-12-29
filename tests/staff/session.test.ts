@@ -5,7 +5,7 @@ import { AttendanceError, createAttendanceApi } from "../../src/staff/client";
 import { AttendanceSession } from "../../src/staff/session";
 
 const IN = "2026-12-28T11:02:00Z";
-const open: Shift = { clock_in: IN, location_status: "denied", worked_seconds: 0, lunch_seconds: 0 };
+const open: Shift = { clock_in: IN, location_status: "denied", location_check: "unavailable", review_status: "pending", worked_seconds: 0, lunch_seconds: 0 };
 const snap = (revision: number, shifts: Shift[] = []): Attendance => ({ name: "Ana", role: "staff", now: IN, revision, shifts });
 const lost = () => new AttendanceError(null, true);
 

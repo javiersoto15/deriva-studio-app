@@ -1,4 +1,11 @@
-export type LocationStatus = "captured" | "denied" | "unavailable";
+export const LOCATION_STATUSES = ["captured", "denied", "unavailable"] as const;
+export type LocationStatus = (typeof LOCATION_STATUSES)[number];
+/** Where the server placed the clock-in relative to the café. */
+export const LOCATION_CHECKS = ["inside", "outside", "uncertain", "unavailable"] as const;
+export type LocationCheck = (typeof LOCATION_CHECKS)[number];
+/** The outcome for the location only; no status removes or changes a punch. */
+export const REVIEW_STATUSES = ["not_required", "pending", "approved", "rejected"] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 export type PunchAction = "clock_in" | "lunch_start" | "lunch_end" | "clock_out";
 export type StaffRole = "owner" | "manager" | "staff" | "kitchen_stock" | "salon_stock";
 
@@ -8,6 +15,8 @@ export type Shift = {
   lunch_end?: string;
   clock_out?: string;
   location_status: LocationStatus;
+  location_check: LocationCheck;
+  review_status: ReviewStatus;
   /** Net of lunch, as of the snapshot's `now`. */
   worked_seconds: number;
   lunch_seconds: number;
@@ -49,14 +58,20 @@ function count(value: unknown, field: string): number {
   return value;
 }
 
+function oneOf<T extends string>(allowed: readonly T[], value: unknown, field: string): T {
+  if (!allowed.includes(value as T)) fail(field);
+  return value as T;
+}
+
 function normalizeShift(value: unknown): Shift {
   if (!value || typeof value !== "object") fail("shift");
   const raw = value as Record<string, unknown>;
-  const status = raw.location_status;
-  if (status !== "captured" && status !== "denied" && status !== "unavailable") fail("location_status");
   const shift: Shift = {
     clock_in: instant(raw.clock_in, "clock_in"),
-    location_status: status,
+    location_status: oneOf(LOCATION_STATUSES, raw.location_status, "location_status"),
+    // Absent on a backend without location reviews; the dashboard must keep working there.
+    location_check: oneOf(LOCATION_CHECKS, raw.location_check ?? "unavailable", "location_check"),
+    review_status: oneOf(REVIEW_STATUSES, raw.review_status ?? "not_required", "review_status"),
     worked_seconds: count(raw.worked_seconds, "worked_seconds"),
     lunch_seconds: count(raw.lunch_seconds, "lunch_seconds")
   };

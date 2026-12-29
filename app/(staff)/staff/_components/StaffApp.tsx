@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent 
 import { getFirebaseAuth } from "../../../../src/auth/firebase";
 import { createAttendanceApi } from "../../../../src/staff/client";
 import { readLocationOnce } from "../../../../src/staff/location";
+import { canReview, INITIAL_REVIEW, ReviewSession } from "../../../../src/staff/review";
 import { AttendanceSession, INITIAL_STATE } from "../../../../src/staff/session";
 import { StaffDashboard } from "./StaffDashboard";
 
@@ -134,9 +135,49 @@ function Workspace({
     initialState
   );
 
+  // The server enforces this too; other roles never request the queue.
+  const reviewer = canReview(state.attendance?.role);
+  const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
+
+  useEffect(() => {
+    if (!reviewer) return;
+    const next = new ReviewSession({
+      api: createAttendanceApi(account.uid, () => getFirebaseAuth().currentUser),
+      onSessionExpired: onExpired
+    });
+    setReviewSession(next);
+    void next.refresh();
+    const wake = () => {
+      if (document.visibilityState === "visible") void next.refresh();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      next.dispose();
+      setReviewSession(null);
+    };
+  }, [reviewer, account.uid, onExpired]);
+
+  const reviewState = useSyncExternalStore(
+    reviewSession?.subscribe ?? noSubscription,
+    reviewSession?.getState ?? initialReview,
+    initialReview
+  );
+
   return (
     <StaffDashboard
       state={state}
+      review={
+        reviewer
+          ? {
+              state: reviewState,
+              onDecide: (id, decision, reason) => void reviewSession?.decide(id, decision, reason),
+              onRefresh: () => void reviewSession?.refresh()
+            }
+          : undefined
+      }
       email={account.email}
       elapsedMs={Math.max(0, now - state.receivedAt)}
       onPunch={(action) => void session?.punch(action)}
@@ -149,6 +190,7 @@ function Workspace({
 
 const noSubscription = () => () => {};
 const initialState = () => INITIAL_STATE;
+const initialReview = () => INITIAL_REVIEW;
 
 function Login({ message, onMessage }: { message: string; onMessage: (message: string) => void }) {
   const [email, setEmail] = useState("");
