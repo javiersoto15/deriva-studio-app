@@ -47,10 +47,12 @@ test("only owners see the team", () => {
 
 test("an owner always has every destination, even with an empty queue and an empty team", () => {
   const html = render("owner", { team: team("2026-12", []) });
-  const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+  const nav = html.slice(html.indexOf("<nav"), html.lastIndexOf("</nav>"));
   for (const href of ["#equipo", "#por-revisar", "#mi-jornada", "/stock", "/stock-cocina", "/stock-salon"])
     assert.ok(nav.includes(`href="${href}"`), href);
   assert.match(nav, /href="#equipo" aria-current="page"/);
+  // Phones shorten what is seen, never what is announced.
+  assert.match(nav.replace(/<[^>]+>/g, ""), /Stock de barraStock de cocinaStock Salón/);
   assert.match(nav, /Por revisar · 0/);
   assert.match(html, /No hay ubicaciones por revisar/);
   assert.match(html, /Marcar entrada/);

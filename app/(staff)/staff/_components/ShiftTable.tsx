@@ -66,6 +66,12 @@ export function ShiftTable({
                 {formatTime(shift.clock_in)}–{shift.clock_out ? formatPunch(shift.clock_out, shift.clock_in) : "en curso"}
               </td>
               <td role="cell" className="staff-table__lunch">
+                {/* Phones hide the column titles, and a bare duration says nothing. */}
+                {shift.lunch_start && (
+                  <span className="staff-table__cue" aria-hidden="true">
+                    Colación{" "}
+                  </span>
+                )}
                 {!shift.lunch_start
                   ? "Sin colación"
                   : detailed

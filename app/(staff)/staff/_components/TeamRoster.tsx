@@ -152,7 +152,7 @@ export function TeamRoster({
               ))}
             </ul>
           )}
-          <div className="staff-team__bar">
+          <div className="staff-team__bar staff-team__foot">
             <p className="staff-hint">
               Horas de Santiago. Cada turno cuenta en el mes de su entrada y sin colación. La revisión de ubicación no
               borra entradas ni cambia horas. Leído a las {formatTime(team.now)}.
@@ -215,7 +215,7 @@ function Member({
           </span>
         </button>
       ) : (
-        <div className="staff-team__row">{summary}</div>
+        <div className={`staff-team__row${shifts.length === 0 ? " is-empty" : ""}`}>{summary}</div>
       )}
       {shifts.length > 0 && (
         <div id={panel} hidden={!open} className="staff-team__shifts">

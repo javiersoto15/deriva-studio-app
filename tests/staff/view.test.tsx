@@ -121,3 +121,17 @@ test("an uncertain check never blames the reading: earlier clock-ins were marked
   assert.match(html, /Sin confirmar en el local<\/strong> · a unos 12 m, margen ±8 m/);
   assert.doesNotMatch(html, /poco precis|imprecisa/);
 });
+
+test("a recorded lunch is labelled where phones hide the column titles", () => {
+  const lunch = { ...base, lunch_start: "2026-12-28T13:00:00Z", lunch_end: "2026-12-28T13:32:00Z", lunch_seconds: 1920 };
+  assert.match(render([lunch]), /aria-hidden="true">Colación <\/span>32 min/);
+  assert.doesNotMatch(render([base]), /Colación <\/span>/);
+});
+
+test("the clock-in button is described by the whole location notice", () => {
+  const html = render([]);
+  const ids = /aria-describedby="([^"]+)"/.exec(html)![1].split(" ");
+  assert.equal(ids.length, 2);
+  for (const id of ids) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(html.indexOf("la lee una vez") < html.indexOf("Marcar entrada<"));
+});

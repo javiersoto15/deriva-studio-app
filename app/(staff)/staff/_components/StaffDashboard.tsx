@@ -227,7 +227,7 @@ function CurrentShift({
     state.phase === "locating" ? "Pidiendo tu ubicación…" : state.phase === "sending" ? "Registrando…" : "";
 
   return (
-    <section className="staff-shift" aria-labelledby="staff-shift-title">
+    <section className={`staff-shift is-${phase}`} aria-labelledby="staff-shift-title">
       <h2 id="staff-shift-title" ref={titleRef} tabIndex={-1} className="staff-label">
         {PHASE_TITLE[phase]}
       </h2>
@@ -281,25 +281,28 @@ function CurrentShift({
           </div>
         </div>
       ) : phase === "off" ? (
-        <>
+        <div className="staff-clock-in">
           <p id="staff-location-note" className="staff-location">
-            <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador la lee una vez, con un margen de error, y
-            no te seguimos durante el turno. Si estás fuera del local, la lectura es imprecisa o no la compartes, tu
-            entrada se registra igual y un encargado revisa la ubicación. Es un piloto interno: borramos las coordenadas
-            y su precisión a los 45 días.
+            <strong>Tu ubicación, solo al marcar entrada.</strong> El navegador la lee una vez y no te seguimos durante
+            el turno.
           </p>
           <div className="staff-actions">
             <button
               type="button"
               className="stock-button"
-              aria-describedby="staff-location-note"
+              aria-describedby="staff-location-note staff-location-more"
               onClick={() => onPunch("clock_in")}
               disabled={busy}
             >
               {progress || "Marcar entrada"}
             </button>
           </div>
-        </>
+          <p id="staff-location-more" className="staff-location staff-location--more">
+            La lectura tiene margen de error. Si no confirma que estás en el local o no la compartes, tu entrada se
+            registra igual y un encargado revisa la ubicación. Es un piloto interno: borramos coordenadas y precisión a
+            los 45 días.
+          </p>
+        </div>
       ) : confirming ? (
         <div className="stock-callout" role="group" aria-labelledby="staff-confirm-title">
           <strong id="staff-confirm-title">¿Terminar tu turno ahora?</strong>

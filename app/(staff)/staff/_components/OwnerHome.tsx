@@ -18,6 +18,17 @@ export function ownerView(hash: string): OwnerView {
   return hash === "#por-revisar" || hash === "#mi-jornada" ? (hash.slice(1) as OwnerView) : "equipo";
 }
 
+/** Phones show the place alone, beside a shared "Stock"; the link keeps its full name for screen readers. */
+function StockName({ label }: { label: string }) {
+  const place = label.replace(/^Stock( de)? /, "");
+  return (
+    <span>
+      <span className="staff-nav__prefix">{label.slice(0, label.length - place.length).trim()}</span>{" "}
+      <span className="staff-nav__place">{place}</span>
+    </span>
+  );
+}
+
 /** An owner's three views and every stock. Views stay mounted, so a half-written reason survives. */
 export function OwnerHome({
   today,
@@ -79,22 +90,35 @@ export function OwnerHome({
 
   return (
     <>
-      <nav className="staff-nav" aria-label="Dirección">
-        <ul>
-          {tabs.map(([name, label]) => (
-            <li key={name}>
-              <a href={`#${name}`} aria-current={view === name ? "page" : undefined}>
-                {label}
-              </a>
-            </li>
-          ))}
-          {links.map((link) => (
-            <li key={link.href}>
-              <a href={link.href}>{link.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="staff-nav">
+        <div className="staff-nav__inner">
+          <nav className="staff-nav__views" aria-label="Dirección">
+            <ul>
+              {tabs.map(([name, label]) => (
+                <li key={name}>
+                  <a href={`#${name}`} aria-current={view === name ? "page" : undefined}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav className="staff-nav__stocks" aria-label="Stock">
+            <span className="staff-nav__label" aria-hidden="true">
+              Stock
+            </span>
+            <ul>
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href}>
+                    <StockName label={link.label} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
       <main className="staff-main">
         <div hidden={view !== "equipo"}>
           {heading("equipo", "Equipo")}

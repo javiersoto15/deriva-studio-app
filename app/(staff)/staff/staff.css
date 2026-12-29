@@ -8,7 +8,7 @@
   padding: 18px var(--stock-gutter-right) calc(48px + env(safe-area-inset-bottom)) var(--stock-gutter);
 }
 
-/* Who is signed in. Phones give the title's room to the name, which wraps rather than being cut. */
+/* Who is signed in. */
 .staff-bar__who {
   flex: 1;
   min-width: 0;
@@ -28,14 +28,14 @@
   overflow-wrap: anywhere;
 }
 
-.staff-bar .stock-text-button {
+.staff-bar__leave {
   flex: 0 0 auto;
 }
 
-@media (max-width: 639px) {
-  .staff-bar__title {
-    display: none;
-  }
+.staff-clock-in {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .staff-heading {
@@ -401,20 +401,10 @@
 
 /* ---------- Owners: navigation and team ---------- */
 
-.staff-nav {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  border-bottom: 1px solid var(--stock-brown);
-  background: var(--color-beige-50, #faf5ec);
-}
-
 .staff-nav ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--stock-gutter-right) 0 var(--stock-gutter);
+  display: flex;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -433,7 +423,7 @@
   text-decoration: none;
 }
 
-.staff-nav li:nth-child(-n + 3) a {
+.staff-nav__views a {
   font-weight: 600;
 }
 
@@ -628,11 +618,12 @@ button.staff-team__row:hover .staff-team__name {
     clip: rect(0 0 0 0);
   }
 
+  /* Day and total, then the hours, then lunch and location. */
   .staff-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    padding: 10px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 16px 0;
     border-top: 1px solid var(--stock-line);
   }
 
@@ -640,19 +631,27 @@ button.staff-team__row:hover .staff-team__name {
     padding: 0;
   }
 
-  .staff-table__day { grid-area: 1 / 1; font-weight: 500; }
-  .staff-table__worked { grid-area: 1 / 2; }
-  .staff-table__hours { grid-area: 2 / 1; font-size: 13px; }
-  .staff-table__lunch { grid-area: 2 / 2; font-size: 13px; text-align: right; }
-  .staff-table__location { grid-area: 3 / 1 / auto / span 2; font-size: 13px; }
+  .staff-table__day {
+    flex: 1 1 40%;
+    font-size: 16px;
+    font-weight: 600;
+  }
 
-  .is-detailed .staff-table__hours { grid-area: 2 / 1 / auto / span 2; }
-  .is-detailed .staff-table__lunch { grid-area: 3 / 1 / auto / span 2; text-align: left; }
-  .is-detailed .staff-table__location { grid-area: 4 / 1 / auto / span 2; }
+  .staff-table__worked { order: 1; font-size: 16px; }
+  .staff-table__hours { order: 2; flex: 0 0 100%; }
+  .staff-table__lunch,
+  .staff-table__location { order: 3; }
+
+  .is-detailed .staff-table__lunch,
+  .is-detailed .staff-table__location { flex: 0 0 100%; }
   .is-detailed tr:first-child { border-top: 0; }
 }
 
 @media (min-width: 640px) {
+  .staff-table__cue {
+    display: none;
+  }
+
   .staff-table th,
   .staff-table td {
     padding: 11px 12px 11px 0;
@@ -691,12 +690,33 @@ button.staff-team__row:hover .staff-team__name {
     white-space: nowrap;
   }
 
-  .staff-nav {
-    top: 56px;
+  .staff-bar__initials,
+  .staff-nav__label {
+    display: none;
   }
 
-  .staff-nav ul {
+  /* Everything about the location is read before the button. */
+  .staff-clock-in .staff-actions {
+    order: 1;
+  }
+
+  .staff-location--more {
+    margin-top: -14px;
+  }
+
+  .staff-nav {
+    position: sticky;
+    top: 56px;
+    z-index: 4;
+    border-bottom: 1px solid var(--stock-brown);
+    background: var(--color-beige-50, #faf5ec);
+  }
+
+  .staff-nav__inner {
     display: flex;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--stock-gutter-right) 0 var(--stock-gutter);
   }
 
   .staff-nav a {
@@ -705,7 +725,7 @@ button.staff-team__row:hover .staff-team__name {
     font-size: 14px;
   }
 
-  .staff-nav li:nth-child(4) {
+  .staff-nav__stocks {
     margin-left: auto;
   }
 
@@ -749,5 +769,357 @@ button.staff-team__row:hover .staff-team__name {
   .staff-columns {
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
     gap: 56px;
+  }
+}
+
+/* ---------- Phones and tablets ----------
+   Steps of 4, 8, 12, 16, 24 and 40. One band holds the shift and its action;
+   everything after it is a titled list on the page itself. */
+
+@media (max-width: 1023px) {
+  .staff-bar {
+    gap: 12px;
+    min-height: 68px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: 12px;
+  }
+
+  .staff-bar .stock-bar__brand {
+    display: none;
+  }
+
+  .staff-bar__initials {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: var(--stock-brown);
+    color: var(--color-beige-50, #faf5ec);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+
+  .staff-bar__who {
+    padding: 0;
+    text-align: left;
+  }
+
+  .staff-bar__who strong {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .staff-bar__leave {
+    padding: 0 16px;
+    border: 1px solid var(--stock-line-strong);
+    text-decoration: none;
+  }
+
+  .staff-main {
+    padding-top: 20px;
+  }
+
+  .staff-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 16px;
+  }
+
+  .staff-heading .stock-heading__meta {
+    margin: 0;
+    font: 400 14px/1.4 var(--font-tracked), sans-serif;
+  }
+
+  .staff-columns,
+  .staff-records {
+    gap: 40px;
+  }
+
+  .staff-label {
+    color: var(--stock-ink);
+    font: 600 18px/1.35 var(--font-tracked), sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .staff-hint {
+    font-size: 14px;
+  }
+
+  /* The shift band runs edge to edge. */
+  .staff-shift {
+    gap: 16px;
+    margin: 0 calc(-1 * var(--stock-gutter-right)) 0 calc(-1 * var(--stock-gutter));
+    padding: 20px var(--stock-gutter-right) 24px var(--stock-gutter);
+    border-bottom: 1px solid var(--stock-line);
+    background: var(--stock-inset);
+  }
+
+  .staff-shift > .staff-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .staff-shift > .staff-label::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin-left: 2px;
+    border: 1px solid var(--stock-brown);
+    background: var(--stock-brown);
+    transform: rotate(45deg);
+  }
+
+  .staff-shift.is-off > .staff-label::before {
+    background: transparent;
+  }
+
+  .staff-shift .staff-location-state,
+  .staff-shift .stock-callout,
+  .staff-shift .staff-notice__text {
+    background: var(--color-beige-50, #faf5ec);
+  }
+
+  .staff-total strong {
+    font-size: 44px;
+  }
+
+  .staff-total span {
+    font-size: 14px;
+  }
+
+  .staff-punches > div {
+    padding: 12px 8px 12px 0;
+  }
+
+  .staff-punches dt {
+    font-size: 14px;
+  }
+
+  .staff-clock-in {
+    gap: 16px;
+  }
+
+  .staff-location {
+    font-size: 15px;
+  }
+
+  .staff-location--more {
+    color: var(--stock-muted);
+    font-size: 14px;
+  }
+
+  .staff-actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .staff-actions .stock-button {
+    flex: none;
+    width: 100%;
+    min-height: 56px;
+    font-size: 16px;
+  }
+
+  .staff-links {
+    margin-top: 32px;
+  }
+
+  .staff-links a {
+    min-height: 56px;
+    font-size: 16px;
+  }
+
+  .staff-history,
+  .staff-review {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* An owner's queue has its own page title; this one still takes focus. */
+  .staff-narrow .staff-review > .staff-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .staff-review li {
+    padding: 16px 0;
+  }
+
+  .staff-review__entry .staff-review__name {
+    font-size: 16px;
+  }
+
+  .staff-review__entry .staff-review__time {
+    font-size: 14px;
+  }
+
+  .staff-review-link {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+  /* Owners: the views stay in reach while scrolling; the stocks sit under them. */
+  .staff-nav,
+  .staff-nav__inner {
+    display: contents;
+  }
+
+  .staff-nav__views {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    padding: 0 var(--stock-gutter-right) 0 var(--stock-gutter);
+    border-bottom: 1px solid var(--stock-brown);
+    background: var(--color-beige-50, #faf5ec);
+  }
+
+  .staff-nav__views li,
+  .staff-nav__stocks li {
+    flex: 1 1 auto;
+  }
+
+  .staff-nav__views a {
+    min-height: 52px;
+    padding: 4px 8px;
+    border-bottom-width: 3px;
+    font-size: 14px;
+  }
+
+  .staff-nav__views a:not([aria-current]) {
+    color: var(--stock-muted);
+    font-weight: 500;
+  }
+
+  .staff-nav__stocks {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px var(--stock-gutter-right) 0 var(--stock-gutter);
+  }
+
+  .staff-nav__label {
+    color: var(--stock-muted);
+    font-size: 14px;
+  }
+
+  .staff-nav__stocks ul {
+    flex: 1;
+    gap: 8px;
+  }
+
+  .staff-nav__stocks li {
+    flex-basis: 0;
+  }
+
+  .staff-nav__stocks a {
+    border: 1px solid var(--stock-line-strong);
+    font-size: 14px;
+  }
+
+  .staff-nav__prefix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .staff-nav__place {
+    display: inline-block;
+  }
+
+  .staff-nav__place::first-letter {
+    text-transform: uppercase;
+  }
+
+  .staff-month,
+  .staff-person {
+    flex-basis: 280px;
+  }
+
+  .staff-month span,
+  .staff-team__name,
+  .staff-team__total {
+    font-size: 16px;
+  }
+
+  .staff-person label,
+  .staff-team__row {
+    font-size: 14px;
+  }
+
+  .staff-team__bar .stock-text-button {
+    margin: 0 -4px;
+  }
+
+  /* The tab above already leads to the queue. */
+  .staff-team__bar a {
+    display: none;
+  }
+
+  .staff-team__row {
+    gap: 4px 12px;
+    min-height: 72px;
+    padding: 14px 0;
+  }
+
+  .staff-team__row.is-empty .staff-team__status {
+    display: none;
+  }
+
+  .staff-team__row.is-empty .staff-team__count {
+    grid-area: 2 / 1;
+    text-align: left;
+  }
+
+  .staff-team__shifts {
+    margin-bottom: 16px;
+    /* Shift totals share the column of the person's total. */
+    padding: 0 32px 0 14px;
+  }
+
+  .staff-team__shifts tr:first-child {
+    padding-top: 0;
+  }
+
+  .staff-team__shifts tr:last-child {
+    padding-bottom: 0;
+  }
+
+  .staff-team__foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .staff-bar__leave {
+    padding: 0 12px;
+  }
+
+  .staff-nav__views a {
+    padding: 4px;
+  }
+
+  .staff-review__entry {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .staff-review__entry > .stock-button {
+    flex: none;
   }
 }

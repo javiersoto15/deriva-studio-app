@@ -23,6 +23,14 @@ test("the session email stands in while loading, without access, or when the nam
   assert.match(bar({ name: "Ana", role: "otro" }), /<span>Tu sesión<\/span>/);
 });
 
+test("initials mark the person and stay out of the accessible name", () => {
+  const mark = (name: string, email?: string) => /aria-hidden="true">([^<]+)<\/span><p/.exec(bar({ name, role: "staff" }, email))?.[1];
+  assert.equal(mark("María Fernanda Hernández"), "MF");
+  assert.equal(mark("  álvaro "), "Á");
+  assert.equal(mark("", "ana@example.test"), "A");
+  assert.equal(mark("", ""), undefined);
+});
+
 test("a finished session leaves no name behind, even if its read lands late", async () => {
   let answer: (value: never) => void = noop;
   const attendance = { name: "Ana", role: "staff", now: NOW, revision: 0, shifts: [] };
