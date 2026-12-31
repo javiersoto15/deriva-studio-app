@@ -32,8 +32,6 @@ import {
   refillItemSlots,
 } from "../../../../src/salon-stock/operations";
 
-const unitLabel = (item: SalonItem) => (item.unit ? ` · ${item.unit}` : "");
-
 /* ── Shift-end fridge count: blind entry ───────────────────────── */
 
 export type CountDraftMap = Record<string, string>;
@@ -337,7 +335,7 @@ export function TransferEditor({
           <p className="salon-help salon-help--ok">
             Vinculado{" "}
             {destinations.map((d) => locationLabel(d.location)).join(" y ")}
-            {unitLabel(source)}
+            {source.unit ? ` · ${source.unit}` : ""}
           </p>
         )}
         {source && destinations.length > 1 && (

@@ -1,4 +1,7 @@
 import {
+  fromMilli,
+  object,
+  toMilli,
   normalizeItem,
   normalizeMovement,
   normalizeName,
@@ -102,11 +105,6 @@ export type ReceiptPayload = {
 };
 
 const ID = /^salon_[A-Za-z0-9_-]{1,100}$/;
-function object(v: unknown): Record<string, unknown> {
-  if (!v || typeof v !== "object" || Array.isArray(v))
-    throw Error("Invalid salon operations response");
-  return v as Record<string, unknown>;
-}
 const revision = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
 const signedQuantity = (v: unknown) =>
   typeof v === "string" &&
@@ -486,16 +484,6 @@ export function linkSources(
   };
 }
 
-function milli(v: string) {
-  const [a, b = ""] = v.split(".");
-  return Number(a) * 1000 + Number(b.padEnd(3, "0"));
-}
-function fromMilli(v: number) {
-  const whole = Math.floor(v / 1000),
-    frac = v % 1000;
-  return frac ? `${whole}.${String(frac).padStart(3, "0").replace(/0+$/, "")}` : `${whole}`;
-}
-
 export type TransferCheck =
   | { ok: true; quantity: string; sourceAfter: string; destinationAfter: string | null }
   | { ok: false; reason: "invalid" | "unknown_source" | "insufficient"; available?: string };
@@ -509,30 +497,30 @@ export function checkTransfer(
   const q = parseQuantity(raw);
   if (q === null || q === "0") return { ok: false, reason: "invalid" };
   if (source.quantity === null) return { ok: false, reason: "unknown_source" };
-  if (milli(source.quantity) < milli(q))
+  if (toMilli(source.quantity) < toMilli(q))
     return { ok: false, reason: "insufficient", available: source.quantity };
   return {
     ok: true,
     quantity: q,
-    sourceAfter: fromMilli(milli(source.quantity) - milli(q)),
+    sourceAfter: fromMilli(toMilli(source.quantity) - toMilli(q)),
     destinationAfter:
       destination.quantity === null
         ? null
-        : fromMilli(milli(destination.quantity) + milli(q)),
+        : fromMilli(toMilli(destination.quantity) + toMilli(q)),
   };
 }
 
 export function addQuantity(before: string | null, raw: string): string | null {
   const q = parseQuantity(raw);
   if (q === null || before === null) return null;
-  return fromMilli(milli(before) + milli(q));
+  return fromMilli(toMilli(before) + toMilli(q));
 }
 
 /** Physical movements shown between two counts (corrections are not physical). */
 export function refillTotal(movements: Movement[]): string {
   let total = 0;
   for (const m of movements)
-    if (m.kind === "transfer_in") total += milli(m.amount);
+    if (m.kind === "transfer_in") total += toMilli(m.amount);
   return fromMilli(total);
 }
 
@@ -582,17 +570,6 @@ export function refillLines(
         "es",
       ) || a.destination.name.localeCompare(b.destination.name, "es"),
   );
-}
-
-/** Fridge items with no confirmed Bodega source: countable, never refillable. */
-export function unlinkedFridgeItems(
-  items: SalonItem[],
-  links: ProductLink[],
-): SalonItem[] {
-  return refillLines(items, links)
-    .filter((l) => !l.source)
-    .map((l) => l.destination)
-    .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
 export type RefillCheck =
@@ -653,14 +630,14 @@ function checkCounted(line: RefillLine, before: string, rawQty: string): RefillC
   if (!line.source) return { state: "no_source" };
   const available = line.source.quantity;
   if (available === null) return { state: "unknown_source" };
-  if (milli(available) < milli(quantity))
+  if (toMilli(available) < toMilli(quantity))
     return { state: "insufficient", available };
   return {
     state: "ok",
     before,
     quantity,
-    fridgeAfter: fromMilli(milli(before) + milli(quantity)),
-    sourceAfter: fromMilli(milli(available) - milli(quantity)),
+    fridgeAfter: fromMilli(toMilli(before) + toMilli(quantity)),
+    sourceAfter: fromMilli(toMilli(available) - toMilli(quantity)),
   };
 }
 

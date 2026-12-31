@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
 import { useToast } from "../lib/useToast";
+import { parseIdentityConflict } from "./hooks";
 
 // Surfaces an error shape from anywhere in the data layer:
 // - apiClient errors carry `status` directly on the error body
@@ -114,17 +115,9 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     // last_method_cant_remove) is owned by the inline manual-resolution UX —
     // do not preempt with a generic toast. Identity-mutation hooks also flag
     // themselves with meta.silent so this branch is defensive.
-    const body = (error as { error?: { code?: string } } | null)?.error
-      ?? (error as { body?: { code?: string } } | null)?.body
-      ?? (error as { code?: string } | null);
-    const code = typeof body === "object" && body && typeof (body as { code?: unknown }).code === "string"
-      ? (body as { code: string }).code
-      : null;
     if (
-      code === "email_taken" ||
-      code === "phone_taken" ||
-      code === "provider_taken" ||
-      code === "last_method_cant_remove"
+      parseIdentityConflict(error) ??
+      parseIdentityConflict((error as { body?: unknown } | null)?.body)
     ) {
       return;
     }
@@ -133,15 +126,6 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
       variant: "warn",
       line: "CONFLICTO",
       italic: bodyMsg ?? "Inténtalo otra vez."
-    });
-    return;
-  }
-
-  if (status === 404 || (status !== null && status >= 500 && status < 600)) {
-    push({
-      variant: "error",
-      line: "ALGO SE INTERRUMPIÓ",
-      italic: "Inténtalo en un momento."
     });
     return;
   }
@@ -156,7 +140,7 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     return;
   }
 
-  // Other 4xx — fall through with the generic interruption surface.
+  // 404, 5xx and every other 4xx — the generic interruption surface.
   push({
     variant: "error",
     line: "ALGO SE INTERRUMPIÓ",

@@ -7,10 +7,9 @@ import { colors } from "../../../../../src/design/tokens";
 import { OriginCtas, OriginHeaderActions } from "./_components/OriginActions";
 
 // Origin Card detail — matches Paper artboard 11G-0. Single green moment (Rule 5).
-// Phase 2B.5 — Converted to RSC. Spec sheet, barista note, and the hex+pin
+// Spec sheet, barista note, and the hex+pin
 // glyph are server-rendered. The favorite/share buttons and the bottom CTA
 // pair are the only client island.
-// Phase 2B.6 — generateMetadata sets <title> to the origin name for SEO + share.
 
 export async function generateMetadata({
   params

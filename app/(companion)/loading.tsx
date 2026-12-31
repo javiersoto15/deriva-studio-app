@@ -2,10 +2,8 @@ import { colors } from "../../src/design/tokens";
 
 // Companion-level suspense fallback.
 //
-// Tier 2 — Delayed-appearance skeleton. The previous full-screen 3-row
-// skeleton flashed for ~50–100ms on every tab change even when the new RSC
-// arrived almost instantly, which read as "chop". Now the skeleton starts
-// fully transparent and fades in only after a 320ms grace window — fast
+// The skeleton starts fully transparent and fades in only after a 320ms grace
+// window, because a 50–100ms flash on every tab change reads as "chop": fast
 // navs (including the "use client" Studio page that has to hydrate React
 // Query state) never paint it; slow navs still get a polite shimmer.
 //

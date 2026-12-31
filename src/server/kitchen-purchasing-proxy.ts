@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveStockBackendBaseUrl } from "./barra-stock-proxy";
+import { resolveBackendBaseUrl } from "./backend-url";
+import { isBearer, noStoreHeaders, UUID } from "./barra-stock-proxy";
 
 /**
  * Kitchen purchasing BFF. Every browser path maps to ONE fixed backend route
@@ -23,7 +24,6 @@ export type PurchasingRoute = {
 };
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,100}$/;
-const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const INVOICE_TYPES = new Set(["application/pdf", "application/xml", "text/xml", "application/octet-stream"]);
 
 const route = (
@@ -103,20 +103,15 @@ export function resolvePurchasingRoute(method: string, segments: string[]): Purc
   return null;
 }
 
-function noStore(contentType?: string | null): Headers {
-  const h = new Headers({ "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" });
-  if (contentType) h.set("Content-Type", contentType);
-  return h;
-}
 function problem(status: number, code: string, message: string): NextResponse {
-  return NextResponse.json({ error: message, code }, { status, headers: noStore("application/json; charset=utf-8") });
+  return NextResponse.json({ error: message, code }, { status, headers: noStoreHeaders("application/json; charset=utf-8") });
 }
 
 export async function forwardPurchasing(request: NextRequest, segments: string[]): Promise<NextResponse> {
   const target = resolvePurchasingRoute(request.method, segments);
   if (!target) return problem(404, "unknown_route", "Ruta de compras no disponible.");
   const authorization = request.headers.get("authorization");
-  if (!authorization || !/^Bearer\s+\S+$/i.test(authorization))
+  if (!isBearer(authorization))
     return problem(401, "missing_bearer", "Necesitas iniciar sesión.");
 
   const headers = new Headers({ Accept: "application/json", Authorization: authorization });
@@ -147,7 +142,7 @@ export async function forwardPurchasing(request: NextRequest, segments: string[]
   const timer = setTimeout(() => controller.abort(), target.timeoutMs);
   let upstream: Response;
   try {
-    upstream = await fetch(`${resolveStockBackendBaseUrl()}${target.backendPath}${qs ? "?" + qs : ""}`, {
+    upstream = await fetch(`${resolveBackendBaseUrl()}${target.backendPath}${qs ? "?" + qs : ""}`, {
       method: request.method,
       headers,
       body,
@@ -166,7 +161,7 @@ export async function forwardPurchasing(request: NextRequest, segments: string[]
   } finally {
     clearTimeout(timer);
   }
-  const out = noStore(upstream.headers.get("content-type"));
+  const out = noStoreHeaders(upstream.headers.get("content-type"));
   const disposition = upstream.headers.get("content-disposition");
   if (target.passDisposition && disposition) out.set("Content-Disposition", disposition);
   const retryAfter = upstream.headers.get("retry-after");

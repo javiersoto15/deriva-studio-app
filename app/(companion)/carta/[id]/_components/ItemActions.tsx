@@ -93,10 +93,6 @@ export function ItemSaveButton({ itemId }: { itemId: string }) {
   );
 }
 
-export function ItemUsualCta(_props: { itemId: string }) {
-  return null;
-}
-
 // Client loading fallback for the item detail body — a Suspense fallback must
 // render synchronously, so it can't use the async getTranslations(); a client
 // component using the useTranslations() hook localizes the placeholder instead.

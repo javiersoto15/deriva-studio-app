@@ -28,7 +28,7 @@ See `feedback_email_rendering_lessons.md` in agent memory for the full debug his
 
 ```
 src/emails/
-  AperturaAnnouncement.tsx          # broadcast email (May 18 announcement)
+  TgcCoffeeVoucher.tsx              # Go html/template voucher (Trading Fest)
 
 src/server/
   welcome-email.ts                  # transactional welcome (still raw HTML; could be migrated)
@@ -36,40 +36,33 @@ src/server/
 
 scripts/
   build-emails.ts                   # renders JSX → docs/email/*.html + *.txt
-  send-test-apertura.ts             # one-off API test send
 
 docs/email/
-  apertura-announcement.html        # GENERATED — do not edit by hand
-  apertura-announcement.txt         # GENERATED — plain-text fallback
-  README.md                         # broadcast workflow (this also references this doc)
+  tgc-cafe-voucher.html             # GENERATED — do not edit by hand
+  tgc-cafe-voucher.txt              # GENERATED — plain-text fallback
 ```
 
 ## Authoring workflow
 
 ```bash
 # 1. Edit JSX
-$EDITOR src/emails/AperturaAnnouncement.tsx
+$EDITOR src/emails/TgcCoffeeVoucher.tsx
 
 # 2. Build static HTML + text
 npm run email:build
 
 # 3. Preview locally
-open docs/email/apertura-announcement.html
-
-# 4. Send yourself a real API test (bypasses Resend dashboard preview)
-npm run email:test-send -- you@email.com
-
-# 5. Once happy, copy docs/email/apertura-announcement.html into Resend Broadcasts dashboard
+open docs/email/tgc-cafe-voucher.html
 ```
 
 ## Build pipeline details
 
 `scripts/build-emails.ts`:
 
-1. Calls `render()` on the AperturaAnnouncement component
+1. Calls `render()` on each template in its `templates` list
 2. Strips `<link rel="preload" as="image">` from the head — React 19 SSR auto-injects these, and some clients (and Resend's preview pane) render them as visible orphan images at the top of the document
-3. Writes pretty-printed HTML to `docs/email/apertura-announcement.html`
-4. Renders plain-text fallback to `docs/email/apertura-announcement.txt`
+3. Writes pretty-printed HTML to `docs/email/<name>.html`
+4. Writes the plain-text version to `docs/email/<name>.txt`
 
 The preload-strip post-processing is **load-bearing** — do not remove it.
 
@@ -86,7 +79,7 @@ Both scopes carry identical rules: dark warm-charcoal backgrounds, cream text, s
 
 `src/server/waitlist.ts` checks Resend's `contacts.create()` error message for "already" / "exists" and short-circuits without sending a second welcome email. Returning users see the same friendly success UI but receive nothing in their inbox.
 
-For the apertura announcement broadcast: Resend Broadcasts tracks delivery per contact, so re-running the same broadcast won't double-send. Don't reuse one Broadcast for follow-up sends — create a new Broadcast each time.
+For broadcasts: Resend Broadcasts tracks delivery per contact, so re-running the same broadcast won't double-send. Don't reuse one Broadcast for follow-up sends — create a new Broadcast each time.
 
 ## Asset hosting
 

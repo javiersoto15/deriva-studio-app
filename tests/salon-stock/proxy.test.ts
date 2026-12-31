@@ -55,7 +55,6 @@ test("salon routes bypass service worker caches", () => {
     assert.equal(
       isStockNetworkOnlyRequest(
         p,
-        "GET",
         p.startsWith("/api") ? "" : "document",
       ),
       true,

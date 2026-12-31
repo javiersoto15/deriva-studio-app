@@ -13,10 +13,7 @@ function call(host: string, pathname: string) {
   return {
     status: res.status,
     location: res.headers.get("location"),
-    rewrite: res.headers.get("x-middleware-rewrite"),
-    surface: res.headers.get("x-middleware-override-headers")
-      ? res.headers.get("x-middleware-request-x-deriva-surface")
-      : null
+    rewrite: res.headers.get("x-middleware-rewrite")
   };
 }
 
@@ -28,7 +25,6 @@ test("apex /menu-ejecutivo is served, not redirected", () => {
   assert.equal(res.status, 200, "must not be a 302");
   assert.equal(res.location, null, "must not carry a Location header");
   assert.equal(res.rewrite, null, "landing routes pass through, not rewrite");
-  assert.equal(res.surface, "landing");
 });
 
 test("apex /menu-ejecutivo nested paths ride along", () => {
@@ -53,7 +49,6 @@ test("apex /menu is unchanged", () => {
   const res = call("derivastudio.cl", "/menu");
   assert.equal(res.status, 200);
   assert.equal(res.location, null);
-  assert.equal(res.surface, "landing");
 });
 
 test("apex /menu nested detail routes are unchanged", () => {
@@ -99,7 +94,6 @@ test("app subdomain does not allow nested landing paths", () => {
 test("app subdomain companion routes are unchanged", () => {
   const res = call("app.derivastudio.cl", "/cartera");
   assert.equal(res.status, 200);
-  assert.equal(res.surface, "companion");
 });
 
 test("preview and local hosts serve /menu-ejecutivo without gating", () => {
@@ -111,7 +105,6 @@ test("preview and local hosts serve /menu-ejecutivo without gating", () => {
     const res = call(host, "/menu-ejecutivo");
     assert.equal(res.status, 200, host);
     assert.equal(res.location, null, host);
-    assert.equal(res.surface, "landing", host);
   }
 });
 
@@ -138,7 +131,6 @@ test("apex /promo?evento=tgc is served on the landing surface", () => {
   assert.equal(res.status, 200);
   assert.equal(res.location, null);
   assert.equal(res.rewrite, null);
-  assert.equal(res.surface, "landing");
 });
 
 test("app host no longer serves /promo as shared infra", () => {
@@ -152,7 +144,6 @@ test("apex /ruleta is served on the landing surface", () => {
   const res = call("derivastudio.cl", "/ruleta");
   assert.equal(res.status, 200);
   assert.equal(res.location, null);
-  assert.equal(res.surface, "landing");
 });
 
 test("app host does not serve /ruleta", () => {

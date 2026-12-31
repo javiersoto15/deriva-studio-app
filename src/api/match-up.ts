@@ -1,5 +1,8 @@
 import "server-only";
 
+import { fetchBackend, safeErrorMessage } from "../server/backend-fetch";
+import { resolveBackendBaseUrl } from "../server/backend-url";
+
 // Typed client for the public Deriva Match Up campaign endpoint —
 //   `POST /public/campaigns/deriva-match-up/submissions`.
 //
@@ -20,17 +23,6 @@ import "server-only";
 // Like `src/api/reviews.ts`, this never throws on transport/HTTP failure — it
 // returns a typed discriminated result the server action maps to calm UI copy.
 // The raw RUT travels only inside the request body and is never logged here.
-
-// ----- Resolution order matches src/api/reviews.ts --------------------------
-// 1. INTERNAL_API_BASE_URL — server-only private backend address in prod.
-// 2. NEXT_PUBLIC_API_BASE_URL — fallback / dev / preview.
-// 3. http://localhost:8080 — last-resort local dev.
-function resolveBaseUrl(): string {
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
 
 // ----- Request --------------------------------------------------------------
 export type MatchUpRequest = {
@@ -68,43 +60,30 @@ export type SubmitMatchUpResult =
   | { ok: false; kind: "server"; status: number; message?: string }
   | { ok: false; kind: "network"; message?: string };
 
-const REQUEST_TIMEOUT_MS = 8000;
-
 /**
  * POST a Match Up submission. Never throws on transport/HTTP failure — returns
  * a typed `SubmitMatchUpResult` the server action maps to UI copy. Logs nothing
  * about the RUT.
  */
 export async function submitMatchUp(
-  body: MatchUpRequest,
-  init?: { signal?: AbortSignal }
+  body: MatchUpRequest
 ): Promise<SubmitMatchUpResult> {
-  const url = `${resolveBaseUrl()}/public/campaigns/deriva-match-up/submissions`;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  if (init?.signal) {
-    init.signal.addEventListener("abort", () => controller.abort(), { once: true });
-  }
+  const url = `${resolveBackendBaseUrl()}/public/campaigns/deriva-match-up/submissions`;
 
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await fetchBackend(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-      cache: "no-store"
+      body: JSON.stringify(body)
     });
   } catch (error) {
-    clearTimeout(timeout);
     return {
       ok: false,
       kind: "network",
       message: error instanceof Error ? error.message : "network error"
     };
   }
-  clearTimeout(timeout);
 
   if (res.ok) {
     try {
@@ -130,14 +109,5 @@ export async function submitMatchUp(
       return { ok: false, kind: "rate_limited", status: res.status, message };
     default:
       return { ok: false, kind: "server", status: res.status, message };
-  }
-}
-
-async function safeErrorMessage(res: Response): Promise<string | undefined> {
-  try {
-    const data = (await res.json()) as { message?: string; error?: string };
-    return data.message ?? data.error;
-  } catch {
-    return undefined;
   }
 }

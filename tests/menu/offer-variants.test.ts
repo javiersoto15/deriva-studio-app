@@ -10,11 +10,7 @@ import {
   formatWindowTime,
   hasControlledSelection,
   offerShape,
-  offersCollapsible,
-  OFFERS_COLLAPSE_AT,
   resolveComponents,
-  summarizeVariantCount,
-  summarizeWindows,
   type OfferServiceWindow,
   type PublicMenuOffer
 } from "../../src/api/offer-variants";
@@ -22,7 +18,7 @@ import type { Locale } from "../../src/i18n/locale";
 
 // The offer variant work is verified against the three backend draft payloads
 // (13_companion_backend/docs/examples/public-menu-offers, commit de078ae),
-// converted to public shape by scripts/build-offer-fixtures.ts. CartaBody
+// converted to public shape by scripts/build-offer-fixtures.ts. CartaA
 // imports a CSS module that node:test can't load, so — as with the origin
 // pricing tests — these cover the shared decision layer that drives the UI.
 
@@ -209,42 +205,7 @@ test("an open-ended window never invents a closing time", () => {
   assert.ok(!formatWindow(window, "es").includes("21:00"));
 });
 
-test("two windows are summarized by count and day union, never a merged time", () => {
-  const windows = ruta.service_windows as OfferServiceWindow[];
-  assert.equal(windows.length, 2);
-  const summary = summarizeWindows(windows, "es");
-  assert.equal(summary, "2 horarios · Lun a Sáb");
-  // Flattening to a single start time would claim Monday at 18:00.
-  assert.ok(!summary?.includes("18:00"));
-  assert.ok(!summary?.includes("18:30"));
-  assert.equal(summarizeWindows(windows, "en"), "2 times · Mon to Sat");
-  assert.equal(summarizeWindows(windows, "pt-BR"), "2 horários · Seg a Sáb");
-});
-
-test("a single window is summarized in full", () => {
-  assert.equal(
-    summarizeWindows(oficina.service_windows as OfferServiceWindow[], "es"),
-    "Lun a Jue · 08:00–12:00"
-  );
-});
-
-test("an offer with no service windows summarizes to nothing", () => {
-  assert.equal(summarizeWindows(undefined, "es"), null);
-  assert.equal(summarizeWindows([], "es"), null);
-});
-
-// ----- Counts, not prices ---------------------------------------------------
-
-test("multi-variant offers report an option count", () => {
-  assert.equal(summarizeVariantCount(oficina.variants, "es"), "9 opciones");
-  assert.equal(summarizeVariantCount(oficina.variants, "en"), "9 options");
-  assert.equal(summarizeVariantCount(oficina.variants, "pt-BR"), "9 opções");
-  assert.equal(summarizeVariantCount(once.variants, "es"), "3 opciones");
-});
-
-test("a single-variant offer reports no count", () => {
-  assert.equal(summarizeVariantCount(ruta.variants, "es"), null);
-});
+// ----- Prices ---------------------------------------------------------------
 
 test("the decision layer never composes a 'from' price", () => {
   // A range label is a price claim, and price claims are backend-owned. Guard
@@ -297,27 +258,9 @@ test("variant labels are backend-authored in every locale", () => {
 test("an offer with variants but no service windows still renders", () => {
   const noWindows = { ...oficina, service_windows: undefined } as PublicMenuOffer;
   assert.equal(offerShape(noWindows), "variants");
-  assert.equal(summarizeWindows(noWindows.service_windows, "es"), null);
 });
 
 test("a variant with no components resolves to an empty inclusion list", () => {
   assert.deepEqual(resolveComponents(undefined), []);
   assert.deepEqual(commonComponents([{ id: "solo", label: "Solo", price_clp: 5000 }]), []);
-});
-
-// ----- Section-level disclosure threshold ------------------------------------
-
-test("today's production sections stay open at the current threshold", () => {
-  // Live GET /public/menu offer counts on 2026-09-01. Raising the threshold to
-  // 4 is what keeps the shipped carta unchanged until the new offers publish.
-  assert.equal(OFFERS_COLLAPSE_AT, 4);
-  assert.equal(offersCollapsible(3), false, "cafeteria (3 legacy combos) must stay open");
-  assert.equal(offersCollapsible(2), false, "cervezas-cocteles (2 happy hours) must stay open");
-  assert.equal(offersCollapsible(1), false, "desayunos-weekday (1 offer) must stay open");
-});
-
-test("the plate appears once the new offers publish", () => {
-  // Cafeteria gains Oficina Deriva and Ruta de Origen → 5 offers.
-  assert.equal(offersCollapsible(5), true);
-  assert.equal(offersCollapsible(4), true);
 });

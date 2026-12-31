@@ -5,17 +5,13 @@ import {
   redeemWalletReward,
   type WalletRedemption
 } from "../api/wallet-redemptions";
+import { formText } from "../lib/form-data";
 
 export type WalletRedemptionState =
   | { status: "idle" }
   | { status: "locked" }
   | { status: "redeemed"; redemption: WalletRedemption }
   | { status: "error"; message: string };
-
-function field(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
 
 function normalizeManualCode(value: string): string {
   const trimmed = value.trim();
@@ -35,9 +31,9 @@ export async function redeemWalletRewardAction(
   formData: FormData
 ): Promise<WalletRedemptionState> {
   if (!(await isStaffUnlocked())) return { status: "locked" };
-  const token = field(formData, "token");
-  const shortCode = normalizeManualCode(field(formData, "short_code"));
-  const reason = field(formData, "reason");
+  const token = formText(formData, "token");
+  const shortCode = normalizeManualCode(formText(formData, "short_code"));
+  const reason = formText(formData, "reason");
 
   const result = await redeemWalletReward({
     token: token || undefined,

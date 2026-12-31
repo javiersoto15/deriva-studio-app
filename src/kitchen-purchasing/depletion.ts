@@ -7,6 +7,7 @@
 //  - observed = opening + received + transfer_in − transfer_out − supplier_returns − closing,
 //    only when all six are known; expected = known recipe use + waste + staff_use.
 //  - quantities match ^\d+(\.\d{1,3})?$ ; stock_item_id is unique per request.
+import { santiagoDay } from "../lib/santiago";
 import type { HistoryEntry } from "../kitchen-stock/types";
 import type { ContributionReport, ContributionInput, Ingredient } from "./types";
 
@@ -125,9 +126,8 @@ export function unitDrift(rows: StockDraftRow[], catalog: Ingredient[]): { row: 
 }
 
 // ---------- ledger evidence (read-only) ----------
-const SANTIAGO = "America/Santiago";
 export function santiagoDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: SANTIAGO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  return santiagoDay(new Date(iso));
 }
 
 /** Physical counts the operator can pick for opening/closing: set or create with a known after. */

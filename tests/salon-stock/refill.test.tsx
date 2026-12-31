@@ -13,7 +13,6 @@ import {
   confirmedItems,
   normalizeRefillResult,
   refillLines,
-  unlinkedFridgeItems,
   type RefillRow,
   type StockObservation,
 } from "../../src/salon-stock/operations";
@@ -21,6 +20,7 @@ import { readPending, writePending } from "../../src/salon-stock/pending";
 import { POST as refillPOST } from "../../app/api/salon-stock/refills/route";
 import { POST as refillPreviewPOST } from "../../app/api/salon-stock/refills/preview/route";
 import type { Location, Movement, SalonItem } from "../../src/salon-stock/types";
+import { memoryStorage } from "./fixtures";
 
 const item = (
   id: string,
@@ -70,7 +70,6 @@ test("refill lines: every fridge item; unlinked ones carry no source (count only
       ["salon_ft", "salon_st"],
     ],
   );
-  assert.deepEqual(unlinkedFridgeItems(items, links).map((i) => i.id), ["salon_fg"]);
 });
 
 test("refill check: blank is untouched, count alone is valid, refill needs count + Bodega", () => {
@@ -247,12 +246,7 @@ test("refill commit: one transfer id and a count/out/in triple per row", () => {
 });
 
 test("pending refill survives reload exactly; tampered rows are refused", () => {
-  const map = new Map<string, string>();
-  const s = {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
+  const { map, storage: s } = memoryStorage();
   const pending = { kind: "refill" as const, payload: { request_id: "same-id", rows: [row] } };
   writePending(s, "u", pending);
   assert.deepEqual(readPending(s, "u"), pending);
@@ -406,6 +400,7 @@ test("refresh-failure fallback installs only final refill items, never the pre-r
       [row],
       false,
     );
+    // Last write per id wins in install(): the fridge must end at the final 9.
     const installed = confirmedItems("refill", r);
     assert.deepEqual(
       installed.map((i) => [i.id, i.quantity]),
@@ -414,9 +409,6 @@ test("refresh-failure fallback installs only final refill items, never the pre-r
         ["salon_fc", "9"],
       ],
     );
-    // Last write per id wins in install(): the fridge must end at the final 9.
-    const last = new Map(installed.map((i) => [i.id, i.quantity]));
-    assert.equal(last.get("salon_fc"), "9");
   }
   // Counts still install their observed item.
   const counted = confirmedItems("count", {

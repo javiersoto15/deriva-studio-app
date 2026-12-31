@@ -55,10 +55,6 @@ export function SalesView({
   return <SalesInbox api={api} onOpen={onOpen} />;
 }
 
-export function importStatus(imp: SalesImport): string {
-  return isReviewed(imp) ? `Revisada el ${momentLabel(imp.reviewed_at)}` : "Sin revisión guardada";
-}
-
 function SalesInbox({ api, onOpen }: { api: PurchasingAPI; onOpen: (id: string) => void }) {
   const [imports, setImports] = useState<SalesImport[] | null>(null);
   const [error, setError] = useState("");
@@ -93,7 +89,7 @@ function SalesInbox({ api, onOpen }: { api: PurchasingAPI; onOpen: (id: string) 
                     <strong>{dateLabel(imp.from)} – {dateLabel(imp.to)}</strong>
                     <span className="kp-small kp-muted">cargada el {momentLabel(imp.created_at)} · {es.format(imp.line_count)} filas</span>
                   </span>
-                  <span className={`kp-chip ${isReviewed(imp) ? "kp-chip--ok" : "kp-chip--attention"}`}>{importStatus(imp)}</span>
+                  <span className={`kp-chip ${isReviewed(imp) ? "kp-chip--ok" : "kp-chip--attention"}`}>{isReviewed(imp) ? `Revisada el ${momentLabel(imp.reviewed_at)}` : "Sin revisión guardada"}</span>
                 </button>
               </li>
             ))}

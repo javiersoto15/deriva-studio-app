@@ -46,11 +46,6 @@ async function CartaContent({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const puerta = Array.isArray(params.puerta) ? params.puerta[0] : params.puerta;
   const menu = await getLivePublicMenuView({ locale: backendLocale });
-  // The pricing embargo lifted on 2026-05-17 (PRICING_OPEN_AT), so the gate is
-  // permanently open. Dropping the Date.now() comparison also drops the
-  // `await connection()` it required under Cache Components — the cookie reads
-  // above already make this subtree dynamic.
-  const showPrices = true;
 
   if (!menu) {
     return (
@@ -64,7 +59,7 @@ async function CartaContent({ searchParams }: { searchParams: SearchParams }) {
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildMenuGraph(menu, showPrices)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildMenuGraph(menu)) }}
       />
       <CartaA menu={menu} locale={uiLocale} initialView={parseView(puerta)} />
     </>

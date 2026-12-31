@@ -5,26 +5,25 @@ import {
   getEditionMark,
   getEditionMarkUppercase,
   getEditionParts,
-  getSeason,
   getSeasonLabel
 } from "../../src/lib/edition";
 
 // Southern-hemisphere astronomical seasons on the Santiago calendar.
 test("season boundaries follow equinoxes and solstices", () => {
-  assert.equal(getSeason(new Date("2026-03-19T12:00:00-03:00")), "verano");
-  assert.equal(getSeason(new Date("2026-03-20T12:00:00-03:00")), "otono");
-  assert.equal(getSeason(new Date("2026-06-20T12:00:00-04:00")), "otono");
-  assert.equal(getSeason(new Date("2026-06-21T12:00:00-04:00")), "invierno");
-  assert.equal(getSeason(new Date("2026-09-21T12:00:00-03:00")), "invierno");
-  assert.equal(getSeason(new Date("2026-09-22T12:00:00-03:00")), "primavera");
-  assert.equal(getSeason(new Date("2026-12-20T12:00:00-03:00")), "primavera");
-  assert.equal(getSeason(new Date("2026-12-21T12:00:00-03:00")), "verano");
-  assert.equal(getSeason(new Date("2027-01-15T12:00:00-03:00")), "verano");
+  assert.equal(getSeasonLabel(new Date("2026-03-19T12:00:00-03:00")), "Verano 2026");
+  assert.equal(getSeasonLabel(new Date("2026-03-20T12:00:00-03:00")), "Otoño 2026");
+  assert.equal(getSeasonLabel(new Date("2026-06-20T12:00:00-04:00")), "Otoño 2026");
+  assert.equal(getSeasonLabel(new Date("2026-06-21T12:00:00-04:00")), "Invierno 2026");
+  assert.equal(getSeasonLabel(new Date("2026-09-21T12:00:00-03:00")), "Invierno 2026");
+  assert.equal(getSeasonLabel(new Date("2026-09-22T12:00:00-03:00")), "Primavera 2026");
+  assert.equal(getSeasonLabel(new Date("2026-12-20T12:00:00-03:00")), "Primavera 2026");
+  assert.equal(getSeasonLabel(new Date("2026-12-21T12:00:00-03:00")), "Verano 2026");
+  assert.equal(getSeasonLabel(new Date("2027-01-15T12:00:00-03:00")), "Verano 2027");
 });
 
 test("uses the Santiago day, not UTC", () => {
   // 23:30 Sept 21 in Santiago is already Sept 22 in UTC.
-  assert.equal(getSeason(new Date("2026-09-21T23:30:00-03:00")), "invierno");
+  assert.equal(getSeasonLabel(new Date("2026-09-21T23:30:00-03:00")), "Invierno 2026");
 });
 
 test("labels are localized and carry the year", () => {

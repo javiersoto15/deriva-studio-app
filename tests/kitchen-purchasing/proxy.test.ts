@@ -91,8 +91,8 @@ test("backend conflicts, Retry-After and bodies pass through; network loss becom
 
 test("purchasing pages and API bypass the service worker; CSP allows blob: frames for the PDF preview", () => {
   for (const p of ["/compras-cocina", "/admin/compras-cocina", "/api/kitchen-purchasing/invoices"])
-    assert.equal(isStockNetworkOnlyRequest(p, "GET", p.startsWith("/api") ? "" : "document"), true, p);
-  assert.match(buildCsp("nonce"), /frame-src 'self' blob:/);
+    assert.equal(isStockNetworkOnlyRequest(p, p.startsWith("/api") ? "" : "document"), true, p);
+  assert.match(buildCsp(), /frame-src 'self' blob:/);
 });
 
 test("costos de carta routes are read-only and allow-list their query", () => {

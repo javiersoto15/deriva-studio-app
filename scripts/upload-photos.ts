@@ -18,28 +18,10 @@
 
 import sharp from "sharp";
 import { promises as fs } from "node:fs";
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
 import path from "node:path";
+import { FORMATS, upload, type UploadFile, VERSION_PREFIX, WIDTHS } from "./photo-bucket";
 
-const BUCKET = "deriva-photos";
-const VERSION_PREFIX = "v2";
 const CDN_HOST = "media.derivastudio.cl";
-const WIDTHS = [480, 960, 1440, 1920] as const;
-const FORMATS = [
-  { ext: "avif", mime: "image/avif", quality: 55 },
-  { ext: "webp", mime: "image/webp", quality: 75 },
-  { ext: "jpg", mime: "image/jpeg", quality: 82 }
-] as const;
-
-type GeneratedFile = {
-  slug: string;
-  width: number;
-  format: (typeof FORMATS)[number]["ext"];
-  buffer: Buffer;
-  contentType: string;
-};
-
 type ManifestEntry = {
   slug: string;
   /** Source aspect: width / height. */
@@ -51,14 +33,14 @@ type ManifestEntry = {
 async function generateVariants(
   masterPath: string,
   slug: string
-): Promise<{ files: GeneratedFile[]; aspect: number }> {
+): Promise<{ files: UploadFile[]; aspect: number }> {
   const master = sharp(masterPath, { failOn: "none" });
   const meta = await master.metadata();
   if (!meta.width || !meta.height) {
     throw new Error(`${slug}: cannot read dimensions`);
   }
   const aspect = meta.width / meta.height;
-  const files: GeneratedFile[] = [];
+  const files: UploadFile[] = [];
   for (const targetWidth of WIDTHS) {
     // Don't upscale: clamp the variant to the source width.
     const w = Math.min(targetWidth, meta.width);
@@ -75,45 +57,6 @@ async function generateVariants(
     }
   }
   return { files, aspect };
-}
-
-function runGcloud(args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn("gcloud", args, { stdio: ["ignore", "ignore", "pipe"] });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`gcloud exited ${code}: ${stderr.trim()}`));
-    });
-  });
-}
-
-async function upload(file: GeneratedFile): Promise<void> {
-  const key = `${VERSION_PREFIX}/${file.slug}-${file.width}.${file.format}`;
-  // Write to a temp file, then `gcloud storage cp` it. We set the
-  // metadata flags directly on the cp call so the object lands with the
-  // right Content-Type + Cache-Control on first upload.
-  const tmp = path.join(tmpdir(), `deriva-upload-${process.pid}-${Date.now()}-${path.basename(key)}`);
-  await fs.writeFile(tmp, file.buffer);
-  try {
-    await runGcloud([
-      "storage",
-      "cp",
-      tmp,
-      `gs://${BUCKET}/${key}`,
-      `--content-type=${file.contentType}`,
-      "--cache-control=public, max-age=300",
-      "--quiet"
-    ]);
-  } finally {
-    await fs.unlink(tmp).catch(() => undefined);
-  }
-  const kb = (file.buffer.length / 1024).toFixed(0);
-  console.log(`  ✓ ${key.padEnd(40)} ${kb} KB`);
 }
 
 async function writeManifest(entries: ManifestEntry[]): Promise<void> {
@@ -154,7 +97,7 @@ async function writeManifest(entries: ManifestEntry[]): Promise<void> {
   console.log("✓ wrote src/data/photos.ts");
 }
 
-async function writeLocal(file: GeneratedFile): Promise<void> {
+async function writeLocal(file: UploadFile): Promise<void> {
   const key = `${VERSION_PREFIX}/${file.slug}-${file.width}.${file.format}`;
   const target = path.join("public/photos", key);
   await fs.mkdir(path.dirname(target), { recursive: true });

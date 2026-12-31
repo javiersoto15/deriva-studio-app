@@ -1,16 +1,10 @@
 "use client";
-import type { BeanItem, Mode } from "../../../../src/bean-stock/types";
+import type { BeanItem, MenuItem, Mode } from "../../../../src/bean-stock/types";
 import {
   parseKilograms,
   previewQuantity,
 } from "../../../../src/bean-stock/model";
 
-type MenuItem = {
-  id: string;
-  name: string;
-  available: boolean;
-  origin_ids: string[];
-};
 export const kgLabel = (kg: string | null) =>
   kg === null ? "Sin contar" : `${kg.replace(".", ",")} kg`;
 export function StockSections({

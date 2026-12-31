@@ -26,7 +26,7 @@ test("development emulator CSP admits the configured loopback origin", () => {
   env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST = "http://127.0.0.1:19099";
   try {
     assert.equal(firebaseAuthEmulatorOrigin(), "http://127.0.0.1:19099");
-    const csp = buildCsp("test-nonce");
+    const csp = buildCsp();
     assert.match(csp, /connect-src[^;]*http:\/\/127\.0\.0\.1:19099/);
     assert.match(csp, /connect-src[^;]*ws:\/\/127\.0\.0\.1:19099/);
   } finally {
@@ -40,12 +40,12 @@ test("the emulator CSP allowlist rejects public hosts and stays off in productio
   env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST = "https://auth.example.com";
   try {
     assert.equal(firebaseAuthEmulatorOrigin(), null);
-    assert.doesNotMatch(buildCsp("test-nonce"), /auth\.example\.com/);
+    assert.doesNotMatch(buildCsp(), /auth\.example\.com/);
 
     env.NODE_ENV = "production";
     env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST = "http://127.0.0.1:19099";
     assert.equal(firebaseAuthEmulatorOrigin(), null);
-    assert.doesNotMatch(buildCsp("test-nonce"), /127\.0\.0\.1:19099/);
+    assert.doesNotMatch(buildCsp(), /127\.0\.0\.1:19099/);
   } finally {
     restoreEnv();
   }

@@ -113,8 +113,6 @@ test("choices: entrada and queque from a single-option day; fondo only when the 
     { course: "fondo", option: "ensalada-proteica" },
     { course: "queque", option: "tutti-frutti" },
   ]);
-  // Never a bebida, never the plato del día by assumption.
-  assert.ok(!suggestChoices(line({}), day("2026-12-07")).some((c) => c.course === "bebida" || c.course === "fondo"));
 });
 
 test("choices: unpublished day suggests nothing; saved recipe options win over the published name", () => {

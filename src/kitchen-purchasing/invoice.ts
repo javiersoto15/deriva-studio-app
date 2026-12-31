@@ -1,11 +1,10 @@
 // Invoice line-review model (handoff §4–§5). Pure functions only.
 // The client mirrors backend validation to explain what is missing BEFORE a
 // PATCH; the backend stays authoritative and its codes win on conflict.
-import { compareDelivery, normalizeUnit, receiptUnitCost } from "./receipts";
+import { compareDelivery, fraction, normalizeUnit, receiptUnitCost } from "./receipts";
 import type { Invoice, InvoiceHeader, InvoiceLine, InvoiceReview, ReceiptLine, ReviewLine } from "./types";
 
 export type Decision = NonNullable<ReviewLine["decision"]>;
-export type StockAction = NonNullable<ReviewLine["stock_action"]>;
 
 /** Editable line. `decision` is null until the operator explicitly chooses. */
 export type LineDraft = Omit<ReviewLine, "decision"> & {
@@ -21,17 +20,10 @@ export type LineDraft = Omit<ReviewLine, "decision"> & {
 export type HeaderDraft = InvoiceHeader & { verified: string[] };
 
 // ---------- exact decimal helpers (backend quantities are milli-precision) ----------
-function toFraction(value: string): [bigint, bigint] | null {
-  const m = value.trim().match(/^(\d+)(?:\.(\d+))?$/);
-  if (!m) return null;
-  const frac = m[2] ?? "";
-  return [BigInt(m[1] + frac), 10n ** BigInt(frac.length)];
-}
-
 /** Exact a × b, rendered with ≤3 decimals; null if not representable or invalid. */
 export function multiplyDecimal(a: string, b: string): string | null {
-  const x = toFraction(a);
-  const y = toFraction(b);
+  const x = fraction(a);
+  const y = fraction(b);
   if (!x || !y) return null;
   const num = x[0] * y[0];
   const den = x[1] * y[1];
@@ -44,17 +36,17 @@ export function multiplyDecimal(a: string, b: string): string | null {
 }
 
 export function sameQuantity(a: string | undefined, b: string | undefined): boolean {
-  const x = a ? toFraction(a) : null;
-  const y = b ? toFraction(b) : null;
+  const x = a ? fraction(a) : null;
+  const y = b ? fraction(b) : null;
   if (!x || !y) return false;
   return x[0] * y[1] === y[0] * x[1];
 }
 
 const positive = (q: string | undefined) => {
-  const f = q ? toFraction(q) : null;
+  const f = q ? fraction(q) : null;
   return Boolean(f && f[0] > 0n);
 };
-const validQuantity = (q: string | undefined) => q !== undefined && q !== "" && toFraction(q) !== null;
+const validQuantity = (q: string | undefined) => q !== undefined && q !== "" && fraction(q) !== null;
 
 // ---------- draft construction ----------
 export function headerDraft(invoice: Invoice): HeaderDraft {
@@ -119,12 +111,6 @@ export function addedLine(existing: LineDraft[]): LineDraft {
     verified: true,
     added: true,
   };
-}
-
-/** Apply a fixed conversion: invoiced stock quantity = purchased units × factor. */
-export function withConversion(line: LineDraft, extractedQuantity: string | undefined, conversion: string): LineDraft {
-  const invoiced = extractedQuantity ? multiplyDecimal(extractedQuantity, conversion) : null;
-  return { ...line, conversion, conversionMode: "fixed", invoiced_quantity: invoiced ?? line.invoiced_quantity };
 }
 
 // ---------- validation mirror ----------
@@ -223,14 +209,11 @@ export function reconcile(header: InvoiceHeader, lines: LineDraft[]): Reconcilia
 // ---------- payload ----------
 export function buildInvoiceReview(revision: number, header: HeaderDraft, lines: LineDraft[]): InvoiceReview {
   const { verified: _v, ...cleanHeader } = header;
-  void _v;
   return {
     expected_revision: revision,
     header: cleanHeader,
     lines: lines.map((l) => {
       const { conversionMode, verified, added, decision, ...rest } = l;
-      void verified;
-      void added;
       const out: ReviewLine = { ...rest, decision: decision ?? "confirm" };
       if (conversionMode === "measured") delete out.conversion;
       if (decision === "exclude") {
@@ -255,11 +238,7 @@ export function buildInvoiceReview(revision: number, header: HeaderDraft, lines:
       delete out.billed_quantity;
       delete out.delivery_confirmed;
       if (!out.save_mapping) delete out.save_mapping;
-      for (const k of Object.keys(out) as (keyof ReviewLine)[])
-        if (out[k] === undefined || out[k] === "") delete out[k];
-      // received_quantity "0" is meaningful; keep it even though it is falsy-looking.
-      if (l.received_quantity === "0") out.received_quantity = "0";
-      return out;
+      return stripEmpty(out);
     }),
   };
 }

@@ -8,12 +8,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ItemPriceRow,
   OriginPriceList,
+  itemPriceLabel
+} from "../../app/(companion)/carta/[id]/_components/OriginPriceList";
+import {
   groupByTier,
   hasMultipleOriginPrices,
-  itemPriceLabel,
   renderableOrigins,
   type PricedOrigin
-} from "../../app/(companion)/carta/[id]/_components/OriginPriceList";
+} from "../../src/api/origin-pricing";
 
 // Backend-shaped fixture. Every value here stands in for a `GET /menu/items/{id}`
 // response — the point of these tests is that the frontend renders it verbatim

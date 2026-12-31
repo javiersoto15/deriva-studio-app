@@ -22,7 +22,6 @@ import type {
   Problem,
   PurchaseMapping,
   PurchasePrice,
-  Receipt,
   ReceiptCandidates,
   ReceiptList,
   Recipe,
@@ -102,7 +101,6 @@ export async function request<T>(
   let response: Response;
   try {
     const { base = API_BASE, timeoutMs: _t, ...rest } = init;
-    void _t;
     response = await fetch(base + path, {
       ...rest,
       signal: controller.signal,
@@ -220,7 +218,6 @@ export const purchasingAPI = {
   // Kitchen deliveries (read-only here; kitchen records them in Stock de cocina).
   receipts: (before?: string, limit = 50) =>
     request<ReceiptList>(`/receipts?limit=${limit}${before ? "&before=" + id(before) : ""}`, { base: "/api/kitchen-stock" }),
-  receipt: (receiptId: string) => request<Receipt>(`/receipts/${id(receiptId)}`, { base: "/api/kitchen-stock" }),
   // Recipes and portions
   listRecipes: (serviceDate: string) =>
     request<{ recipes: Recipe[] }>(`/recipes?service_date=${serviceDate}`),

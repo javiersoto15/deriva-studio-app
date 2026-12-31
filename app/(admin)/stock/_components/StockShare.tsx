@@ -1,29 +1,15 @@
 "use client";
 
-import { buildWhatsAppShareUrl, formatStockShare } from "../../../../src/stock/share";
+import { whatsappUrl } from "../../../../src/lib/whatsapp";
+import { formatStockShare, missingItemsLine } from "../../../../src/stock/share";
 import type { StockSnapshot } from "../../../../src/stock/types";
+import { CloseButton } from "./CloseButton";
 import { formatClock, formatHeaderDate } from "./format";
 
 export type StockShareState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; snapshot: StockSnapshot; readAt: Date; depletedIds: ReadonlySet<string>; copied: boolean; copyError: string };
-
-function CloseButton({ onClose }: { onClose: () => void }) {
-  return (
-    <button type="button" className="stock-icon-button" onClick={onClose} aria-label="Cerrar">
-      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    </button>
-  );
-}
-
-function unknownSummary(count: number): string {
-  return count === 1
-    ? "1 artículo sin contar, no incluido."
-    : `${new Intl.NumberFormat("es-CL").format(count)} artículos sin contar, no incluidos.`;
-}
 
 export function StockShare(props: {
   state: StockShareState;
@@ -74,7 +60,7 @@ export function StockShare(props: {
             <div className="stock-share__empty" role="status">
               <strong>No hay artículos con stock ni recién agotados para compartir.</strong>
               <span>Cuenta al menos un artículo para preparar un mensaje.</span>
-              {preview.uncountedCount > 0 && <span>{unknownSummary(preview.uncountedCount)}</span>}
+              {preview.uncountedCount > 0 && <span>{missingItemsLine(preview.uncountedCount)}</span>}
             </div>
           )}
 
@@ -98,7 +84,7 @@ export function StockShare(props: {
             {canShare ? (
               <a
                 className="stock-button stock-share__whatsapp"
-                href={buildWhatsAppShareUrl(shareMessage)}
+                href={whatsappUrl(shareMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
               >

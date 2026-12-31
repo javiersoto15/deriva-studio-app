@@ -40,15 +40,12 @@ export type MenuItem = {
   meta?: DietaryTag;
   priceClp?: number;
   priceLabel?: string;
-  signature?: boolean;
-  tastingNote?: string;
   unavailable?: boolean;
   schedule?: readonly Schedule[];
 };
 
 export type MenuAddons = {
   label: string;
-  hint?: string;
   chips: string[];
 };
 
@@ -69,38 +66,85 @@ export type MenuSection = {
   numeral: string;
   title: string;
   italicWord?: string;
-  fullItalic?: boolean;
   emphasis: "hero" | "primary" | "utility";
   lede: string;
-  ledeItalic?: boolean;
   serviceWindow?: string;
-  // When `addons` is set, by default they render after all subgroups. Set
-  // this to a subgroup id (e.g. "infusiones") to render the addons just
-  // before that subgroup — useful when addons apply only to the preceding
-  // subgroups (Cafetería: Extras/Leches apply to coffee, not to Té).
-  addonsBefore?: string;
   schedule?: readonly Schedule[];
-  // Overrides the "N ítems" count chip in the section header — used by the
-  // Menu Ejecutivo to show "HOY · MIÉ 20 MAY" instead of an item count.
-  countOverride?: string;
   items?: MenuItem[];
   subgroups?: MenuSubgroup[];
   addons?: MenuAddons | MenuAddons[];
 };
 
-// Prices stay hidden on the public carta until the apertura pricing reveal.
-// Sunday 2026-05-17 00:00 America/Santiago (UTC-4 in May, post-DST).
-export const PRICING_OPEN_AT = new Date("2026-05-17T00:00:00-04:00");
+// The same breakfasts run on weekdays and weekends.
+const BREAKFAST_ITEMS: MenuItem[] = [
+  {
+    id: "campesino",
+    name: "Desayuno Campesino",
+    priceClp: 11900,
+    description:
+      "Dos huevos a elección con tocino crocante y tostadas de masa madre."
+  },
+  {
+    id: "bowl-natural",
+    name: "Bowl Natural",
+    meta: "Vegetariano",
+    priceClp: 10900,
+    description:
+      "Yogurt natural, granola crocante, fruta de estación y miel. Acompañado de croissant."
+  },
+  {
+    id: "dulce-deriva",
+    name: "Desayuno Dulce Deriva",
+    meta: "Vegetariano",
+    priceClp: 9900,
+    description:
+      "French toast dorado con fruta de estación, miel o mermelada y mantequilla."
+  },
+  {
+    id: "huevos-pochados",
+    name: "Huevos Pochados Deriva",
+    meta: "Vegetariano · base",
+    priceClp: 9900,
+    description:
+      "Huevos pochados sobre masa madre, palta, tomate asado, hojas verdes y limoneta. Yema cremosa de firma."
+  },
+  {
+    id: "brunch",
+    name: "Brunch Deriva Studio",
+    meta: "Full size · 1 pax",
+    priceClp: 16900,
+    description:
+      "Brunch abundante para una persona que reúne las tres líneas de desayuno: huevos a elección con tocino crocante, tostadas de masa madre, yogurt con granola y fruta de estación, y french toast."
+  }
+];
+
+const BREAKFAST_ADDONS: MenuAddons = {
+  label: "+ Agregados",
+  chips: [
+    "Mantequilla",
+    "Queso",
+    "Jamón",
+    "Palta",
+    "Tomate",
+    "Salmón gravlax",
+    "Coppa",
+    "Tocino extra",
+    "Huevo"
+  ]
+};
+
+const BREAD_ADDONS: MenuAddons = {
+  label: "+ Agregados al pan",
+  chips: ["Pesto", "Tomate cherry"]
+};
 
 export const menuSections: MenuSection[] = [
   {
     id: "cafeteria",
     numeral: "00",
     title: "Cafetería",
-    fullItalic: true,
     emphasis: "hero",
     lede: "Espresso, filtrados y bebidas con café. Grano de especialidad, tostado para mesa.",
-    ledeItalic: true,
     subgroups: [
       {
         id: "espresso",
@@ -112,9 +156,7 @@ export const menuSections: MenuSection[] = [
             meta: "Doble · 60 ml",
             priceClp: 3000,
             description:
-              "Cuerpo redondo y dulzor de caramelo claro. Receta de la casa, recalibrada a diario.",
-            tastingNote:
-              "Notas: panela, almendra tostada y final corto de cacao. Origen rotativo, pregunta al barista."
+              "Cuerpo redondo y dulzor de caramelo claro. Receta de la casa, recalibrada a diario."
           },
           {
             id: "cortado",
@@ -162,7 +204,6 @@ export const menuSections: MenuSection[] = [
         ],
         addons: {
           label: "+ Syrups",
-          hint: "Se agregan a cortado, flat white, cappuccino, latte o mocha.",
           chips: [
             "Vainilla",
             "Vainilla sin azúcar",
@@ -250,16 +291,13 @@ export const menuSections: MenuSection[] = [
         ]
       }
     ],
-    addonsBefore: "infusiones",
     addons: [
       {
         label: "+ Extras",
-        hint: "Extra shot de espresso disponible en cualquier café de la Cafetería.",
         chips: ["Extra shot"]
       },
       {
         label: "+ Leches",
-        hint: "Elige tu leche para cualquier café con leche.",
         chips: ["Entera", "Descremada", "Avena"]
       }
     ]
@@ -274,135 +312,20 @@ export const menuSections: MenuSection[] = [
     serviceWindow: "Desayuno 08:00 – 11:30 · Once 17:00 hasta cierre",
     lede:
       "Los desayunos incluyen café y jugo natural. La once incluye café y un dulce del mostrador. El Brunch reúne la línea completa en porciones para compartir.",
-    items: [
-      {
-        id: "campesino",
-        name: "Desayuno Campesino",
-        priceClp: 11900,
-        signature: true,
-        description:
-          "Dos huevos a elección con tocino crocante y tostadas de masa madre."
-      },
-      {
-        id: "bowl-natural",
-        name: "Bowl Natural",
-        meta: "Vegetariano",
-        priceClp: 10900,
-        description:
-          "Yogurt natural, granola crocante, fruta de estación y miel. Acompañado de croissant."
-      },
-      {
-        id: "dulce-deriva",
-        name: "Desayuno Dulce Deriva",
-        meta: "Vegetariano",
-        priceClp: 9900,
-        description:
-          "French toast dorado con fruta de estación, miel o mermelada y mantequilla."
-      },
-      {
-        id: "huevos-pochados",
-        name: "Huevos Pochados Deriva",
-        meta: "Vegetariano · base",
-        priceClp: 9900,
-        signature: true,
-        description:
-          "Huevos pochados sobre masa madre, palta, tomate asado, hojas verdes y limoneta. Yema cremosa de firma."
-      },
-      {
-        id: "brunch",
-        name: "Brunch Deriva Studio",
-        meta: "Full size · 1 pax",
-        priceClp: 16900,
-        signature: true,
-        description:
-          "Brunch abundante para una persona que reúne las tres líneas de desayuno: huevos a elección con tocino crocante, tostadas de masa madre, yogurt con granola y fruta de estación, y french toast."
-      },
-    ],
-    addons: {
-      label: "+ Agregados",
-      hint: "Mantequilla sin costo. Otros agregados con cargo según opción.",
-      chips: [
-        "Mantequilla",
-        "Queso",
-        "Jamón",
-        "Palta",
-        "Tomate",
-        "Salmón gravlax",
-        "Coppa",
-        "Tocino extra",
-        "Huevo"
-      ]
-    }
+    items: BREAKFAST_ITEMS,
+    addons: BREAKFAST_ADDONS
   },
   {
     id: "desayunos-weekday",
     numeral: "01",
     title: "Desayunos.",
-    fullItalic: true,
     emphasis: "primary",
     schedule: ["weekday"],
     serviceWindow: "Servicio 08:00 – 12:00",
     lede:
       "Los desayunos incluyen café y jugo natural. El Brunch reúne la línea completa en porciones para compartir.",
-    items: [
-      {
-        id: "campesino",
-        name: "Desayuno Campesino",
-        priceClp: 11900,
-        signature: true,
-        description:
-          "Dos huevos a elección con tocino crocante y tostadas de masa madre."
-      },
-      {
-        id: "bowl-natural",
-        name: "Bowl Natural",
-        meta: "Vegetariano",
-        priceClp: 10900,
-        description:
-          "Yogurt natural, granola crocante, fruta de estación y miel. Acompañado de croissant."
-      },
-      {
-        id: "dulce-deriva",
-        name: "Desayuno Dulce Deriva",
-        meta: "Vegetariano",
-        priceClp: 9900,
-        description:
-          "French toast dorado con fruta de estación, miel o mermelada y mantequilla."
-      },
-      {
-        id: "huevos-pochados",
-        name: "Huevos Pochados Deriva",
-        meta: "Vegetariano · base",
-        priceClp: 9900,
-        signature: true,
-        description:
-          "Huevos pochados sobre masa madre, palta, tomate asado, hojas verdes y limoneta. Yema cremosa de firma."
-      },
-      {
-        id: "brunch",
-        name: "Brunch Deriva Studio",
-        meta: "Full size · 1 pax",
-        priceClp: 16900,
-        signature: true,
-        description:
-          "Brunch abundante para una persona que reúne las tres líneas de desayuno: huevos a elección con tocino crocante, tostadas de masa madre, yogurt con granola y fruta de estación, y french toast."
-      }
-    ],
-    addons: {
-      label: "+ Agregados",
-      hint: "Mantequilla sin costo. Otros agregados con cargo según opción.",
-      chips: [
-        "Mantequilla",
-        "Queso",
-        "Jamón",
-        "Palta",
-        "Tomate",
-        "Salmón gravlax",
-        "Coppa",
-        "Tocino extra",
-        "Huevo"
-      ]
-    }
+    items: BREAKFAST_ITEMS,
+    addons: BREAKFAST_ADDONS
   },
   {
     id: "croissants",
@@ -432,11 +355,7 @@ export const menuSections: MenuSection[] = [
         description: "Croissant con jamón y queso, con opción de tomate asado o pesto."
       }
     ],
-    addons: {
-      label: "+ Agregados al pan",
-      hint: "Suma a cualquier sándwich, tostada o focaccia.",
-      chips: ["Pesto", "Tomate cherry"]
-    }
+    addons: BREAD_ADDONS
   },
   {
     id: "baguettes",
@@ -462,11 +381,7 @@ export const menuSections: MenuSection[] = [
         description: "Baguette vegetariana con crema de zapallo, verduras asadas, hojas verdes y limoneta."
       }
     ],
-    addons: {
-      label: "+ Agregados al pan",
-      hint: "Suma a cualquier sándwich, tostada o focaccia.",
-      chips: ["Pesto", "Tomate cherry"]
-    }
+    addons: BREAD_ADDONS
   },
   {
     id: "tostadas",
@@ -497,11 +412,7 @@ export const menuSections: MenuSection[] = [
           "Dos tostadas de masa madre a elección, con un agregado libre: tomate, huevos, jamón o palta."
       }
     ],
-    addons: {
-      label: "+ Agregados al pan",
-      hint: "Suma a cualquier sándwich, tostada o focaccia.",
-      chips: ["Pesto", "Tomate cherry"]
-    }
+    addons: BREAD_ADDONS
   },
   {
     id: "focaccias",
@@ -525,21 +436,15 @@ export const menuSections: MenuSection[] = [
         description: "Focaccia con pastrami, tomate fresco, rúcula, mix de queso crema y pepino, y mayo."
       }
     ],
-    addons: {
-      label: "+ Agregados al pan",
-      hint: "Suma a cualquier sándwich, tostada o focaccia.",
-      chips: ["Pesto", "Tomate cherry"]
-    }
+    addons: BREAD_ADDONS
   },
   {
     id: "cocina",
     numeral: "06",
     title: "Cocina",
-    fullItalic: true,
     emphasis: "hero",
     serviceWindow: "Servicio 13:00 – 17:00",
     lede: "Entradas y fondos preparados al momento, materia prima de temporada.",
-    ledeItalic: true,
     subgroups: [
       {
         id: "entradas",
@@ -580,7 +485,6 @@ export const menuSections: MenuSection[] = [
             name: "Sobrecostilla Braseada",
             meta: "Cocción lenta",
             priceClp: 13900,
-            signature: true,
             description: "Sobrecostilla de cocción lenta con reducción de jugos, risotto de azafrán y setas."
           },
           {
@@ -627,7 +531,6 @@ export const menuSections: MenuSection[] = [
     id: "menu-ejecutivo",
     numeral: "07",
     title: "Menu Ejecutivo.",
-    fullItalic: true,
     emphasis: "primary",
     schedule: ["weekday"],
     serviceWindow: "13:00 – 16:00 · LUN A VIE",
@@ -637,7 +540,6 @@ export const menuSections: MenuSection[] = [
     id: "onces",
     numeral: "08",
     title: "Onces.",
-    fullItalic: true,
     emphasis: "primary",
     schedule: ["weekday"],
     serviceWindow: "Servicio 17:00 hasta cierre",
@@ -648,7 +550,6 @@ export const menuSections: MenuSection[] = [
         id: "once-deriva",
         name: "Once Deriva",
         priceClp: 10900,
-        signature: true,
         description:
           "Café del día, focaccia a elección de la carta y un dulce del mostrador. Nuestro 11 Deriva para cerrar la jornada."
       },

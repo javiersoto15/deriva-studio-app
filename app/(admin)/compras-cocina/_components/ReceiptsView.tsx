@@ -5,15 +5,11 @@ import { DOCUMENT_TYPES, errorMessage } from "../../../../src/kitchen-purchasing
 import { dateLabel, money, quantity, rut } from "../../../../src/kitchen-purchasing/format";
 import { hasPendingLines, receiptProgress } from "../../../../src/kitchen-purchasing/receipts";
 import type { Ingredient, Invoice, Receipt } from "../../../../src/kitchen-purchasing/types";
-import { sameSupplier } from "./ReceiptMatch";
+import { sameSupplier, time } from "./ReceiptMatch";
 import { Banner, Loading } from "./ui";
 
 type Filter = "por_vincular" | "diferencia" | "vinculadas" | "todas";
 
-const time = (iso: string) =>
-  new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(
-    new Date(iso),
-  );
 const STATUS: Record<string, string> = { pending: "Por vincular", linked: "Vinculada", costed: "Costeada" };
 
 const isLinkedInvoice = (i: Invoice) => i.lines.some((l) => Boolean(l.review?.receipt_line_id));

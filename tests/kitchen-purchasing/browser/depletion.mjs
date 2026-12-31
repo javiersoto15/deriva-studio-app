@@ -3,13 +3,11 @@
 // Only Firebase sign-in is stubbed. Injected failures are labelled MOCK.
 //
 //   node tests/kitchen-purchasing/browser/depletion.mjs
-import { build } from "esbuild";
-import { createServer, request as httpRequest } from "node:http";
-import { mkdtemp, readFile, mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { serveFixture } from "../../browser-harness.mjs";
 import { generateSumUpCSV } from "../sumup-fixture.mjs";
 
 const require = createRequire(import.meta.url);
@@ -20,44 +18,12 @@ const RUN = Date.now().toString(36);
 const evidence = path.resolve("docs/verification/2026-12-07-kitchen-depletion");
 await mkdir(evidence, { recursive: true });
 
-// ---------- bundle ----------
-const out = await mkdtemp(path.join(tmpdir(), "kp-browser-"));
-const stub = path.resolve("tests/kitchen-purchasing/browser/firebase-stub.ts");
-await build({
-  entryPoints: ["tests/kitchen-purchasing/browser/fixture.tsx"],
-  bundle: true,
-  outdir: out,
-  jsx: "automatic",
-  tsconfig: "tsconfig.test.json",
-  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
-  plugins: [{ name: "firebase-stub", setup: (b) => b.onResolve({ filter: /auth\/firebase$/ }, () => ({ path: stub })) }],
-  loader: { ".css": "empty" },
+const { server, base } = await serveFixture({
+  next: NEXT,
+  fixture: "tests/kitchen-purchasing/browser/fixture.tsx",
+  stub: "tests/kitchen-stock/browser/firebase-stub.ts",
+  pages: ["/compras-cocina"],
 });
-// Styles and fonts come from the real Next page so the screenshots use production CSS.
-const nextHtml = await (await fetch(`${NEXT}/compras-cocina`)).text();
-const htmlClass = nextHtml.match(/<html[^>]*class="([^"]+)"/)?.[1] ?? "";
-const links = [...nextHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => `<link rel="stylesheet" href="${m[1]}">`).join("");
-const html = `<!doctype html><html lang="es-CL" class="${htmlClass}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${links}</head><body><div id="root"></div><script src="/app.js"></script></body></html>`;
-
-const server = createServer(async (req, res) => {
-  if (req.url === "/app.js") {
-    res.setHeader("Content-Type", "text/javascript");
-    return res.end(await readFile(path.join(out, "fixture.js")));
-  }
-  if (req.url.startsWith("/api/") || req.url.startsWith("/_next/")) {
-    const target = new URL(req.url, NEXT);
-    const up = httpRequest(target, { method: req.method, headers: { ...req.headers, host: target.host } }, (r) => {
-      res.writeHead(r.statusCode, r.headers);
-      r.pipe(res);
-    });
-    up.on("error", () => res.destroy());
-    return req.pipe(up);
-  }
-  res.setHeader("Content-Type", "text/html");
-  res.end(html);
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}`;
 
 // ---------- synthetic local data (REAL backend, isolated DB) ----------
 const BACKEND = process.env.BACKEND ?? "http://127.0.0.1:8093";

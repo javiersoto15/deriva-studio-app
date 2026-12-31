@@ -12,7 +12,7 @@ import {
 
 // The public carta (/menu) now lists each bean and its price under the item, so
 // a customer choosing a coffee at the table never has to open a detail page.
-// CartaBody imports a CSS module, which node:test can't load — so these tests
+// CartaA imports a CSS module, which node:test can't load — so these tests
 // cover the shared decision layer that drives the row, against the real
 // GET /public/menu payload. The visual result is verified in Paper.
 

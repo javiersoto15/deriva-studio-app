@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PurchasingAPI } from "../../../../src/kitchen-purchasing/client";
 import { errorMessage } from "../../../../src/kitchen-purchasing/copy";
-import { money, quantity, rut } from "../../../../src/kitchen-purchasing/format";
+import { money, quantity, rut, unitMoney } from "../../../../src/kitchen-purchasing/format";
 import {
   confirmability,
   lineReceiptUnitCost,
@@ -17,12 +17,11 @@ import type { Ingredient, Invoice, Receipt } from "../../../../src/kitchen-purch
 import { Banner, Loading, Sheet } from "./ui";
 
 const MAX_LOOKUP_PAGES = 10;
-const time = (iso: string) =>
+export const time = (iso: string) =>
   new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(
     new Date(iso),
   );
 const cleanRut = (v?: string) => (v ?? "").replace(/[^0-9kK]/g, "").toUpperCase();
-const unitMoney2 = (v: string) => "$" + new Intl.NumberFormat("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(v));
 
 /** Same supplier: RUT when both have one, otherwise the normalized name. */
 export function sameSupplier(receipt: Pick<Receipt, "supplier_name" | "supplier_rut">, header: Pick<HeaderDraft, "supplier_name" | "supplier_rut">) {
@@ -250,7 +249,7 @@ export function ReceiptMatch({
                                 {money(l.cost_clp ?? l.amount_clp)} ÷ {quantity(item.quantity)} {item.stock_unit}
                               </span>
                               <strong>
-                                {unitMoney2(cost)} / {item.stock_unit}
+                                {unitMoney(cost)} / {item.stock_unit}
                               </strong>
                               <span className="kp-small kp-muted">Solo para esta recepción. No cambia la conversión del proveedor.</span>
                             </span>

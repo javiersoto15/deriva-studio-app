@@ -6,7 +6,6 @@ function matchesPrefix(pathname: string, prefix: string): boolean {
 
 export function isStockNetworkOnlyRequest(
   pathname: string,
-  method: string,
   destination: string
 ): boolean {
   const stockApi =

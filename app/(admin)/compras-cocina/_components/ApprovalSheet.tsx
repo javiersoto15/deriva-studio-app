@@ -10,7 +10,8 @@ import {
   forgetApprovalRequest,
 } from "../../../../src/kitchen-purchasing/invoice";
 import type { Invoice, Settings } from "../../../../src/kitchen-purchasing/types";
-import { Banner, Loading, Sheet, newRequestId, sessionStore } from "./ui";
+import { sessionStore } from "../../../../src/lib/session-store";
+import { Banner, Loading, Sheet, newRequestId } from "./ui";
 
 const LINE_CODES = new Set(["stock_revision_changed", "receipt_count_overlap", "physical_count_required", "possible_existing_receipt", "movement_already_linked", "receipt_evidence_required", "receiving_evidence_required"]);
 /** Receipt-linked problems are about the match, not about stock posting. */
@@ -27,7 +28,6 @@ export function ApprovalSheet({
 }: {
   api: PurchasingAPI;
   invoice: Invoice;
-  lines: unknown;
   onClose: () => void;
   onSettings: (s: Settings) => void;
   onApproved: (invoice: Invoice) => void;

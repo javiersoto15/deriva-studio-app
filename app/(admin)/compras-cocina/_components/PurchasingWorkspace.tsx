@@ -28,7 +28,6 @@ export type TabId = (typeof TABS)[number]["id"];
 export type Route = { tab: TabId; invoice?: string; salesImport?: string; dish?: string; dishView?: "historial" };
 
 function readRoute(): Route {
-  if (typeof window === "undefined") return { tab: "facturas" };
   const q = new URLSearchParams(window.location.search);
   const tab = TABS.find((t) => t.id === q.get("tab"))?.id ?? "facturas";
   return {
@@ -52,24 +51,22 @@ function writeRoute(r: Route) {
 export function PurchasingWorkspace({
   accountEmail = "",
   api = purchasingAPI,
-  initialRoute,
 }: {
   accountEmail?: string;
   api?: PurchasingAPI;
-  initialRoute?: Route;
 }) {
-  const [route, setRouteState] = useState<Route>(initialRoute ?? { tab: "facturas" });
+  const [route, setRouteState] = useState<Route>({ tab: "facturas" });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [access, setAccess] = useState<"loading" | "ok" | "forbidden" | "error">("loading");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!initialRoute) setRouteState(readRoute());
-  }, [initialRoute]);
+    setRouteState(readRoute());
+  }, []);
 
   const navigate = useCallback((r: Route) => {
     setRouteState(r);
-    if (typeof window !== "undefined") writeRoute(r);
+    writeRoute(r);
   }, []);
 
   const loadSettings = useCallback(async () => {

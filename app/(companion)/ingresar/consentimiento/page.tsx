@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { Member } from "../../../../src/api/hooks";
 import { RedeemCampaignTokenError, useAddEmail, useRedeemCampaignToken } from "../../../../src/api/hooks";
 import { setEmailVerificationReturn } from "../../../../src/lib/emailVerificationReturn";
-import { useAuth } from "../../../../src/auth/use-auth";
+import { useAuth } from "../../../../src/auth/provider";
 import { colors } from "../../../../src/design/tokens";
 import type { MemberWithFirstName } from "../../../../src/lib/member";
 import { clearDraft, readDraft } from "../../../../src/lib/onboardingDraft";

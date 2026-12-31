@@ -8,7 +8,6 @@ export type RatingScaleProps = {
   onChange: (next: number) => void;
   labels?: [string, string]; // left/right anchor
   optionLabels: [string, string, string, string, string];
-  // Optional aria-label for the radiogroup; defaults to "Valoración".
   ariaLabel?: string;
 };
 

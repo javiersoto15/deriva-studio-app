@@ -5,93 +5,15 @@
 // The one lost-response case uses page.route to drop a delivered response: labelled MOCK.
 //
 //   NEXT=http://127.0.0.1:3108 node tests/salon-stock/browser/run.mjs
-import { build } from "esbuild";
-import { createServer, request as httpRequest } from "node:http";
-import { mkdtemp, readFile, mkdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { startSalon } from "./harness.mjs";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("/Users/javiersoto/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core");
-const NEXT = process.env.NEXT ?? "http://127.0.0.1:3108";
-if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(NEXT)) throw new Error("local only");
-const evidence = path.resolve(process.env.EVIDENCE ?? "docs/verification/2026-12-14-salon-refill");
-await mkdir(evidence, { recursive: true });
+const { NEXT, evidence, server, browser, errors, ops, qty, log, open, shot, noOverflow, button, saw, api } = await startSalon(
+  "docs/verification/2026-12-14-salon-refill",
+);
 
-const out = await mkdtemp(path.join(tmpdir(), "salon-browser-"));
-const stub = path.resolve("tests/salon-stock/browser/firebase-stub.ts");
-await build({
-  entryPoints: ["tests/salon-stock/browser/fixture.tsx"],
-  bundle: true,
-  outdir: out,
-  jsx: "automatic",
-  tsconfig: "tsconfig.test.json",
-  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
-  plugins: [{ name: "firebase-stub", setup: (b) => b.onResolve({ filter: /auth\/firebase$/ }, () => ({ path: stub })) }],
-  loader: { ".css": "empty" },
-});
-const nextHtml = await (await fetch(`${NEXT}/stock-salon`)).text();
-const htmlClass = nextHtml.match(/<html[^>]*class="([^"]+)"/)?.[1] ?? "";
-const links = [...nextHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => `<link rel="stylesheet" href="${m[1]}">`).join("");
-assert.ok(links.length, "page stylesheets");
-const html = `<!doctype html><html lang="es-CL" class="${htmlClass}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${links}</head><body><div id="root"></div><script src="/app.js"></script></body></html>`;
-const server = createServer(async (req, res) => {
-  if (req.url === "/app.js") {
-    res.setHeader("Content-Type", "text/javascript");
-    return res.end(await readFile(path.join(out, "fixture.js")));
-  }
-  if (req.url.startsWith("/api/") || req.url.startsWith("/_next/")) {
-    const target = new URL(req.url, NEXT);
-    const up = httpRequest(target, { method: req.method, headers: { ...req.headers, host: target.host } }, (r) => {
-      res.writeHead(r.statusCode, r.headers);
-      r.pipe(res);
-    });
-    up.on("error", () => res.destroy());
-    return req.pipe(up);
-  }
-  res.setHeader("Content-Type", "text/html");
-  res.end(html);
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}`;
-
-const ops = async (token = "dev-manager-token") =>
-  (await fetch(`${NEXT}/api/salon-stock/operations`, { headers: { authorization: `Bearer ${token}` } })).json();
-const qty = async (id) => (await ops()).items.find((i) => i.id === id).quantity;
-
-const executablePath = process.env.CHROME ?? (await import("node:fs")).globSync?.("/Users/*/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell")?.sort().at(-1);
-const browser = await chromium.launch(executablePath ? { executablePath } : {});
-const errors = [];
-const log = (s) => console.log("✔ " + s);
-async function open(width, query) {
-  const page = await browser.newPage({ viewport: { width, height: width >= 1000 ? 900 : 844 }, deviceScaleFactor: 2 });
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
-  await page.goto(`${base}/?${query}`);
-  await page.getByRole("heading", { name: "Stock Salón" }).waitFor();
-  await page.locator(".salon-row").first().waitFor();
-  return page;
-}
-const shot = async (page, name, full = false) => (await page.waitForTimeout(300), page.screenshot({ path: path.join(evidence, `${name}.png`), fullPage: full }));
-async function noOverflow(page, label) {
-  const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(o <= 0, `${label}: horizontal overflow ${o}px`);
-}
-const button = (page, name) => page.getByRole("button", { name, exact: true });
-const notice = (page) => page.locator(".salon-success").textContent();
-const saw = (page, text) => page.locator(".salon-success", { hasText: text }).waitFor();
-const n = (v) => Number(v);
-
-const W = "salon_pilot_fridge_water", T = "salon_pilot_fridge_tonic", G = "salon_pilot_fridge_soda";
+const W = "salon_pilot_fridge_water", T = "salon_pilot_fridge_tonic";
 const SW = "salon_pilot_storage_water", ST = "salon_pilot_storage_tonic", SC = "salon_pilot_storage_clean", CC = "salon_pilot_cleaning_clean";
-const api = (p, body, token = "dev-manager-token") =>
-  fetch(`${NEXT}/api/salon-stock/${p}`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
 const item = async (id) => (await ops()).items.find((i) => i.id === id);
 const row = (page, name) => page.locator(".salon-refill-row", { has: page.getByText(name, { exact: true }) });
 async function fill(page, name, before, quantity) {

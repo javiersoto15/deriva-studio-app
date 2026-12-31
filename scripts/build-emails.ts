@@ -1,18 +1,6 @@
 import { render } from "@react-email/render";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import AperturaAnnouncement, {
-  AperturaAnnouncementSubject,
-  AperturaAnnouncementPreview,
-} from "../src/emails/AperturaAnnouncement";
-import AperturaActivation, {
-  AperturaActivationSubject,
-  AperturaActivationPreview,
-} from "../src/emails/AperturaActivation";
-import AperturaReminder, {
-  AperturaReminderSubject,
-  AperturaReminderPreview,
-} from "../src/emails/AperturaReminder";
 import TgcCoffeeVoucher, {
   TgcCoffeeVoucherSubject,
   TgcCoffeeVoucherPreview,
@@ -64,54 +52,6 @@ type Template = {
 };
 
 const templates: Template[] = [
-  {
-    name: "Apertura Announcement",
-    subject: AperturaAnnouncementSubject,
-    preview: AperturaAnnouncementPreview,
-    htmlOut: resolve("docs/email/apertura-announcement.html"),
-    txtOut: resolve("docs/email/apertura-announcement.txt"),
-    render: async () => ({
-      html: stripImagePreloads(
-        await render(AperturaAnnouncement(), { pretty: true }),
-      ),
-      text: await render(AperturaAnnouncement(), { plainText: true }),
-    }),
-  },
-  {
-    name: "Apertura Activation",
-    subject: AperturaActivationSubject,
-    preview: AperturaActivationPreview,
-    htmlOut: resolve("docs/email/apertura-activation.html"),
-    txtOut: resolve("docs/email/apertura-activation.txt"),
-    render: async () => {
-      // Build artifact uses the static preview props so the file is inspectable.
-      // At send time, Resend personalization replaces {{welcome_code}} and
-      // {{token}} per recipient — see §3.5 / §3.6 of the companion spec.
-      const props = AperturaActivation.PreviewProps;
-      return {
-        html: stripImagePreloads(
-          await render(AperturaActivation(props), { pretty: true }),
-        ),
-        text: await render(AperturaActivation(props), { plainText: true }),
-      };
-    },
-  },
-  {
-    name: "Apertura Reminder",
-    subject: AperturaReminderSubject,
-    preview: AperturaReminderPreview,
-    htmlOut: resolve("docs/email/apertura-reminder.html"),
-    txtOut: resolve("docs/email/apertura-reminder.txt"),
-    render: async () => {
-      const props = AperturaReminder.PreviewProps;
-      return {
-        html: stripImagePreloads(
-          await render(AperturaReminder(props), { pretty: true }),
-        ),
-        text: await render(AperturaReminder(props), { plainText: true }),
-      };
-    },
-  },
   {
     name: "TGC Coffee Voucher (Go html/template)",
     subject: TgcCoffeeVoucherSubject,

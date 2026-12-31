@@ -8,12 +8,13 @@ import {
   type IdentityConflict,
   type LinkedProvider
 } from "../api/hooks";
-import { useAuth } from "../auth/use-auth";
+import { useAuth } from "../auth/provider";
 import { colors } from "../design/tokens";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { OtpGrid } from "./OtpGrid";
 import { Sheet } from "./Sheet";
+import { ghostLinkStyle, PosterHead } from "./sheet-atoms";
 
 // Add or change the member's phone. The new contract is two-step:
 //
@@ -347,24 +348,6 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
   );
 }
 
-// ---- Local style atoms (kept inline so the file stays self-contained).
-
-const ghostLinkStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "none",
-  margin: "-10px -8px",
-  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-  fontWeight: 600,
-  fontSize: 10,
-  letterSpacing: "0.22em",
-  textTransform: "uppercase",
-  color: colors.inkMuted,
-  cursor: "pointer",
-  textDecoration: "underline",
-  textUnderlineOffset: 3,
-  alignSelf: "center"
-};
-
 const subheadStyle: React.CSSProperties = {
   margin: "20px 0 0",
   fontFamily: "var(--font-display), serif",
@@ -375,19 +358,6 @@ const subheadStyle: React.CSSProperties = {
   color: colors.ink900,
   maxWidth: 320
 };
-
-function PosterHead({ lead, accent }: { lead: string; accent: string }) {
-  return (
-    <h2 style={{ margin: 0, fontFamily: "var(--font-display), serif", letterSpacing: "-0.025em" }}>
-      <span style={{ display: "block", fontStyle: "italic", fontWeight: 300, fontSize: 44, lineHeight: "44px", color: colors.ink900 }}>
-        {lead}
-      </span>
-      <span style={{ display: "block", fontStyle: "italic", fontWeight: 500, fontSize: 44, lineHeight: "48px", color: colors.green }}>
-        {accent}
-      </span>
-    </h2>
-  );
-}
 
 function ConflictHead({ message }: { message: string }) {
   return (

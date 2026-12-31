@@ -24,6 +24,7 @@ test("review success envelope requires a nonempty persisted pending review ID", 
   assert.equal(isPersistedPendingReview({ id: "review-123", status: "pending" }), true);
   assert.equal(isPersistedPendingReview({ id: "  ", status: "pending" }), false);
   assert.equal(isPersistedPendingReview({ id: "review-123", status: "approved" }), false);
+  assert.equal(isPersistedPendingReview({ status: "pending" }), false);
   assert.equal(isPersistedPendingReview(undefined), false);
 });
 
@@ -56,13 +57,10 @@ test("review form SSR keeps validation errors and renders confirmation only for 
   assert.match(invalidHtml, /Elige una calificación del 1 al 5/);
   assert.match(invalidHtml, /Enviar opinión/);
 
-  const accepted = { id: "review-123", status: "pending" };
-  assert.equal(isPersistedPendingReview(accepted), true);
   const successHtml = renderToStaticMarkup(createElement(ReviewSubmissionForm, { ...props, errorText: null, submitted: true }));
   assert.match(successHtml, /Recibimos tu opinión/);
   assert.match(successHtml, /La revisaremos antes de publicarla/);
   assert.doesNotMatch(successHtml, /<form/);
-  assert.equal(isPersistedPendingReview({ status: "pending" }), false);
 });
 
 test("review rating options render localized accessible labels", () => {

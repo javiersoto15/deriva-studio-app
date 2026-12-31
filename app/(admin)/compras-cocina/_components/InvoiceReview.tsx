@@ -29,7 +29,8 @@ import { CostImpact } from "./CostImpact";
 import { LineEditor } from "./LineEditor";
 import { OriginalPane } from "./OriginalPane";
 import { ReceiptMatch } from "./ReceiptMatch";
-import { Banner, Chip, Field, GatedButton, Loading, Sheet, sessionStore } from "./ui";
+import { sessionStore } from "../../../../src/lib/session-store";
+import { Banner, Chip, Field, GatedButton, Loading, Sheet } from "./ui";
 
 type Stored = { revision: number; header: HeaderDraft; lines: LineDraft[] };
 const draftKey = (id: string) => `kp-invoice-draft:${id}`;
@@ -213,7 +214,6 @@ export function InvoiceReview({
     const merged = mergeAfterConflict(lines, conflict.latest, conflict.keepMine);
     setInvoice(conflict.latest);
     setLines(merged);
-    setHeader({ ...header });
     setDirty(true);
     setConflict(null);
     setNotice({ tone: "attention", text: `Combinado sobre la versión ${conflict.latest.revision}. Revisa y guarda otra vez.` });
@@ -424,7 +424,6 @@ export function InvoiceReview({
         <ApprovalSheet
           api={api}
           invoice={invoice}
-          lines={lines}
           onClose={() => setApproving(false)}
           onSettings={onSettings}
           onApproved={(inv) => {

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../../src/api/hooks";
-import { useAuth } from "../../../../src/auth/use-auth";
+import { useAuth } from "../../../../src/auth/provider";
 import { colors } from "../../../../src/design/tokens";
 import { Button } from "../../../../src/ui/Button";
 import { Eyebrow } from "../../../../src/ui/Eyebrow";
@@ -32,10 +32,9 @@ type ProbeResult =
   | { kind: "timeout" };
 
 async function probeExistingMember(): Promise<ProbeResult> {
-  const probe = apiClient.GET("/me").then<ProbeResult>(({ data, response }) => {
+  const probe = apiClient.GET("/me").then<ProbeResult>(({ data }) => {
     if (data) return { kind: "exists", profile: data };
-    if (response?.status === 404) return { kind: "new" };
-    // 401/403/5xx — fall through to "new" so we don't trap the user on
+    // 404 means new; 401/403/5xx also fall through to "new" so we don't trap the user on
     // verify. The onboarding handler's replay-as-200 path will recover.
     return { kind: "new" };
   });

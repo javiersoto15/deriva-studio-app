@@ -25,7 +25,6 @@ export type StockApiErrorBody = {
 export type StockShelfLife = components["schemas"]["StockShelfLife"];
 export type StockShelfLifeSummary = components["schemas"]["StockShelfLifeSummary"];
 export type StockLot = components["schemas"]["StockLot"];
-export type StockLotState = StockLot["state"];
 export type StockLotAffected = components["schemas"]["StockLotAffected"];
 export type StockShelfLifeConfiguration = components["schemas"]["StockShelfLifeConfiguration"];
 export type StockShelfLifeGroup = components["schemas"]["StockShelfLifeGroup"];

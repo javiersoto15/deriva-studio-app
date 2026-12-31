@@ -93,7 +93,7 @@ export function stopItems(door: Door, stop: Stop): PublicMenuItem[] {
   return [...own, ...(section.subgroups ?? []).flatMap((sg) => sg.items)];
 }
 
-function countItems(sections: PublicMenuSection[]): number {
+export function countItems(sections: PublicMenuSection[]): number {
   return sections.reduce(
     (sum, s) => sum + (s.items?.length ?? 0) + (s.subgroups ?? []).reduce((n, sg) => n + sg.items.length, 0),
     0
@@ -118,12 +118,10 @@ function picksFor(sections: PublicMenuSection[]): PublicMenuItem[] {
 }
 
 function firstPhoto(sections: PublicMenuSection[]): string | undefined {
-  for (const s of sections) {
-    for (const item of [...(s.items ?? []), ...(s.subgroups ?? []).flatMap((sg) => sg.items)]) {
-      if (item.image_url) return item.image_url;
-    }
-  }
-  return sections.find((s) => s.banner_image_url)?.banner_image_url;
+  return (
+    sectionItems(sections).find((item) => item.image_url)?.image_url ||
+    sections.find((s) => s.banner_image_url)?.banner_image_url
+  );
 }
 
 export function buildDoors(menu: Pick<PublicMenuView, "sections">): Door[] {

@@ -2,9 +2,8 @@ import { type NextRequest } from "next/server";
 import {
   forwardStockRequest,
   invalidProxyRequest,
+  UUID,
 } from "../../../../../src/server/barra-stock-proxy";
-
-const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export async function GET(
   request: NextRequest,

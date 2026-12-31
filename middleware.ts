@@ -1,12 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { routeByHost } from "./src/middleware/host";
 
-// Paths that don't execute scripts and so don't benefit from CSP. Skipping them
-// also avoids paying the per-request nonce/header cost on hot static assets.
+// Paths that don't execute scripts and so don't benefit from CSP. Static assets
+// never get here: the matcher below already excludes them.
 const CSP_SKIP_PREFIXES = [
-  "/_next/static",
-  "/_next/image",
-  "/favicon.ico",
   "/robots.txt",
   "/sitemap.xml",
   "/manifest.webmanifest",
@@ -17,12 +14,6 @@ function shouldSkipCsp(pathname: string): boolean {
   return CSP_SKIP_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
-}
-
-function generateNonce(): string {
-  // btoa() in middleware (edge runtime) is fine on the UUID string.
-  // The resulting nonce is 48 base64 chars — well above the CSP-recommended 128 bits of entropy.
-  return btoa(crypto.randomUUID());
 }
 
 // CSP connect-src is composed from a base set + the live backend origin.
@@ -74,7 +65,7 @@ export function firebaseAuthEmulatorOrigin(): string | null {
   }
 }
 
-export function buildCsp(nonce: string): string {
+export function buildCsp(): string {
   const isDev = process.env.NODE_ENV !== "production";
   const backend = backendOrigin();
   const emulatorOrigin = firebaseAuthEmulatorOrigin();
@@ -121,10 +112,6 @@ export function buildCsp(nonce: string): string {
   //   build NEVER calls eval.
   // - https://www.google.com is added for reCAPTCHA host serving.
   const unsafeEval = isDev ? " 'unsafe-eval'" : "";
-  // Note: nonce-* still emitted into the policy below and exposed via the
-  // x-nonce response header — harmless and lets us re-introduce strict
-  // nonce-only mode later without changing the middleware shape.
-  void nonce;
   const policy = `
     default-src 'self';
     script-src 'self' 'unsafe-inline'${unsafeEval} https://*.googleapis.com https://apis.google.com https://*.gstatic.com https://*.firebaseapp.com https://www.google.com;
@@ -143,21 +130,13 @@ export function buildCsp(nonce: string): string {
 }
 
 export function middleware(request: NextRequest): NextResponse {
-  // Preserve all existing host-routing behaviour unchanged.
   const response = routeByHost(request);
 
   if (shouldSkipCsp(request.nextUrl.pathname)) {
     return response;
   }
 
-  const nonce = generateNonce();
-  const csp = buildCsp(nonce);
-
-  // Make the nonce readable from Server Components / pages via the request
-  // header. Pages can read it from `headers()` and stamp it onto inline
-  // <script nonce={...}> tags. Today nothing reads x-nonce yet, but having
-  // it available unblocks the future flip from report-only to enforced.
-  response.headers.set("x-nonce", nonce);
+  const csp = buildCsp();
 
   // Enforced. report-uri inside the policy still emits violation reports to
   // /api/csp-report, so we keep observability while blocking offenders.

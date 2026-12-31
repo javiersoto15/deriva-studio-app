@@ -1,15 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveBackendBaseUrl } from "./backend-url";
 
-const DEFAULT_BACKEND_URL = "http://localhost:8080";
 const STOCK_PROXY_TIMEOUT_MS = 10_000;
 
-export function resolveStockBackendBaseUrl(): string {
-  const explicit = process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit.replace(/\/$/, "");
-  return (process.env.DERIVA_BACKEND_PROXY_URL ?? DEFAULT_BACKEND_URL).replace(/\/$/, "");
-}
+export const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
-function noStoreHeaders(contentType?: string): Headers {
+export function noStoreHeaders(contentType?: string | null): Headers {
   const headers = new Headers();
   headers.set("Cache-Control", "no-store, max-age=0");
   headers.set("Pragma", "no-cache");
@@ -24,16 +20,17 @@ function jsonError(status: number, message: string, code?: string): NextResponse
   );
 }
 
-function isBearer(value: string | null): value is string {
+export function isBearer(value: string | null): value is string {
   return typeof value === "string" && /^Bearer\s+\S+$/i.test(value);
 }
 
-async function fetchWithTimeout(
+export async function fetchWithTimeout(
   url: string,
-  init: RequestInit
+  init: RequestInit,
+  timeoutMs = STOCK_PROXY_TIMEOUT_MS
 ): Promise<{ response?: Response; timedOut: boolean }> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), STOCK_PROXY_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return { response: await fetch(url, { ...init, signal: controller.signal }), timedOut: false };
   } catch (error) {
@@ -67,7 +64,7 @@ export async function forwardStockRequest(
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
 
   const { response: upstream, timedOut } = await fetchWithTimeout(
-    `${resolveStockBackendBaseUrl()}${backendPath}`,
+    `${resolveBackendBaseUrl()}${backendPath}`,
     {
       method: options.method,
       headers,
@@ -86,7 +83,7 @@ export async function forwardStockRequest(
     );
   }
 
-  const responseHeaders = noStoreHeaders(upstream.headers.get("content-type") ?? undefined);
+  const responseHeaders = noStoreHeaders(upstream.headers.get("content-type"));
   return new NextResponse(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,

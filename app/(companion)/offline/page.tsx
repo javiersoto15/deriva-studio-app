@@ -56,9 +56,7 @@ export default function OfflinePage() {
         </p>
         <Button
           variant="secondary"
-          onClick={() => {
-            if (typeof window !== "undefined") window.location.reload();
-          }}
+          onClick={() => window.location.reload()}
         >
           Volver a intentar
         </Button>

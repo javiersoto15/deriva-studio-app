@@ -1,5 +1,5 @@
 "use client";
-import { getFirebaseAuth } from "../auth/firebase";
+import { createStaffRequest } from "../lib/staff-request";
 import {
   normalizeItem,
   normalizeSnapshot,
@@ -46,10 +46,6 @@ export class SalonRequestError extends Error {
       }
     return out;
   }
-  detail(key: "available" | "requested" | "source_unit" | "destination_unit") {
-    const v = (this.body as Record<string, unknown> | null)?.[key];
-    return typeof v === "string" ? v : null;
-  }
   get item(): SalonItem | null {
     try {
       return normalizeItem((this.body as { item?: unknown })?.item);
@@ -58,65 +54,7 @@ export class SalonRequestError extends Error {
     }
   }
 }
-async function request<T>(
-  path: string,
-  init: RequestInit,
-  parse: (v: unknown) => T,
-): Promise<T> {
-  let token: string | undefined;
-  try {
-    token = await getFirebaseAuth().currentUser?.getIdToken();
-  } catch {
-    throw new SalonRequestError(401, "session_expired", null, false);
-  }
-  if (!token) throw new SalonRequestError(401, "session_expired", null, false);
-  const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), 12000);
-  try {
-    const response = await fetch("/api/salon-stock" + path, {
-      ...init,
-      cache: "no-store",
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-        ...init.headers,
-      },
-    });
-    let body: unknown;
-    try {
-      body = await response.json();
-    } catch {
-      throw new SalonRequestError(
-        response.status,
-        "invalid_response",
-        null,
-        true,
-      );
-    }
-    if (!response.ok)
-      throw new SalonRequestError(
-        response.status,
-        body && typeof body === "object" && "code" in body
-          ? String(body.code)
-          : "request_failed",
-        body,
-        response.status >= 500 ||
-          response.status === 408 ||
-          response.status === 429,
-      );
-    try {
-      return parse(body);
-    } catch {
-      throw new SalonRequestError(502, "invalid_response", body, true);
-    }
-  } catch (error) {
-    if (error instanceof SalonRequestError) throw error;
-    throw new SalonRequestError(null, "network_error", null, true);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const request = createStaffRequest("/api/salon-stock", SalonRequestError);
 const post = (payload: unknown): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -186,10 +124,8 @@ export const operationsAPI = {
       normalizeOperationResult(v),
     ),
 };
-export type OperationsAPI = typeof operationsAPI;
 export const salonAPI = { ...legacyAPI, ...operationsAPI };
-/** Operations are optional so an older backend (or a legacy test double) keeps the legacy views. */
-export type SalonAPI = typeof legacyAPI & Partial<OperationsAPI>;
+export type SalonAPI = typeof salonAPI;
 export function requestMessage(error: unknown): string {
   if (error instanceof SalonRequestError) {
     if (error.status === 401)

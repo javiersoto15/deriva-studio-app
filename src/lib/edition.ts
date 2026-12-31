@@ -44,11 +44,6 @@ function toRoman(n: number): string {
   return out;
 }
 
-export function getSeason(now: Date = new Date()): Season {
-  const [, m, d] = chileYmd(now);
-  return seasonFor(m, d);
-}
-
 // "Primavera 2026" / "Spring 2026" — replaces the backend's static menu season.
 export function getSeasonLabel(
   now: Date = new Date(),

@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { useAuth } from "./use-auth";
+import { useAuth } from "./provider";
 
 // Routes inside the (companion) group that DON'T require an authenticated
 // member — the splash, the phone signup flow, the email-verification

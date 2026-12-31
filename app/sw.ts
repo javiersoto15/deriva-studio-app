@@ -49,7 +49,7 @@ const runtimeCaching: RuntimeCaching[] = [
   // installed PWA service worker replay old counts or a stale admin shell.
   {
     matcher: ({ url, sameOrigin, request }) =>
-      sameOrigin && isStockNetworkOnlyRequest(url.pathname, request.method, request.destination),
+      sameOrigin && isStockNetworkOnlyRequest(url.pathname, request.destination),
     handler: new NetworkOnly()
   },
   // OAuth callbacks carry one-time codes in their navigation URL. Never cache them.

@@ -12,67 +12,12 @@
 // Note: the bucket sets Cache-Control: public, max-age=300 (no immutable),
 // so overwrites propagate to browsers within ~5 minutes. For guaranteed
 // instant propagation (e.g. a hero swap), bump VERSION_PREFIX in
-// upload-photos.ts and re-upload all masters.
+// photo-bucket.ts and re-upload all masters.
 
 import sharp from "sharp";
 import { promises as fs } from "node:fs";
-import { spawn } from "node:child_process";
-import { tmpdir } from "node:os";
 import path from "node:path";
-
-const BUCKET = "deriva-photos";
-const VERSION_PREFIX = "v2";
-const WIDTHS = [480, 960, 1440, 1920] as const;
-const FORMATS = [
-  { ext: "avif", mime: "image/avif", quality: 55 },
-  { ext: "webp", mime: "image/webp", quality: 75 },
-  { ext: "jpg", mime: "image/jpeg", quality: 82 }
-] as const;
-
-function runGcloud(args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn("gcloud", args, { stdio: ["ignore", "ignore", "pipe"] });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`gcloud exited ${code}: ${stderr.trim()}`));
-    });
-  });
-}
-
-async function uploadOne(
-  slug: string,
-  width: number,
-  ext: string,
-  contentType: string,
-  buffer: Buffer
-): Promise<void> {
-  const key = `${VERSION_PREFIX}/${slug}-${width}.${ext}`;
-  const tmp = path.join(
-    tmpdir(),
-    `deriva-replace-${process.pid}-${Date.now()}-${path.basename(key)}`
-  );
-  await fs.writeFile(tmp, buffer);
-  try {
-    await runGcloud([
-      "storage",
-      "cp",
-      tmp,
-      `gs://${BUCKET}/${key}`,
-      `--content-type=${contentType}`,
-      "--cache-control=public, max-age=300",
-      "--quiet"
-    ]);
-  } finally {
-    await fs.unlink(tmp).catch(() => undefined);
-  }
-  const kb = (buffer.length / 1024).toFixed(0);
-  console.log(`  ✓ ${key.padEnd(40)} ${kb} KB`);
-}
+import { BUCKET, FORMATS, upload, VERSION_PREFIX, WIDTHS } from "./photo-bucket";
 
 async function patchManifestAspect(slug: string, aspect: number): Promise<void> {
   const manifestPath = "src/data/photos.ts";
@@ -122,7 +67,7 @@ async function main() {
       else if (fmt.ext === "webp") pipeline = pipeline.webp({ quality: fmt.quality, effort: 5 });
       else pipeline = pipeline.jpeg({ quality: fmt.quality, mozjpeg: true });
       const buffer = await pipeline.toBuffer();
-      await uploadOne(slug, targetWidth, fmt.ext, fmt.mime, buffer);
+      await upload({ slug, width: targetWidth, format: fmt.ext, buffer, contentType: fmt.mime });
     }
   }
 

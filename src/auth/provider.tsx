@@ -68,9 +68,8 @@ type AuthContextValue = {
   status: AuthStatus;
   signInWithPhone: (phone: string) => Promise<AuthResult>;
   verifyOtp: (code: string) => Promise<AuthResult>;
-  // SSO sign-in via popup. Returns provider credential metadata the caller
-  // can post to /me/link-provider if this was a *link* attempt — for fresh
-  // sign-ins the backend mints the auth_identity on first /me/POST.
+  // SSO sign-in via popup. For fresh sign-ins the backend mints the
+  // auth_identity on first /me/POST.
   signInWithGoogle: () => Promise<AuthResult>;
   signInWithApple: () => Promise<AuthResult>;
   // Passwordless email sign-in. sendEmailLink stores the email in
@@ -247,8 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -282,8 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code: errCode, message } = describeAuthError(err);
-      return { ok: false, code: errCode, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -318,8 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -366,8 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code: errCode, message } = describeAuthError(err);
-      return { ok: false, code: errCode, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -412,8 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -423,8 +417,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -450,8 +443,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -464,8 +456,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code: errCode, message } = describeAuthError(err);
-      return { ok: false, code: errCode, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -502,8 +493,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
-      const { code, message } = describeAuthError(err);
-      return { ok: false, code, message };
+      return { ok: false, ...describeAuthError(err) };
     }
   }, []);
 
@@ -576,8 +566,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: true, credential };
       } catch (err) {
         console.error("[Deriva]", err);
-        const { code, message } = describeAuthError(err);
-        return { ok: false, code, message };
+        return { ok: false, ...describeAuthError(err) };
       }
     },
     []
@@ -599,8 +588,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       } catch (err) {
         console.error("[Deriva]", err);
-        const { code, message } = describeAuthError(err);
-        return { ok: false, code, message };
+        return { ok: false, ...describeAuthError(err) };
       }
     },
     []

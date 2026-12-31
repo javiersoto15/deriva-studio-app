@@ -1,4 +1,7 @@
 import {
+  distance,
+  fromMilli,
+  toMilli,
   normalizeName,
   parseQuantity,
   previewCount,
@@ -20,6 +23,8 @@ import {
   type MutationResult,
 } from "./types";
 export {
+  fromMilli,
+  toMilli,
   normalizeName,
   parseQuantity,
   previewCount,
@@ -35,20 +40,6 @@ export function countLabel(item: SalonItem): string {
   return item.quantity === null
     ? "Sin contar"
     : `${formatAmount(item.quantity)}${item.unit ? " " + item.unit : " · base de conteo sin unidad indicada"}`;
-}
-function distance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++)
-      row[j] = Math.min(
-        row[j - 1] + 1,
-        previous[j] + 1,
-        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    previous = row;
-  }
-  return previous[b.length];
 }
 export function findMatches(
   items: SalonItem[],
@@ -162,9 +153,7 @@ export function formatShare(snapshot: Snapshot): string {
   }
   return lines.join("\n");
 }
-export const whatsappUrl = (message: string) =>
-  `https://wa.me/?text=${encodeURIComponent(message)}`;
-function object(v: unknown): Record<string, unknown> {
+export function object(v: unknown): Record<string, unknown> {
   if (!v || typeof v !== "object" || Array.isArray(v))
     throw Error("Invalid salon response");
   return v as Record<string, unknown>;
@@ -241,7 +230,6 @@ export function normalizeSnapshot(v: unknown): Snapshot {
     !dateTime(x.now) ||
     !strings(x.withdrawal_takers) ||
     x.withdrawal_takers.length !== 10 ||
-    new Set(x.withdrawal_takers).size !== 10 ||
     x.withdrawal_takers.some((n, i) => n !== EXPECTED_WITHDRAWAL_TAKERS[i])
   )
     throw Error("Invalid salon snapshot");

@@ -35,9 +35,6 @@ function readCookieLocale(): Locale {
 // render with `document` available, so useLocale() returns the cookie locale
 // from the first client render. SSR uses the default; no chrome is translated
 // in the static shell, so there is no hydration mismatch.
-//
-// LocaleSwitcher writes the cookie and calls router.refresh(), which remounts
-// this provider with the new cookie value picked up by the initializer.
 export function CompanionLocaleProvider({ children }: { children: ReactNode }) {
   const [locale] = useState<Locale>(readCookieLocale);
   return (

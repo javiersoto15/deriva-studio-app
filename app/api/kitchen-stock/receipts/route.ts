@@ -3,9 +3,8 @@ import { forwardKitchenWrite } from "../../../../src/server/kitchen-stock-proxy"
 import {
   forwardStockRequest,
   invalidProxyRequest,
+  UUID,
 } from "../../../../src/server/barra-stock-proxy";
-
-const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 /** Confirmed kitchen deliveries, newest first. Only `before` and `limit` pass through. */
 export function GET(request: NextRequest) {

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PurchasingAPI } from "../../../../src/kitchen-purchasing/client";
 import { dateLabel, money, parseCLP, quantity } from "../../../../src/kitchen-purchasing/format";
-import { newOption, optionSlug, recipeOptions, humanizeOption, type OptionChoice } from "../../../../src/kitchen-purchasing/options";
+import { courseOptions, newOption, humanizeOption, type OptionChoice } from "../../../../src/kitchen-purchasing/options";
 import type { EvidenceDraft, SalesDraft } from "../../../../src/kitchen-purchasing/sales";
 import type { Course, ExecutiveChoice, ExecutiveCourseName, Recipe, RefundDisposition, SalesImport, SalesLine } from "../../../../src/kitchen-purchasing/types";
 import { COURSES } from "../../../../src/kitchen-purchasing/types";
@@ -65,11 +65,7 @@ export function SalesRowSheet({
 
   const optionsFor = useMemo(
     () => (course: Course): OptionChoice[] => {
-      const fromRecipes = recipeOptions(recipes, line.service_date, course);
-      const published = courseNames
-        .filter((c) => c.course === course)
-        .map((c) => ({ id: optionSlug(c.name), label: c.name, source: "new" as const }))
-        .filter((o) => o.id && !fromRecipes.some((r) => r.id === o.id));
+      const { fromRecipes, published } = courseOptions(recipes, courseNames, line.service_date, course);
       // A saved choice that matches neither list is still shown exactly as stored.
       const saved = choices[course];
       const extra =

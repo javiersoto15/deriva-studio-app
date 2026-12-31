@@ -19,11 +19,6 @@ export const derivaType = {
   mark: "Crown Avenue"
 } as const;
 
-export const derivaCopy = {
-  holdingTitle: "Servimos el primer café el 18 de mayo.",
-  holdingMeta: "Magnere 1570 Local 105, Providencia · Lunes 18 · 08:00"
-} as const;
-
 export const derivaAssets = {
   logoLockup: "/brand/logo-con-isotipo.svg",
   isotipo: "/brand/isotipo-verde.svg",

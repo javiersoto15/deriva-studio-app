@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LogoLockup } from "../../../src/ui/LogoLockup";
 import { isFiestasPatriasWindow } from "../../../src/lib/fiestas-patrias";
 import { getEditionMarkUppercase } from "../../../src/lib/edition";
+import { isSantiagoWeekday } from "../../../src/lib/santiago";
 import {
   getPublicExecutiveMenu,
   getPublicMenuView,
@@ -16,6 +17,7 @@ import {
   STAGES,
   bricolage,
   currentStage,
+  fit,
   minutesNow,
   type Stage
 } from "./stages";
@@ -39,17 +41,6 @@ function santiagoWeekday(now: Date): string {
   return wd.charAt(0).toUpperCase() + wd.slice(1);
 }
 
-// Menu Ejecutivo runs Lunes a viernes. This is NOT the carta's
-// getCurrentSchedule() (which treats Fri as "weekend" for the full menu) —
-// the executive lunch still runs on Fridays, so gate on the real weekday.
-function isMenuEjecutivoDay(now: Date): boolean {
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Santiago",
-    weekday: "short"
-  }).format(now);
-  return weekday !== "Sat" && weekday !== "Sun";
-}
-
 // Menu Ejecutivo · v3 (2026-11-30). Port of the IG story template at
 // 09_marketing/posts/work/menu-ejecutivo-v3/story.html, scaled up for reading
 // from the street: price hero, then the day's dishes in Bricolage (the live
@@ -57,14 +48,6 @@ function isMenuEjecutivoDay(now: Date): boolean {
 // not the backend note). Same L·D·L·D·L weekday rotation as the stories.
 const EJEC_PHOTO = "https://media.derivastudio.cl/promos/menu-ejecutivo-entrada-interior.jpg";
 const EJEC_PROTEICA = "Ensalada proteica";
-
-// Server-side fit: Bricolage 700 averages ~0.52em per glyph, so pick the
-// largest size (≤ max) that keeps `name` within `lines` lines of `width` px.
-// Deterministic and JS-free, which matters on the kiosk TV.
-function fitDish(name: string, width: number, lines: number, max: number, min: number): number {
-  const ideal = Math.floor((width * lines) / (Math.max(name.length, 1) * 0.52));
-  return Math.max(min, Math.min(max, ideal));
-}
 
 function isLightEjecutivoDay(now: Date): boolean {
   const wd = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", weekday: "short" }).format(now);
@@ -127,7 +110,7 @@ function AbiertoEjecutivo({ executive, theme }: { executive: ExecutiveMenu; them
 
         <div className="ab-ejec__course">
           <span className="ab-ejec__lab">II. Entrada</span>
-          <span className="ab-ejec__dish" style={{ fontSize: fitDish(entrada, 830, 1, 88, 52) }}>{entrada}</span>
+          <span className="ab-ejec__dish" style={{ fontSize: fit(entrada, 830, 1, 88, 52) }}>{entrada}</span>
         </div>
 
         <div className="ab-ejec__course">
@@ -136,7 +119,7 @@ function AbiertoEjecutivo({ executive, theme }: { executive: ExecutiveMenu; them
           </span>
           <div className="ab-ejec__opt">
             <span className="ab-ejec__mk">A</span>
-            <span className="ab-ejec__dish ab-ejec__dish--fondo" style={{ fontSize: fitDish(fondo, 770, 2, 100, 56) }}>{fondo}</span>
+            <span className="ab-ejec__dish ab-ejec__dish--fondo" style={{ fontSize: fit(fondo, 770, 2, 100, 56) }}>{fondo}</span>
           </div>
           <div className="ab-ejec__opt ab-ejec__opt--alt">
             <span className="ab-ejec__mk">B</span>
@@ -147,7 +130,7 @@ function AbiertoEjecutivo({ executive, theme }: { executive: ExecutiveMenu; them
 
         <div className="ab-ejec__course ab-ejec__course--last">
           <span className="ab-ejec__lab">IV. Postre</span>
-          <span className="ab-ejec__dish" style={{ fontSize: fitDish(postre, 830, 1, 88, 52) }}>{postre}</span>
+          <span className="ab-ejec__dish" style={{ fontSize: fit(postre, 830, 1, 88, 52) }}>{postre}</span>
         </div>
 
         <div className="ab-ejec__bar">
@@ -210,7 +193,10 @@ async function AbiertoRotator({
   // "weekend"), and only fetched before 16:00. If the backend has no edition,
   // the stage view holds the screen instead.
   const minutes = minutesNow(now);
-  const showEjecutivo = isMenuEjecutivoDay(now) && minutes < 16 * 60;
+  // Menu Ejecutivo runs Lunes a viernes. This is NOT the carta's
+  // getCurrentSchedule() (which treats Fri as "weekend" for the full menu) —
+  // the executive lunch still runs on Fridays, so gate on the real weekday.
+  const showEjecutivo = isSantiagoWeekday(now) && minutes < 16 * 60;
   const [executive, menu] = await Promise.all([
     showEjecutivo ? getPublicExecutiveMenu("es-CL") : Promise.resolve(null),
     getPublicMenuView({ locale: "es-CL" })

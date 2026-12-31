@@ -30,7 +30,6 @@ const todayLabels: TodayMenuLabels = {
   previousCoffee: "Café anterior",
   nextCoffee: "Siguiente café",
   viewMenu: "Ver carta",
-  position: "{current} de {total}",
   authorBy: "Creación de"
 };
 

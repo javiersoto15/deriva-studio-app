@@ -139,11 +139,3 @@ export function nextUncounted(visible: readonly StockItem[], currentId: string):
   }
   return null;
 }
-
-/**
- * The editor always opens in "Fijar total": the barra counts what is physically
- * there (founder decision, 28 Sep 2026). Sumar/Restar stay one tap away.
- */
-export function defaultEditMode(): EditMode {
-  return "set";
-}

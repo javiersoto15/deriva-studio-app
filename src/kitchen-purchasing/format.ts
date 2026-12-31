@@ -88,17 +88,6 @@ export function momentLabel(iso: string | null | undefined): string {
     .replace(".", "");
 }
 
-/** Today in Santiago as YYYY-MM-DD (service dates are Santiago calendar days). */
-export function santiagoToday(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: SANTIAGO,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-  return parts;
-}
-
 /** Display RUT as 76.123.456-7 without validating (backend normalizes). */
 export function rut(value: string | null | undefined): string {
   if (!value) return SIN_DATO;

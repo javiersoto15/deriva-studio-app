@@ -112,11 +112,6 @@ html, body { background: var(--md-plaster); }
   font-style: italic; font-weight: 400; font-size: 14px; line-height: 18px; color: var(--md-faint);
   flex: 1;
 }
-.md-row__price {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 14px; color: var(--md-ink);
-  flex-shrink: 0;
-}
 
 /* === Addons === */
 .md-addon { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
@@ -137,10 +132,6 @@ html, body { background: var(--md-plaster); }
 .md-pastry__name {
   font-family: var(--font-display), "Cormorant Garamond", serif;
   font-weight: 500; font-size: 17px; line-height: 21px; letter-spacing: -0.005em; color: var(--md-ink);
-}
-.md-pastry__price {
-  font-family: var(--font-mono), "IBM Plex Mono", monospace;
-  font-weight: 500; font-size: 13px; color: var(--md-ink);
 }
 /* "— pregunta en vitrina —" tail line under the capped Pastelería list. */
 .md-pastry__more {

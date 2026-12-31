@@ -6,15 +6,10 @@
 
 import { connection, NextResponse } from "next/server";
 import { parseStatusBody, statusToWire } from "../../../../src/lib/tgc-ruleta";
+import { resolveBackendBaseUrl } from "../../../../src/server/backend-url";
 
 const TIMEOUT_MS = 5000;
 const NO_STORE = { "cache-control": "no-store, max-age=0" };
-
-function baseUrl(): string {
-  const explicit = process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
 
 function fail(status: 410 | 503) {
   return NextResponse.json({ error: status === 410 ? "closed" : "unavailable" }, { status, headers: NO_STORE });
@@ -25,7 +20,7 @@ export async function GET(): Promise<NextResponse> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(new URL("/public/campaigns/tgc/roulette/status", baseUrl()), {
+    const res = await fetch(new URL("/public/campaigns/tgc/roulette/status", resolveBackendBaseUrl()), {
       headers: { accept: "application/json" },
       cache: "no-store",
       signal: controller.signal

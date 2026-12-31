@@ -1,5 +1,5 @@
 // next-intl request config — "without i18n routing" setup. The active UI
-// locale is resolved from the NEXT_LOCALE cookie (written by LocaleSwitcher),
+// locale is resolved from the NEXT_LOCALE cookie (written by the /menu carta),
 // defaulting to Spanish. No locale path segment — host-based routing owns the
 // URL space (see middleware.ts), so a cookie is the locale carrier.
 //

@@ -6,13 +6,11 @@
 // read-only admin GET. 8 Dec stays on the fallback edition (feriado).
 //
 //   node tests/kitchen-purchasing/browser/sales-assist.mjs
-import { build } from "esbuild";
-import { createServer, request as httpRequest } from "node:http";
-import { mkdtemp, readFile, mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { serveFixture } from "../../browser-harness.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("/Users/javiersoto/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core");
@@ -23,42 +21,12 @@ const evidence = path.resolve("docs/verification/2026-12-08-sales-assist");
 await mkdir(evidence, { recursive: true });
 const WEEK = JSON.parse(await readFile(path.resolve("tests/kitchen-purchasing/browser/menu-ejecutivo-2026-12-07.json"), "utf8"));
 
-// ---------- bundle (same fixture as run.mjs) ----------
-const out = await mkdtemp(path.join(tmpdir(), "kp-assist-"));
-const stub = path.resolve("tests/kitchen-purchasing/browser/firebase-stub.ts");
-await build({
-  entryPoints: ["tests/kitchen-purchasing/browser/fixture.tsx"],
-  bundle: true,
-  outdir: out,
-  jsx: "automatic",
-  tsconfig: "tsconfig.test.json",
-  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
-  plugins: [{ name: "firebase-stub", setup: (b) => b.onResolve({ filter: /auth\/firebase$/ }, () => ({ path: stub })) }],
-  loader: { ".css": "empty" },
+const { server, base } = await serveFixture({
+  next: NEXT,
+  fixture: "tests/kitchen-purchasing/browser/fixture.tsx",
+  stub: "tests/kitchen-stock/browser/firebase-stub.ts",
+  pages: ["/compras-cocina"],
 });
-const nextHtml = await (await fetch(`${NEXT}/compras-cocina`)).text();
-const htmlClass = nextHtml.match(/<html[^>]*class="([^"]+)"/)?.[1] ?? "";
-const links = [...nextHtml.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => `<link rel="stylesheet" href="${m[1]}">`).join("");
-const html = `<!doctype html><html lang="es-CL" class="${htmlClass}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${links}</head><body><div id="root"></div><script src="/app.js"></script></body></html>`;
-const server = createServer(async (req, res) => {
-  if (req.url === "/app.js") {
-    res.setHeader("Content-Type", "text/javascript");
-    return res.end(await readFile(path.join(out, "fixture.js")));
-  }
-  if (req.url.startsWith("/api/") || req.url.startsWith("/_next/")) {
-    const target = new URL(req.url, NEXT);
-    const up = httpRequest(target, { method: req.method, headers: { ...req.headers, host: target.host } }, (r) => {
-      res.writeHead(r.statusCode, r.headers);
-      r.pipe(res);
-    });
-    up.on("error", () => res.destroy());
-    return req.pipe(up);
-  }
-  res.setHeader("Content-Type", "text/html");
-  res.end(html);
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}`;
 
 // ---------- synthetic export named after the real local carta ----------
 async function api(method, p, body, type = "application/json") {

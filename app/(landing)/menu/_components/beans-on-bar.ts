@@ -97,8 +97,8 @@ export function resolveBeanShelf(menu: PublicMenuView): BeanShelf {
 export const BAGS_SUBGROUP_ID = "cafe-para-llevar";
 
 // UI chrome only — bean names, origins, descriptions, notes and drink names
-// come from the backend verbatim. Local dictionary for the same reason as
-// start-here.ts (no NextIntlClientProvider in the landing group).
+// come from the backend verbatim. Local dictionary because the landing group
+// has no NextIntlClientProvider.
 type BeanShelfCopy = {
   title: string;
   bagsTitle: string;

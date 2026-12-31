@@ -1,7 +1,6 @@
 import { type NextRequest } from "next/server";
 import {
   forwardStockRequest,
-  readJsonBody,
   invalidProxyRequest,
 } from "../../../../../../src/server/barra-stock-proxy";
 import {

@@ -3,10 +3,10 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { components } from "./schema";
-import { groupMenuItems, type MenuView } from "./menu-grouping";
 import type { ItemDetail, OriginCardView } from "./hooks";
 import { DEFAULT_BACKEND_LOCALE, type BackendLocale } from "../i18n/locale";
 import { getSeasonLabel } from "../lib/edition";
+import { resolveBackendBaseUrl } from "../server/backend-url";
 
 // Phase 2B.2 — Node-side fetcher for the customer carta routes.
 //
@@ -15,30 +15,12 @@ import { getSeasonLabel } from "../lib/edition";
 // admin menu-edit Server Action can bust the cache with
 // `revalidateTag('menu')` (background) or `updateTag('menu')` (same-request).
 //
-// Resolution order for the base URL:
-//   1. INTERNAL_API_BASE_URL — server-only, points at the private backend in prod
-//      (e.g. a Fly internal address or VPC hostname). Avoids the public hop.
-//   2. NEXT_PUBLIC_API_BASE_URL — fallback / dev / preview.
-//   3. http://localhost:8080 — last-resort local dev.
-//
 // We DO NOT forward auth tokens here: every endpoint below is public (the carta
 // is public on the marketing surface). Auth-gated reads still go through
 // `apiClient` on the client side via @tanstack/react-query.
 
-function resolveBaseUrl(): string {
-  // Server-side fetch needs an absolute URL. NEXT_PUBLIC_API_BASE_URL is often
-  // a relative path (e.g. "/api") because the browser relies on the Next dev
-  // rewrite to forward it to the Go backend — that rewrite doesn't apply when
-  // Node fetches directly. Treat any non-absolute value as "talk to the
-  // backend the rewrite would have hit."
-  const explicit =
-    process.env.INTERNAL_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (explicit && /^https?:\/\//i.test(explicit)) return explicit;
-  return process.env.DERIVA_BACKEND_PROXY_URL ?? "http://localhost:8080";
-}
-
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${resolveBaseUrl()}${path}`, init);
+  const res = await fetch(`${resolveBackendBaseUrl()}${path}`, init);
   if (!res.ok) {
     throw new Error(`GET ${path} failed: ${res.status}`);
   }
@@ -55,44 +37,6 @@ async function tryGetJson<T>(path: string, init?: RequestInit): Promise<T | null
   } catch {
     return null;
   }
-}
-
-// ----- Public canonical /menu -----------------------------------------------
-// Returns the flat MenuItem[] from the canonical OpenAPI contract. `locale` is
-// an explicit arg (part of the cache key) — the caller resolves it from the
-// active locale in a dynamic scope so this cached function never reads cookies.
-export async function getMenuItems(
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE
-): Promise<components["schemas"]["MenuItem"][] | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("menu");
-  return tryGetJson<components["schemas"]["MenuItem"][]>(
-    `/menu?locale=${locale}`
-  );
-}
-
-// ----- UI-shaped MenuView (derived) -----------------------------------------
-// /carta wants a sectioned MenuView; the canonical contract only exposes the
-// flat /menu MenuItem[]. Group by `section` here so we don't depend on a
-// MSW-only /menu/view path. `today_origin` points at the house blend (the
-// all-purpose default origin per /12_menu/coffee_origins/README.md). The
-// specialty rotation and decaf live on their own origin cards reachable from
-// the item detail spec sheet.
-export async function getMenuView(
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE
-): Promise<MenuView | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("menu");
-  const items = await tryGetJson<components["schemas"]["MenuItem"][]>(
-    `/menu?locale=${locale}`
-  );
-  if (!items) return null;
-  return {
-    categories: groupMenuItems(items),
-    today_origin: { id: "orig_house_blend_dach", label: "House Blend · DACH" }
-  };
 }
 
 // ----- Per-item view --------------------------------------------------------
@@ -132,7 +76,6 @@ export type PublicMenuSubgroup = components["schemas"]["PublicMenuSubgroup"];
 export type PublicMenuItem = components["schemas"]["PublicMenuItem"];
 export type PublicMenuAddon = components["schemas"]["PublicMenuAddon"];
 export type PublicMenuOffer = components["schemas"]["PublicMenuOffer"];
-export type PublicMenuOfferDetailItem = components["schemas"]["PublicMenuOfferDetailItem"];
 export type PublicMenuOfferItemPricing = components["schemas"]["PublicMenuOfferItemPricing"];
 export type ExecutiveMenu = components["schemas"]["ExecutiveMenu"];
 export type PublicFeaturedPick = components["schemas"]["PublicFeaturedPick"];

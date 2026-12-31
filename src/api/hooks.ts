@@ -13,40 +13,18 @@ import { getFirebaseAuth } from "../auth/firebase";
 
 export type Member = components["schemas"]["Member"];
 export type MemberSelfProfile = components["schemas"]["MemberSelfProfile"];
-export type PatchMeRequest = components["schemas"]["PatchMeRequest"];
-export type BalanceResponse = components["schemas"]["BalanceResponse"];
-export type NextReward = components["schemas"]["NextReward"];
-export type MemberQRTokenResponse = components["schemas"]["MemberQRTokenResponse"];
-export type RewardRedemptionTokenResponse = components["schemas"]["RewardRedemptionTokenResponse"];
-export type StaffLookupRequest = components["schemas"]["StaffLookupRequest"];
-export type StaffLookupResponse = components["schemas"]["StaffLookupResponse"];
-export type MenuItem = components["schemas"]["MenuItem"];
 export type PublicMenuView = components["schemas"]["PublicMenuView"];
 export type PublicMenuSection = components["schemas"]["PublicMenuSection"];
-export type PublicMenuSubgroup = components["schemas"]["PublicMenuSubgroup"];
 export type PublicMenuItem = components["schemas"]["PublicMenuItem"];
-export type PublicMenuAddon = components["schemas"]["PublicMenuAddon"];
 export type ExecutiveMenu = components["schemas"]["ExecutiveMenu"];
-export type PublicMenuSchedule = components["schemas"]["PublicMenuSchedule"];
-export type OriginCard = components["schemas"]["OriginCard"];
-export type CreateMemberRequest = components["schemas"]["CreateMemberRequest"];
-export type CreateMissingPointsClaimRequest = components["schemas"]["CreateMissingPointsClaimRequest"];
-export type MissingPointsClaim = components["schemas"]["MissingPointsClaim"];
 export type CreateReceiptClaimRequest = components["schemas"]["CreateReceiptClaimRequest"];
 export type ReceiptClaimResponse = components["schemas"]["ReceiptClaimResponse"];
-export type FeedbackRequest = components["schemas"]["FeedbackRequest"];
 export type ReviewSubmissionRequest = components["schemas"]["ReviewSubmissionRequest"];
-export type LedgerEntry = components["schemas"]["LedgerEntry"];
-export type IdentitySummary = components["schemas"]["IdentitySummary"];
 export type LinkedProvider = components["schemas"]["LinkedProvider"];
 export type IdentityConflict = components["schemas"]["IdentityConflict"];
 export type AddEmailRequest = components["schemas"]["AddEmailRequest"];
-export type AddEmailResponse = components["schemas"]["AddEmailResponse"];
 export type AddPhoneRequest = components["schemas"]["AddPhoneRequest"];
-export type AddPhoneResponse = components["schemas"]["AddPhoneResponse"];
 export type LinkProviderRequest = components["schemas"]["LinkProviderRequest"];
-export type TodayResponse = components["schemas"]["TodayResponse"];
-export type TodayWeekday = components["schemas"]["TodayWeekday"];
 
 // Extracts the typed IdentityConflict body from an openapi-fetch error, when
 // the backend returned a 409 with the canonical shape. Returns null otherwise
@@ -75,40 +53,7 @@ export function parseIdentityConflict(error: unknown): IdentityConflict | null {
 // These are served by MSW in dev. Flag each hook that depends on them.
 // =============================================================================
 
-export type Reward = { id: string; name: string; threshold_points: number };
-
-import {
-  CATEGORY_ORDER,
-  SECTION_ORDER,
-  groupMenuItems,
-  type MenuCategory,
-  type MenuSection,
-  type MenuView
-} from "./menu-grouping";
-
-export {
-  CATEGORY_ORDER,
-  SECTION_ORDER,
-  groupMenuItems,
-  type MenuCategory,
-  type MenuSection,
-  type MenuView
-};
-
-export type RewardDetailed = {
-  id: components["schemas"]["MyReward"]["id"];
-  name: components["schemas"]["MyReward"]["name"];
-  threshold_points: components["schemas"]["MyReward"]["threshold_points"];
-  icon: components["schemas"]["MyReward"]["icon"];
-  expiry_label: components["schemas"]["MyReward"]["expiry_label"];
-  expires_at?: components["schemas"]["MyReward"]["expires_at"];
-  eligibility_label: components["schemas"]["MyReward"]["eligibility_label"];
-  points_cost: components["schemas"]["MyReward"]["points_cost"];
-  reward_type: components["schemas"]["MyReward"]["reward_type"];
-  item_quantity: components["schemas"]["MyReward"]["item_quantity"];
-  eligible_item_ids?: components["schemas"]["MyReward"]["eligible_item_ids"];
-  available: components["schemas"]["MyReward"]["available"];
-};
+export type RewardDetailed = components["schemas"]["MyReward"];
 
 export type MemberProfileView = {
   id: string;
@@ -168,18 +113,6 @@ export type OriginCardView = {
 
 export type ItemDetail = components["schemas"]["MenuItemView"];
 
-export type Claim = {
-  id: string;
-  status: "pending" | "approved" | "rejected";
-  receipt: string;
-  headline: string;
-  body: string;
-};
-
-// RewardRedemptionTokenResponse now canonically includes `short_code` (migration
-// 007 + openapi update). No frontend extension needed.
-export type RedemptionTokenView = RewardRedemptionTokenResponse;
-
 // ---- Helper for plain-fetch endpoints not yet migrated to openapi-fetch. ----
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -229,23 +162,6 @@ export function useCurrentMember() {
   });
 }
 
-// Backend: wired.
-export function usePatchMe() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: PatchMeRequest) => {
-      const { data, error } = await apiClient.PATCH("/me", { body });
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["me", "profile"] });
-    }
-  });
-}
-
-// Backend: wired.
 export function usePointsBalance() {
   return useQuery({
     queryKey: ["me", "balance"],
@@ -259,7 +175,6 @@ export function usePointsBalance() {
   });
 }
 
-// Backend: wired.
 export function useMemberQrToken() {
   return useMutation({
     mutationFn: async () => {
@@ -356,134 +271,21 @@ export function useAddFavorite() {
 // codes ("es", "en"). The mapper bridges them. New locales added here must
 // also be added to the backend enum in openapi.yaml.
 
-// Canonical locale vocabulary + mapper live in the directive-free i18n/locale
-// module so server code (server.ts, i18n/request.ts) can share them without
-// pulling this "use client" module into the RSC graph. Re-exported here for the
-// existing call sites that import from the hooks barrel.
-export {
-  toBackendLocale,
-  DEFAULT_BACKEND_LOCALE,
-  type BackendLocale
-} from "../i18n/locale";
 import { DEFAULT_BACKEND_LOCALE, type BackendLocale } from "../i18n/locale";
 
-// Backend: wired. Note: canonical /menu returns MenuItem[] (flat array). The
-// UI groups by section client-side via useMenu() below.
-export function useMenuItems(locale: BackendLocale = DEFAULT_BACKEND_LOCALE) {
-  return useQuery({
-    queryKey: ["menu", locale],
-    queryFn: async () => {
-      const { data, error } = await apiClient.GET("/menu", {
-        params: { query: { locale } }
-      });
-      if (error) throw error;
-      return data;
-    },
-    staleTime: 5 * 60_000
-  });
-}
-
-// UI convenience: groups canonical MenuItem[] into MenuView (categories →
-// sections). today_origin defaults to the House Blend (the all-purpose origin
-// per /12_menu/coffee_origins/README.md). Specialty rotation + decaf live on
-// their own /menu/origins/{id} cards reachable from item detail.
-//
-// Filter params map directly onto the new /menu?category=&?section= contract.
-// When the backend hasn't backfilled taxonomy fields yet, items collapse into
-// a single synthetic "Menú" category via groupMenuItems (server is the
-// authority for filtering — we don't reapply the filter client-side).
-export type MenuFilters = {
-  category?: NonNullable<MenuItem["category_id"]>;
-  section?: NonNullable<MenuItem["section_id"]>;
-  locale?: BackendLocale;
-};
-
-export function useMenu(filters: MenuFilters = {}) {
-  const locale = filters.locale ?? DEFAULT_BACKEND_LOCALE;
-  return useQuery<MenuView>({
-    queryKey: ["menu", "view", locale, filters.category ?? null, filters.section ?? null],
-    queryFn: async () => {
-      const { data, error } = await apiClient.GET("/menu", {
-        params: { query: { ...filters, locale } }
-      });
-      if (error) throw error;
-      const items = (data ?? []) as MenuItem[];
-      return {
-        categories: groupMenuItems(items),
-        today_origin: { id: "orig_house_blend_dach", label: "House Blend · DACH" }
-      };
-    },
-    staleTime: 5 * 60_000
-  });
-}
-
 export function useCompanionMenu(
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE,
-  schedule?: PublicMenuSchedule
+  locale: BackendLocale = DEFAULT_BACKEND_LOCALE
 ) {
   return useQuery<PublicMenuView>({
-    queryKey: ["me", "menu", locale, schedule ?? "current"],
+    queryKey: ["me", "menu", locale],
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/me/menu", {
-        params: { query: { locale, ...(schedule ? { schedule } : {}) } }
+        params: { query: { locale } }
       });
       if (error) throw error;
       return data as PublicMenuView;
     },
     staleTime: 5 * 60_000
-  });
-}
-
-export function useToday(
-  day: TodayWeekday,
-  locale: BackendLocale = DEFAULT_BACKEND_LOCALE,
-  enabled = true,
-  date?: string
-) {
-  return useQuery<TodayResponse>({
-    queryKey: ["me", "today", day, locale, date],
-    queryFn: async () => {
-      const { data, error } = await apiClient.GET("/me/today", {
-        params: { query: { day, locale, date } }
-      });
-      if (error) throw error;
-      return data as TodayResponse;
-    },
-    enabled: Boolean(day) && enabled,
-    staleTime: 60_000,
-    meta: { silent: true }
-  });
-}
-
-// Backend: wired. ?locale picks the localized name/description/tasting_notes/
-// allergens copy on the response.
-export function useMenuItem(id: string, locale: BackendLocale = DEFAULT_BACKEND_LOCALE) {
-  return useQuery<ItemDetail>({
-    queryKey: ["menu", "item", locale, id],
-    queryFn: () => fetchJson(`/menu/items/${id}?locale=${locale}`),
-    enabled: Boolean(id),
-    staleTime: 5 * 60_000
-  });
-}
-
-// Backend: wired.
-export function useOriginCard(id: string) {
-  return useQuery<OriginCardView>({
-    queryKey: ["menu", "origin", id],
-    queryFn: () => fetchJson(`/menu/origins/${id}`),
-    enabled: Boolean(id),
-    staleTime: 5 * 60_000
-  });
-}
-
-// Backend: wired. Staff lookup. query_type is required by contract.
-export function useStaffLookup() {
-  return useMutation({
-    mutationFn: async (body: StaffLookupRequest) => {
-      const { data, error } = await apiClient.POST("/staff/lookup", { body });
-      if (error) throw error;
-      return data;
-    }
   });
 }
 
@@ -509,7 +311,6 @@ export function useSubmitReceiptClaim() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me", "balance"] });
       void queryClient.invalidateQueries({ queryKey: ["me", "activity"] });
-      void queryClient.invalidateQueries({ queryKey: ["me", "claims"] });
       void queryClient.invalidateQueries({ queryKey: ["me", "rewards"] });
     }
   });
@@ -558,11 +359,8 @@ export function useIdentity() {
 
 function invalidateIdentity(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: ["me"] });
-  void queryClient.invalidateQueries({ queryKey: ["me", "identity"] });
-  void queryClient.invalidateQueries({ queryKey: ["me", "profile"] });
 }
 
-// Backend: wired.
 export function useAddEmail() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -576,26 +374,12 @@ export function useAddEmail() {
   });
 }
 
-// Backend: wired.
-export function useRemoveEmail() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    meta: { silent: true },
-    mutationFn: async () => {
-      const { error } = await apiClient.DELETE("/me/email");
-      if (error) throw error;
-    },
-    onSuccess: () => invalidateIdentity(queryClient)
-  });
-}
-
 // Backend: wired. Preflight only — backend checks uniqueness, returns 202
 // { ready: true }. Firebase owns OTP delivery and verification. Frontend
 // must then call linkPhone via AuthProvider to drive Firebase OTP, refresh
 // the ID token (so it carries a verified phone_number claim), and POST
 // /me/phone/confirm via useConfirmPhone() to actually bind the phone.
 export function useAddPhone() {
-  const queryClient = useQueryClient();
   return useMutation({
     meta: { silent: true },
     mutationFn: async (body: AddPhoneRequest) => {
@@ -603,12 +387,6 @@ export function useAddPhone() {
       if (error) throw error;
       return data;
     },
-    // No-op on success — confirm is the binding step. Keep onSuccess invalidate
-    // out of preflight so an unconfirmed preflight doesn't churn /me caches.
-    onSuccess: () => {
-      // intentional: no invalidation until /me/phone/confirm succeeds
-      void queryClient;
-    }
   });
 }
 
@@ -629,22 +407,6 @@ export function useConfirmPhone() {
   });
 }
 
-// Backend: wired. DELETE /me/phone removes the phone provider when at
-// least one other login/contact method remains; 409 last_method_cant_remove
-// otherwise. /me/phone/confirm is POST-only (binds the Firebase-verified
-// phone after OTP) — DELETE belongs on the bare /me/phone path.
-export function useRemovePhone() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    meta: { silent: true },
-    mutationFn: async () => {
-      const { error } = await apiClient.DELETE("/me/phone");
-      if (error) throw error;
-    },
-    onSuccess: () => invalidateIdentity(queryClient)
-  });
-}
-
 // Backend: wired. Records the provider linkage server-side after Firebase
 // linkWithCredential succeeds on the client.
 export function useLinkProvider() {
@@ -660,7 +422,6 @@ export function useLinkProvider() {
   });
 }
 
-// Backend: wired.
 export function useUnlinkProvider() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -704,7 +465,6 @@ export function useMemberProfile() {
   });
 }
 
-// Backend: wired.
 export function useActivityPreview() {
   return useQuery<{ entries: ActivityPreviewEntry[]; month_summary: string }>({
     queryKey: ["me", "activity", "preview"],
@@ -713,7 +473,6 @@ export function useActivityPreview() {
   });
 }
 
-// Backend: wired.
 export function useActivity() {
   return useQuery<{ entries: ActivityLedgerEntry[]; summary: string }>({
     queryKey: ["me", "activity", "ledger"],
@@ -722,20 +481,11 @@ export function useActivity() {
   });
 }
 
-// Backend: wired.
 export function useFavorites() {
   return useQuery<FavoritesResponse>({
     queryKey: ["me", "favorites"],
     queryFn: () => fetchJson("/me/favorites"),
     staleTime: 30_000
-  });
-}
-
-// Backend: wired.
-export function useClaims() {
-  return useQuery<{ entries: Claim[] }>({
-    queryKey: ["me", "claims"],
-    queryFn: () => fetchJson("/me/claims")
   });
 }
 
@@ -778,33 +528,6 @@ export function useRedeemCampaignToken() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["me", "profile"] });
-    }
-  });
-}
-
-// Canonical: PATCH /me with a partial PatchMeRequest body. The onboarding
-// form passes { favorite_drink, milk, note } so we lift it into the contract's
-// `preferences` envelope (note → dietary_notes).
-export function useSavePreferences() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: { favorite_drink?: string; milk?: string; note?: string }) => {
-      const { data, error } = await apiClient.PATCH("/me", {
-        body: {
-          preferences: {
-            favorite_drink: body.favorite_drink,
-            milk: body.milk,
-            dietary_notes: body.note
-          }
-        }
-      });
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["me", "profile"] });
     }
   });
 }

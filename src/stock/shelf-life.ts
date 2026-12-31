@@ -298,10 +298,6 @@ export function filterExpiring(items: readonly StockItem[]): StockItem[] {
   return items.filter((item) => item.shelf_life !== undefined && needsAttention(item.shelf_life));
 }
 
-export function countExpiring(items: readonly StockItem[]): number {
-  return filterExpiring(items).length;
-}
-
 export type LotTake = { lot: StockLot; take: number; left: number };
 
 export type LotPreview =

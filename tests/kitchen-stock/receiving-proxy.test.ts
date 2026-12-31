@@ -83,5 +83,5 @@ test("receipt candidates validate inputs and hit the kitchen-role endpoint", asy
 
 test("receiving API bypasses the service worker cache", () => {
   for (const p of ["/api/kitchen-stock/receipts", `/api/kitchen-stock/receipts/${ID}`, "/api/kitchen-stock/items/a/receipt-candidates"])
-    assert.equal(isStockNetworkOnlyRequest(p, "GET", ""), true, p);
+    assert.equal(isStockNetworkOnlyRequest(p, ""), true, p);
 });

@@ -1,9 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
+import { normalize } from "../../../../src/kitchen-purchasing/costs";
 import type { Ingredient } from "../../../../src/kitchen-purchasing/types";
-
-const norm = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /** Searchable ingredient list from Stock de cocina. Units are the canonical stock unit. */
 export function IngredientPicker({
@@ -23,8 +21,8 @@ export function IngredientPicker({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(!selected);
   const matches = useMemo(() => {
-    const q = norm(query);
-    return ingredients.filter((i) => !q || norm(i.name).includes(q)).slice(0, 30);
+    const q = normalize(query);
+    return ingredients.filter((i) => !q || normalize(i.name).includes(q)).slice(0, 30);
   }, [ingredients, query]);
   return (
     <div className="kp-picker">

@@ -4,10 +4,7 @@ import {
   readJsonBody,
   invalidProxyRequest,
 } from "../../../../../../src/server/barra-stock-proxy";
-import {
-  beanIdSegment,
-  beanHistoryQuery,
-} from "../../../../../../src/server/bean-stock-proxy";
+import { beanIdSegment } from "../../../../../../src/server/bean-stock-proxy";
 import { revalidateTag } from "next/cache";
 export async function PUT(
   request: NextRequest,

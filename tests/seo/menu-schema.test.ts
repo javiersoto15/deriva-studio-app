@@ -45,7 +45,7 @@ const menu = {
 } as unknown as PublicMenuView;
 
 test("links the menu page, cafe, website, sections, and items", () => {
-  const graph = buildMenuGraph(menu, true);
+  const graph = buildMenuGraph(menu);
   const serialized = JSON.stringify(graph);
 
   assert.equal(graph["@context"], "https://schema.org");
@@ -58,7 +58,7 @@ test("links the menu page, cafe, website, sections, and items", () => {
 });
 
 test("marks public prices and availability without introducing hidden products", () => {
-  const serialized = JSON.stringify(buildMenuGraph(menu, true));
+  const serialized = JSON.stringify(buildMenuGraph(menu));
 
   assert.match(serialized, /"price":2000/);
   assert.match(serialized, /schema\.org\/InStock/);
@@ -67,11 +67,6 @@ test("marks public prices and availability without introducing hidden products",
     serialized,
     /Masa Madre Duo|Brochetas Mixtas|Sobrecostilla Braseada|Tiramisú/
   );
-});
-
-test("omits offers when prices are not visible", () => {
-  const serialized = JSON.stringify(buildMenuGraph(menu, false));
-  assert.doesNotMatch(serialized, /"@type":"Offer"/);
 });
 
 test("the public menu page uses the linked graph and broad local Spanish metadata", () => {

@@ -13,22 +13,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { colors, plexMono, cormorantItalic, poppinsTracked } from "../design/tokens";
+import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import { useToast, type Toast, type ToastVariant } from "../lib/useToast";
-
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia(REDUCED_MOTION_QUERY);
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
 
 function variantRole(variant: ToastVariant): "status" | "alert" {
   return variant === "warn" || variant === "error" ? "alert" : "status";
@@ -107,11 +93,9 @@ function ToastCard({ toast, reduced, onDismiss }: ToastCardProps) {
 
   const transform = reduced
     ? "none"
-    : exiting
+    : entered
       ? "translateY(0)"
-      : entered
-        ? "translateY(0)"
-        : "translateY(16px)";
+      : "translateY(16px)";
 
   const opacity = reduced ? 1 : exiting ? 0 : entered ? 1 : 0;
 
@@ -185,30 +169,16 @@ function ToastCard({ toast, reduced, onDismiss }: ToastCardProps) {
         pointerEvents: "auto"
       }}
     >
-      {leftRulePx > 0 && (
-        <div
-          aria-hidden
-          style={{
-            width: leftRulePx,
-            minHeight: 36,
-            alignSelf: "center",
-            backgroundColor: colors.brown700,
-            flexShrink: 0
-          }}
-        />
-      )}
-      {leftRulePx === 0 && (
-        <div
-          aria-hidden
-          style={{
-            width: 1,
-            minHeight: 36,
-            alignSelf: "center",
-            backgroundColor: colors.brown700,
-            flexShrink: 0
-          }}
-        />
-      )}
+      <div
+        aria-hidden
+        style={{
+          width: leftRulePx || 1,
+          minHeight: 36,
+          alignSelf: "center",
+          backgroundColor: colors.brown700,
+          flexShrink: 0
+        }}
+      />
       <div
         style={{
           flex: 1,

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { useAuth } from "../../../../src/auth/use-auth";
+import { useAuth } from "../../../../src/auth/provider";
 
 // Phase 2B.3 — Client island for /inicio.
 // The splash UI is fully server-rendered; this component hydrates only to

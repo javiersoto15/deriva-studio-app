@@ -19,15 +19,11 @@ const H = ISO + 40 + 300 + 60 + 100;
 
 type StackedLogoProps = {
   height?: number;
-  isotipoColor?: string;
-  typeColor?: string;
   festive?: boolean;
 };
 
 export function StackedLogo({
   height = 50,
-  isotipoColor = colors.green,
-  typeColor = colors.ink,
   festive = false
 }: StackedLogoProps) {
   const width = Math.round((height * W) / H);
@@ -42,7 +38,7 @@ export function StackedLogo({
     >
       <g transform={`translate(${(W - ISO) / 2},0) scale(${ISO / 1080})`}>
         <g
-          fill={isotipoColor}
+          fill={colors.green}
           transform={festive ? CHUPALLA_GEOMETRY.podTransform : undefined}
         >
           {ISOTIPO_PATHS.map((d, i) => (
@@ -59,7 +55,7 @@ export function StackedLogo({
           </g>
         ) : null}
       </g>
-      <g fill={typeColor}>
+      <g fill={colors.ink}>
         <path
           transform={`translate(${(W - WORDMARK.width) / 2},${ISO + 40 + 240})`}
           d={WORDMARK.d}

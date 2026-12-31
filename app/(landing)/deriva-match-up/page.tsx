@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { SiteNav } from "../../../src/components/landing/SiteNav";
 import { DerivaImage } from "../../../src/components/landing/DerivaImage";
+import { INSTAGRAM_URL, SITE_URL } from "../../../src/seo/local-business";
 
-const siteUrl = "https://derivastudio.cl";
-const pageUrl = `${siteUrl}/deriva-match-up`;
-const INSTAGRAM_URL = "https://www.instagram.com/deriva.coffee.studio/";
+const pageUrl = `${SITE_URL}/deriva-match-up`;
 const MAPS_URL = "https://maps.google.com/?q=Magnere+1570+Local+105+Providencia";
 
 export const metadata: Metadata = {

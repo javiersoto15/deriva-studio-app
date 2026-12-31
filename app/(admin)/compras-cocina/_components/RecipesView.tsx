@@ -9,11 +9,11 @@ import {
   percent,
   portionQuantity,
   quantity,
-  santiagoToday,
   unitMoney,
   dateLabel,
 } from "../../../../src/kitchen-purchasing/format";
-import { newOption, recipeOptions, optionSlug, type OptionChoice } from "../../../../src/kitchen-purchasing/options";
+import { santiagoDay } from "../../../../src/lib/santiago";
+import { courseOptions, newOption, type OptionChoice } from "../../../../src/kitchen-purchasing/options";
 import { portionInput, portionIssues, recipeKey, type DraftLine } from "../../../../src/kitchen-purchasing/portion";
 import type {
   Course,
@@ -31,7 +31,7 @@ import { Banner, Field, GatedButton, Loading, Value } from "./ui";
 type Kind = "carta" | "executive";
 
 export function RecipesView({ api, onContribution }: { api: PurchasingAPI; onContribution: () => void }) {
-  const [date, setDate] = useState(santiagoToday());
+  const [date, setDate] = useState(santiagoDay());
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [menu, setMenu] = useState<MenuItemOption[]>([]);
@@ -227,12 +227,9 @@ export function RecipesView({ api, onContribution }: { api: PurchasingAPI; onCon
               menu={menu}
               yieldText={yieldText}
               lines={lines}
-              ingredients={ingredients}
               saving={saving}
               setSaving={setSaving}
-              onSaved={async () => {
-                await loadRecipes();
-              }}
+              onSaved={loadRecipes}
             />
           )}
         </section>
@@ -309,7 +306,6 @@ function SaveVersion({
   menu,
   yieldText,
   lines,
-  ingredients,
   saving,
   setSaving,
   onSaved,
@@ -321,7 +317,6 @@ function SaveVersion({
   menu: MenuItemOption[];
   yieldText: string;
   lines: DraftLine[];
-  ingredients: Ingredient[];
   saving: boolean;
   setSaving: (b: boolean) => void;
   onSaved: () => Promise<void>;
@@ -344,11 +339,7 @@ function SaveVersion({
   }, [api, execDate, kind, open]);
 
   const options: OptionChoice[] = useMemo(() => {
-    const fromRecipes = recipeOptions(dateRecipes, execDate, course);
-    const published = courseNames
-      .filter((c) => c.course === course)
-      .map((c) => ({ id: optionSlug(c.name), label: c.name, source: "new" as const }))
-      .filter((o) => o.id && !fromRecipes.some((r) => r.id === o.id));
+    const { fromRecipes, published } = courseOptions(dateRecipes, courseNames, execDate, course);
     return [...fromRecipes, ...published];
   }, [dateRecipes, execDate, course, courseNames]);
 
@@ -401,7 +392,6 @@ function SaveVersion({
     }
   }
 
-  void ingredients;
   return (
     <div className="kp-save-version">
       {!open ? (

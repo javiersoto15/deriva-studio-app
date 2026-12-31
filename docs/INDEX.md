@@ -26,7 +26,7 @@ Add a new entry here every time you create a new doc — one line, with a short 
 
 ## Email
 
-- [Email broadcast README](./email/README.md) — Manual broadcast send via Resend dashboard. Step-by-step for the apertura announcement and dedup behavior.
+- [Campaign-code send runbook](./email/apertura-send-runbook.md) — How the May 2026 apertura codes were sent. The scripts are in git history; reuse section for new campaigns.
 
 ---
 
@@ -36,4 +36,4 @@ Add a new entry here every time you create a new doc — one line, with a short 
 - One entry per doc in this index, grouped by section
 - Keep each index line under ~150 characters
 - Prefer updating an existing doc over creating near-duplicates
-- Generated files (e.g. `docs/email/apertura-announcement.html`) are not indexed — they're build artifacts
+- Generated files (e.g. `docs/email/tgc-cafe-voucher.html`) are not indexed — they're build artifacts

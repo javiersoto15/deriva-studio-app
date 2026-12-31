@@ -68,7 +68,6 @@
     "previous_coffee": "Previous coffee",
     "next_coffee": "Next coffee",
     "view_menu": "View in menu",
-    "position": "{current} of {total}",
     "author_by": "By",
     "author_coffee_item": "Signature coffee"
   },

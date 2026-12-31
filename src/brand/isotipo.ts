@@ -23,9 +23,11 @@ export const ISOTIPO_PATHS: readonly string[] = [
 // Chupalla geometry in hat-local coordinates (origin = crown base centre).
 // Same paths as isotipo-chupalla.svg; colours are parameters so the dark
 // (`oscuro`) treatment can reuse them.
-const CHUPALLA = {
+export const CHUPALLA_GEOMETRY = {
   brim: "M-334,-22 C-240,-64 -110,-74 0,-68 C110,-74 240,-64 334,-22 C346,-16 346,-2 336,6 C270,44 120,58 0,56 C-120,58 -270,44 -336,6 C-346,-2 -346,-16 -334,-22 Z",
   crown: "M-174,6 C-180,-50 -176,-118 -160,-150 C-120,-192 120,-192 160,-150 C176,-118 180,-50 174,6 C90,26 -90,26 -174,6 Z",
+  // Chile flag colours — the only off-palette hexes in the brand, allowed
+  // solely on the huincha.
   huincha: [
     { d: "M-177,-86 Q0,-54 177,-86 L177,-70 Q0,-38 -177,-70 Z", fill: "#0039A6" },
     { d: "M-177,-70 Q0,-38 177,-70 L177,-54 Q0,-22 -177,-54 Z", fill: "#F4EDE6" },
@@ -34,10 +36,6 @@ const CHUPALLA = {
   transform: "translate(596,266) rotate(11)",
   podTransform: "translate(108,216) scale(0.8)"
 } as const;
-
-// Chile flag colours — the only off-palette hexes in the brand, allowed
-// solely on the huincha.
-export const HUINCHA = { azul: "#0039A6", rojo: "#D52B1E" } as const;
 
 export type ChupallaColors = {
   hat: string; // "#1A1410" on light grounds, beige-200 on espresso
@@ -48,13 +46,11 @@ export const CHUPALLA_LIGHT: ChupallaColors = { hat: "#1A1410", blanco: "#F4EDE6
 export const CHUPALLA_DARK: ChupallaColors = { hat: "#E8DBC0", blanco: "#F4EDE6" };
 
 export function chupallaStripes(c: ChupallaColors) {
-  return CHUPALLA.huincha.map((s) => ({
+  return CHUPALLA_GEOMETRY.huincha.map((s) => ({
     d: s.d,
     fill: s.fill === "#F4EDE6" ? c.blanco : s.fill
   }));
 }
-
-export const CHUPALLA_GEOMETRY = CHUPALLA;
 
 // Standalone SVG document string (favicon / manifest / OG). `festive` adds
 // the hat; `background` paints a square ground (favicons want one).
@@ -75,5 +71,5 @@ export function isotipoSvgMarkup(opts: {
   const stripes = chupallaStripes(c)
     .map((s) => `<path d="${s.d}" fill="${s.fill}"/>`)
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ISOTIPO_VIEWBOX}">${bg}<g fill="${opts.color}" transform="${CHUPALLA.podTransform}">${pod}</g><g transform="${CHUPALLA.transform}"><path d="${CHUPALLA.brim}" fill="${c.hat}"/><path d="${CHUPALLA.crown}" fill="${c.hat}"/>${stripes}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ISOTIPO_VIEWBOX}">${bg}<g fill="${opts.color}" transform="${CHUPALLA_GEOMETRY.podTransform}">${pod}</g><g transform="${CHUPALLA_GEOMETRY.transform}"><path d="${CHUPALLA_GEOMETRY.brim}" fill="${c.hat}"/><path d="${CHUPALLA_GEOMETRY.crown}" fill="${c.hat}"/>${stripes}</g></svg>`;
 }

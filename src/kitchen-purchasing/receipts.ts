@@ -1,7 +1,7 @@
 // Kitchen receiving shared between Stock de cocina (records deliveries) and
 // Compras (matches them to invoice lines). Pure functions only; the backend
 // stays authoritative for every rule mirrored here.
-import type { Receipt, ReceiptLine } from "./types";
+import type { Receipt } from "./types";
 
 // ---------- receipt progress ----------
 export type ReceiptProgress = {
@@ -27,7 +27,7 @@ export function receiptProgress(receipt: Pick<Receipt, "lines">): ReceiptProgres
 export const hasPendingLines = (r: Pick<Receipt, "lines">) => r.lines.some((l) => l.status === "pending");
 
 // ---------- exact decimals ----------
-function fraction(value: string | undefined | null): [bigint, bigint] | null {
+export function fraction(value: string | undefined | null): [bigint, bigint] | null {
   const m = (value ?? "").trim().match(/^(\d+)(?:\.(\d+))?$/);
   if (!m) return null;
   const frac = m[2] ?? "";
@@ -140,7 +140,3 @@ export const RECEIPT_ERROR_COPY: Record<string, string> = {
 export function receiptErrorCopy(code: string | undefined | null): string | null {
   return code ? (RECEIPT_ERROR_COPY[code] ?? null) : null;
 }
-
-/** Lines of a receipt keyed for quick lookup. */
-export const receiptLineIndex = (receipts: Receipt[]): Map<string, { receipt: Receipt; line: ReceiptLine }> =>
-  new Map(receipts.flatMap((r) => r.lines.map((line) => [line.id, { receipt: r, line }] as const)));

@@ -1,5 +1,10 @@
 # Apertura activation send — runbook
 
+> **Campaign finished.** The `send:apertura*` npm scripts, `scripts/send-apertura-codes.ts`
+> and `src/emails/AperturaActivation.tsx` were removed after it closed. Read them with
+> `git show d726a8c:scripts/send-apertura-codes.ts` (same for the template) when starting a
+> new campaign. `scripts/with-admin-token.sh` is still in the repo.
+
 **Send window:** Sunday 17 May 2026, 09:00–11:00 CL time
 **Opens:** Monday 18 May 2026, 08:00 CL at Magnere 1570 Local 105
 **Campaign ID:** `apertura-2026-05`
@@ -42,7 +47,7 @@ Firebase ID tokens still expire in ~1 hour, but each `:agent` invocation mints a
 npm run send:apertura:agent:dry -- --campaign-id=apertura-2026-05
 ```
 
-The `:agent` variant is the canonical path. The non-`:agent` scripts (`send:apertura:dry`, etc.) still exist for emergencies where the agent helper is unavailable, but they require manually setting `BACKEND_ADMIN_TOKEN` in the current shell — never paste it into `.env.local`.
+The `:agent` variant is the canonical path. The non-`:agent` scripts (`send:apertura:dry`, etc.) existed for emergencies where the agent helper was unavailable, but they required manually setting `BACKEND_ADMIN_TOKEN` in the current shell — never paste it into `.env.local`.
 
 What this does:
 - Pulls all contacts from the Resend audience
@@ -162,7 +167,7 @@ For batches, the bulk endpoint handles up to ~500 in one call. If a recipient si
 1. **Pick a campaign_id** that's lowercase-kebab-cased, scoped, and unique (e.g. `aniversario-2027-05`, `partner-tostado-x-2026-q3`, `winback-q4-2026`).
 2. **Decide the audience.** New Resend audience or filter from an existing one. Set `RESEND_AUDIENCE_ID` accordingly in `.env.local`.
 3. **Author a new email template** at `src/emails/<NewCampaign>.tsx` following the chapbook signatures (corner brackets, IBM Plex Mono `CARTA DE X` masthead, Regular+Italic-green hero, restrained logo). See `feedback_email_design_language.md` in auto-memory.
-4. **Duplicate the send script**: copy `scripts/send-apertura-codes.ts` → `scripts/send-<campaign-id>.ts`. Change the email-template import. Everything else stays.
+4. **Duplicate the send script**: `git show d726a8c:scripts/send-apertura-codes.ts > scripts/send-<campaign-id>.ts` (it needs `dotenv` as a dev dependency). Change the email-template import. Everything else stays.
 5. **Mirror this runbook** at `docs/email/<campaign-id>-runbook.md`. Update the campaign-id, send window, copy details. The structure (pre-flight, dry-run, send, post-send, recovery) is reusable.
 6. **Backend-side, nothing new is needed.** The campaign-codes endpoint accepts any `campaign_id` string. Issuance is idempotent on `(campaign_id, email)`, so re-running is safe.
 7. **Add npm scripts** to `package.json` pointing at the new send script. Always add four variants:

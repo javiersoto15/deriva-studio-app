@@ -1,38 +1,13 @@
 "use client";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { signOut } from "firebase/auth";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
 import { getFirebaseAuth } from "../../../../src/auth/firebase";
+import { StaffSignInForm, useStaffSession } from "../../_components/staff-session";
 import { PurchasingWorkspace } from "./PurchasingWorkspace";
 
 export function PurchasingApp() {
-  const [session, setSession] = useState<{ uid: string; email: string } | null | undefined>(undefined);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  useEffect(() => {
-    try {
-      return onAuthStateChanged(getFirebaseAuth(), (u) => setSession(u ? { uid: u.uid, email: u.email ?? "" } : null));
-    } catch {
-      setError("No pudimos iniciar la sesión.");
-      setSession(null);
-    }
-  }, []);
-  async function login(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
-      setPassword("");
-    } catch {
-      setError("No pudimos entrar. Revisa tu correo, contraseña y conexión.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const staff = useStaffSession("No pudimos iniciar la sesión.");
+  const { session } = staff;
   return (
     <div className="stock-shell kitchen-shell kp">
       <header className="kitchen-top">
@@ -61,23 +36,7 @@ export function PurchasingApp() {
           <p className="stock-mono">ADMIN · COCINA</p>
           <h1>Compras de cocina</h1>
           <p>Entra con tu cuenta de encargada o dueña.</p>
-          <form onSubmit={login}>
-            <label htmlFor="kp-email">Correo</label>
-            <input id="kp-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <label htmlFor="kp-password">Contraseña</label>
-            <input
-              id="kp-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {error && <p role="alert">{error}</p>}
-            <button className="stock-button" disabled={busy}>
-              {busy ? "Entrando…" : "Entrar"}
-            </button>
-          </form>
+          <StaffSignInForm idPrefix="kp" staff={staff} />
         </main>
       )}
     </div>

@@ -50,18 +50,6 @@ export function collectMenuPromotions(menu: PublicMenuView): MenuPromotion[] {
   return promotions;
 }
 
-/** YYYY-MM-DD for the current calendar date in Santiago, regardless of device timezone. */
-export function santiagoDateKey(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
 /** Stable per-Santiago-day selection. The salt gives promotions and coffees independent rotations. */
 export function dailySelectionIndex(
   count: number,

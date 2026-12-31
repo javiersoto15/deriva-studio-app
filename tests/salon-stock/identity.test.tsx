@@ -20,6 +20,7 @@ import {
   type Location,
   type SalonItem,
 } from "../../src/salon-stock/types";
+import { memoryStorage } from "./fixtures";
 
 const P = (n: number) => `product_${String(n).repeat(32).slice(0, 32)}`;
 const item = (
@@ -118,12 +119,7 @@ test("manual link search: same non-empty unit, compatible package note, not feed
 });
 
 test("pending create keeps product_id exactly; an empty product_id is refused", () => {
-  const map = new Map<string, string>();
-  const s = {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
+  const { storage: s } = memoryStorage();
   const create = {
     kind: "create" as const,
     payload: {

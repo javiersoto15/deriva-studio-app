@@ -2,7 +2,7 @@ import type { Locale } from "../../../../../src/i18n/locale";
 
 // UI chrome for the door carta. Backend copy (section titles, item names,
 // descriptions, offer text) is always rendered verbatim — this file only holds
-// the frame around it, in the same local-dictionary pattern as offer-copy.ts.
+// the frame around it, as a local dictionary.
 // Door names and blurbs come from the backend (`section.group`).
 
 type Copy = {
@@ -14,7 +14,6 @@ type Copy = {
   combos: string;
   combosTitle: string;
   combosCount: (n: number) => string;
-  combosSub: string;
   all: string;
   combo: string;
   from: string;
@@ -29,7 +28,6 @@ type Copy = {
   allergens: string;
   includes: string;
   pick: string;
-  milk: string;
   languages: string;
   /** Curated picks chrome. The picks themselves come from the backend. */
   railTitle: string;
@@ -50,7 +48,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     combos: "Combos y descuentos",
     combosTitle: "Combos y\ndescuentos",
     combosCount: (n) => `${n} vigentes`,
-    combosSub: "Para compartir, con su propio precio",
     all: "Todos",
     combo: "% Combo",
     from: "desde",
@@ -65,7 +62,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     allergens: "Alérgenos",
     includes: "Incluye",
     pick: "Elige una opción",
-    milk: "Personaliza",
     languages: "Idioma",
     railTitle: "Nuevo y recomendado",
     picksStop: "Recomendados",
@@ -86,7 +82,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     combos: "Combos and deals",
     combosTitle: "Combos and\ndeals",
     combosCount: (n) => `${n} available`,
-    combosSub: "To share, each with its own price",
     all: "All",
     combo: "% Combo",
     from: "from",
@@ -101,7 +96,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     allergens: "Allergens",
     includes: "Includes",
     pick: "Pick an option",
-    milk: "Customise",
     languages: "Language",
     railTitle: "New and recommended",
     picksStop: "Recommended",
@@ -122,7 +116,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     combos: "Combos e descontos",
     combosTitle: "Combos e\ndescontos",
     combosCount: (n) => `${n} disponíveis`,
-    combosSub: "Para dividir, cada um com seu preço",
     all: "Todos",
     combo: "% Combo",
     from: "a partir de",
@@ -137,7 +130,6 @@ export const CARTA_COPY: Record<Locale, Copy> = {
     allergens: "Alérgenos",
     includes: "Inclui",
     pick: "Escolha uma opção",
-    milk: "Personalize",
     languages: "Idioma",
     railTitle: "Novo e recomendado",
     picksStop: "Recomendados",

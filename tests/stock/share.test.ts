@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  buildWhatsAppShareUrl,
   findSameDayDepletionIds,
   formatStockShare,
   type StockHistoryPageRequest
 } from "../../src/stock/share";
+import { whatsappUrl } from "../../src/lib/whatsapp";
 import type { StockHistoryEntry, StockItem, StockLot, StockShelfLife } from "../../src/stock/types";
 
 function item(
@@ -372,6 +372,6 @@ test("fails closed after the explicit ten-page history limit", async () => {
 
 test("builds the manual-recipient WhatsApp URL with the complete encoded message", () => {
   const message = "Inventario AM 2/10 · 08:05\n1 × Café & mate";
-  assert.equal(buildWhatsAppShareUrl(message), `https://wa.me/?text=${encodeURIComponent(message)}`);
-  assert.equal(new URL(buildWhatsAppShareUrl(message)).pathname, "/");
+  assert.equal(whatsappUrl(message), `https://wa.me/?text=${encodeURIComponent(message)}`);
+  assert.equal(new URL(whatsappUrl(message)).pathname, "/");
 });

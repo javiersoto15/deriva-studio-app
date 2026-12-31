@@ -10,7 +10,6 @@ export type InputProps = {
   prefix?: ReactNode;
   caption?: ReactNode;
   error?: boolean;
-  variant?: "hairline-bottom";
 } & InputHTMLAttributes<HTMLInputElement>;
 
 export function Input({
@@ -19,7 +18,6 @@ export function Input({
   caption,
   error = false,
   disabled = false,
-  variant = "hairline-bottom",
   style,
   onFocus,
   onBlur,
@@ -120,7 +118,7 @@ export function Input({
             outline: "none",
             background: "transparent",
             flex: 1,
-            fontFamily: variant === "hairline-bottom" ? "var(--font-mono), monospace" : "inherit",
+            fontFamily: "var(--font-mono), monospace",
             fontSize: 16,
             color: colors.ink900,
             padding: 0,

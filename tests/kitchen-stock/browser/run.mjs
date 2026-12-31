@@ -7,13 +7,11 @@
 // page.route and labelled MOCK.
 //
 //   node tests/kitchen-stock/browser/run.mjs
-import { build } from "esbuild";
-import { createServer, request as httpRequest } from "node:http";
-import { mkdtemp, readFile, mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { serveFixture } from "../../browser-harness.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("/Users/javiersoto/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core");
@@ -25,48 +23,12 @@ const evidence = path.resolve("docs/verification/2026-12-14-kitchen-receiving");
 await mkdir(evidence, { recursive: true });
 const WIDTHS = [1440, 430, 390, 375, 320];
 
-// ---------- bundle ----------
-const out = await mkdtemp(path.join(tmpdir(), "kr-browser-"));
-const stub = path.resolve("tests/kitchen-stock/browser/firebase-stub.ts");
-await build({
-  entryPoints: ["tests/kitchen-stock/browser/fixture.tsx"],
-  bundle: true,
-  outdir: out,
-  jsx: "automatic",
-  tsconfig: "tsconfig.test.json",
-  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
-  plugins: [{ name: "firebase-stub", setup: (b) => b.onResolve({ filter: /auth\/firebase$/ }, () => ({ path: stub })) }],
-  loader: { ".css": "empty" },
+const { server, base } = await serveFixture({
+  next: NEXT,
+  fixture: "tests/kitchen-stock/browser/fixture.tsx",
+  stub: "tests/kitchen-stock/browser/firebase-stub.ts",
+  pages: ["/stock-cocina", "/compras-cocina"],
 });
-// Styles and fonts come from the real Next pages so the screenshots use production CSS.
-const links = new Set();
-let htmlClass = "";
-for (const p of ["/stock-cocina", "/compras-cocina"]) {
-  const h = await (await fetch(`${NEXT}${p}`)).text();
-  htmlClass ||= h.match(/<html[^>]*class="([^"]+)"/)?.[1] ?? "";
-  for (const m of h.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) links.add(`<link rel="stylesheet" href="${m[1]}">`);
-}
-const html = `<!doctype html><html lang="es-CL" class="${htmlClass}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${[...links].join("")}</head><body><div id="root"></div><script src="/app.js"></script></body></html>`;
-
-const server = createServer(async (req, res) => {
-  if (req.url === "/app.js") {
-    res.setHeader("Content-Type", "text/javascript");
-    return res.end(await readFile(path.join(out, "fixture.js")));
-  }
-  if (req.url.startsWith("/api/") || req.url.startsWith("/_next/")) {
-    const target = new URL(req.url, NEXT);
-    const up = httpRequest(target, { method: req.method, headers: { ...req.headers, host: target.host } }, (r) => {
-      res.writeHead(r.statusCode, r.headers);
-      r.pipe(res);
-    });
-    up.on("error", () => res.destroy());
-    return req.pipe(up);
-  }
-  res.setHeader("Content-Type", "text/html");
-  res.end(html);
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}`;
 
 // ---------- synthetic data through the real BFF ----------
 async function api(method, p, body, token = "dev-staff-token", type = "application/json") {

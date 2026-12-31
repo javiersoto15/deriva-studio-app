@@ -5,7 +5,7 @@ import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../src/api/hooks";
-import { useAuth } from "../../../src/auth/use-auth";
+import { useAuth } from "../../../src/auth/provider";
 import { colors } from "../../../src/design/tokens";
 
 // §3.5 — campaign-token deep-link reader. Persists ?ct=<token> from the
@@ -34,9 +34,8 @@ type ProbeResult =
   | { kind: "new" };
 
 async function probeMember(): Promise<ProbeResult> {
-  const probe = apiClient.GET("/me").then<ProbeResult>(({ data, response }) => {
+  const probe = apiClient.GET("/me").then<ProbeResult>(({ data }) => {
     if (data) return { kind: "exists", profile: data };
-    if (response?.status === 404) return { kind: "new" };
     return { kind: "new" };
   });
   const timeout = new Promise<ProbeResult>((resolve) =>

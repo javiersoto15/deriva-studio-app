@@ -7,7 +7,8 @@ import {
   StockRequestError,
   updateShelfLifeGroup
 } from "../../../../src/stock/client";
-import { makeRequestId, parseGroupConflict } from "../../../../src/stock/contract";
+import { makeRequestId } from "../../../../src/lib/request-id";
+import { parseGroupConflict } from "../../../../src/stock/contract";
 import { formatCount, unitShort } from "../../../../src/stock/editor";
 import {
   formatLotDay,
@@ -22,6 +23,7 @@ import type {
   StockShelfLifeConfiguration,
   StockShelfLifeGroup
 } from "../../../../src/stock/types";
+import { CloseButton } from "./CloseButton";
 
 function lotLabel(lot: Pick<StockLot, "entered_at">): string {
   return lot.entered_at ? `Lote ${formatLotMoment(lot.entered_at)}` : "Lote sin fecha";
@@ -301,11 +303,7 @@ export function ShelfLifeGroupsPanel(props: {
             Cada lote cuenta desde que entra a la barra. Los cambios valen para los lotes nuevos; los que ya están no se mueven.
           </p>
         </div>
-        <button type="button" className="stock-icon-button" onClick={props.onClose} disabled={busy} aria-label="Cerrar">
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
-        </button>
+        <CloseButton onClose={props.onClose} disabled={busy} />
       </header>
 
       {savedNote && !draft && (

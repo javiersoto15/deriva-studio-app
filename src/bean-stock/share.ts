@@ -16,5 +16,3 @@ export function buildBeanShareText(snapshot: Snapshot): string {
       .join("\n")
   );
 }
-export const beanWhatsAppUrl = (text: string) =>
-  "https://wa.me/?text=" + encodeURIComponent(text);

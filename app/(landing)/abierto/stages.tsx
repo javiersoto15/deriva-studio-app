@@ -19,6 +19,7 @@ import { Bricolage_Grotesque } from "next/font/google";
 import { LogoLockup } from "../../../src/ui/LogoLockup";
 import { isFiestasPatriasWindow } from "../../../src/lib/fiestas-patrias";
 import { isOpenNow } from "../../../src/lib/open-now";
+import { santiagoClock } from "../../../src/seo/executive-service";
 import type { PublicMenuItem, PublicMenuView } from "../../../src/api/server";
 
 // Dish + price face shared with the Menu Ejecutivo view (the live /menu font).
@@ -36,23 +37,8 @@ const TZ = "America/Santiago";
 const LUNCH_TAKEOVER = 12 * 60 + 15; // weekday Menu Ejecutivo takes over
 const ONCES_FROM = 16 * 60;
 const NOCHE_FROM = 18 * 60;
-
-export function santiagoClock(now: Date): { wd: string; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TZ,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(now);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
-  return { wd: get("weekday"), minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
-}
-
-export function isWeekday(now: Date): boolean {
-  const { wd } = santiagoClock(now);
-  return wd !== "Sat" && wd !== "Sun";
-}
+const SUNDAY = 0;
+const SATURDAY = 6;
 
 export function minutesNow(now: Date): number {
   return santiagoClock(now).minutes;
@@ -60,8 +46,8 @@ export function minutesNow(now: Date): number {
 
 export function currentStage(now: Date): Stage {
   if (!isOpenNow(now)) return "cerrado";
-  const { wd, minutes } = santiagoClock(now);
-  const morningEnd = wd === "Sat" ? 13 * 60 : LUNCH_TAKEOVER;
+  const { weekday, minutes } = santiagoClock(now);
+  const morningEnd = weekday === SATURDAY ? 13 * 60 : LUNCH_TAKEOVER;
   if (minutes < morningEnd) return "manana";
   if (minutes < ONCES_FROM) return "almuerzo";
   if (minutes < NOCHE_FROM) return "onces";
@@ -112,8 +98,7 @@ function flatten(view: PublicMenuView | null): Entry[] {
   return out.filter((e) => e.item.available !== false && priceOf(e.item));
 }
 
-const rankOf = (i: PublicMenuItem) =>
-  (i as PublicMenuItem & { highlight_rank?: number }).highlight_rank ?? 99;
+const rankOf = (i: PublicMenuItem) => i.highlight_rank ?? 99;
 
 function pick(
   pool: Entry[],
@@ -168,7 +153,7 @@ function dateLabel(now: Date): string {
 
 // Largest size ≤ max that keeps `text` within `lines` lines of `width` px
 // (Bricolage 700–800 ≈ 0.52em per glyph). Server-side, no JS on the kiosk.
-function fit(text: string, width: number, lines: number, max: number, min: number): number {
+export function fit(text: string, width: number, lines: number, max: number, min: number): number {
   const ideal = Math.floor((width * lines) / (Math.max(text.length, 1) * 0.52));
   return Math.max(min, Math.min(max, ideal));
 }
@@ -365,9 +350,9 @@ function RoomLayout({
 // ---------------------------------------------------------------------------
 
 function reopenLine(now: Date): string {
-  const { wd, minutes } = santiagoClock(now);
-  if (wd === "Sun" || (wd === "Sat" && minutes >= 21 * 60)) return "Volvemos el lunes.";
-  const opening = wd === "Sat" ? 10 * 60 : 8 * 60;
+  const { weekday, minutes } = santiagoClock(now);
+  if (weekday === SUNDAY || (weekday === SATURDAY && minutes >= 21 * 60)) return "Volvemos el lunes.";
+  const opening = weekday === SATURDAY ? 10 * 60 : 8 * 60;
   return minutes < opening ? "Abrimos pronto." : "Volvemos mañana.";
 }
 

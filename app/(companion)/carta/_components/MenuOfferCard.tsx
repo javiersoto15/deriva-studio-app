@@ -222,7 +222,7 @@ function formatPricing(
   return null;
 }
 
-function SmallLabel({ children }: { children: React.ReactNode }) {
+export function SmallLabel({ children }: { children: React.ReactNode }) {
   return (
     <span
       style={{

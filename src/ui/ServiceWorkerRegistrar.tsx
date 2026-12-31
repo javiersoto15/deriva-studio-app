@@ -8,7 +8,6 @@ import { useEffect } from "react";
 
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if (typeof window === "undefined") return;
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;
 

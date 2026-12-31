@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { useSubmitReview } from "../../../src/api/hooks";
 import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
-import { santiagoDateKey } from "../../../src/companion/menu-discovery";
+import { santiagoDay } from "../../../src/lib/santiago";
 import { isPersistedPendingReview } from "../../../src/companion/review-submission";
 import { ReviewSubmissionForm, type ReviewSubmissionLabels } from "./_components/ReviewSubmissionForm";
 
@@ -26,7 +26,7 @@ export default function FeedbackPage() {
   // Resolve the date after hydration so server and browser clocks cannot
   // disagree around Santiago midnight.
   useEffect(() => {
-    const date = santiagoDateKey(new Date());
+    const date = santiagoDay();
     setTodayDate(date);
     setVisitDate(date);
   }, []);
