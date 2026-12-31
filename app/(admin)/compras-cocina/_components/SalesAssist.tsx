@@ -2,23 +2,14 @@
 // Bulk helpers for the SumUp review: one decision per day or per rate instead
 // of one per row. Each applies only to rows that are still empty.
 import { useState } from "react";
-import { fondoOptions, parseFeeRate, type DayMenu } from "../../../../src/kitchen-purchasing/autoassign";
+import { fondoOptions, parseFeeRate, type DayMenu, type ExecutiveDay } from "../../../../src/kitchen-purchasing/autoassign";
 import { dateLabel } from "../../../../src/kitchen-purchasing/format";
-import type { SalesLine } from "../../../../src/kitchen-purchasing/types";
 import { Field } from "./ui";
 
 const es = new Intl.NumberFormat("es-CL");
 const plural = (n: number, one: string, many: string) => `${es.format(n)} ${n === 1 ? one : many}`;
 
-export type DayRow = {
-  date: string;
-  sales: number;
-  /** Executive sales of that day still without a fondo. */
-  missingFondo: SalesLine[];
-  /** Sales whose entrada/queque came from the day's menu. */
-  autoFilled: number;
-  menu: DayMenu | "loading" | "error";
-};
+export type DayRow = ExecutiveDay & { menu: DayMenu | "loading" | "error" };
 
 export function ExecutiveDays({
   rows,

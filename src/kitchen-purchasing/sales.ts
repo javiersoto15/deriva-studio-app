@@ -38,8 +38,16 @@ export type SalesDraft = {
 
 export const isReviewed = (imp: Pick<SalesImport, "reviewed_at">) => Boolean(imp.reviewed_at);
 
-export function productLines(imp: SalesImport, key: string): SalesLine[] {
-  return (imp.lines ?? []).filter((l) => l.product_key === key);
+/** Every product's lines, in file order, from one pass over the import. */
+export function linesByProduct(imp: SalesImport): Map<string, SalesLine[]> {
+  const out = new Map<string, SalesLine[]>();
+  for (const l of imp.lines ?? []) {
+    if (!l.product_key) continue;
+    const lines = out.get(l.product_key);
+    if (lines) lines.push(l);
+    else out.set(l.product_key, [l]);
+  }
+  return out;
 }
 
 /** Groups exclude tips (no product_key) by construction. */
@@ -89,8 +97,9 @@ export function draftFromImport(imp: SalesImport): SalesDraft {
   const scopes: Record<string, Scope | null> = {};
   const reselect: string[] = [];
   const reviewed = isReviewed(imp);
+  const byProduct = linesByProduct(imp);
   for (const p of groups(imp)) {
-    const scope = reviewed ? persistedScope(productLines(imp, p.key!)) : null;
+    const scope = reviewed ? persistedScope(byProduct.get(p.key!) ?? []) : null;
     scopes[p.key!] = scope;
     if (reviewed && !scope) reselect.push(p.key!);
   }
@@ -229,8 +238,15 @@ export function salesFacts(imp: SalesImport, draft: SalesDraft): SalesFacts {
   return { netSales, tips: tipSummary(imp), refunds, choices, feesKnown };
 }
 
-/** True when the editable draft differs from what the server persisted. */
-export function draftChanged(imp: SalesImport, draft: SalesDraft): boolean {
-  const base = draftFromImport(imp);
-  return JSON.stringify(buildReview(imp, base)) !== JSON.stringify(buildReview(imp, draft));
+/** The review the server already holds, serialized to compare drafts against. */
+export function persistedReview(imp: SalesImport): string {
+  return JSON.stringify(buildReview(imp, draftFromImport(imp)));
+}
+
+/**
+ * True when the editable draft differs from what the server persisted.
+ * Pass `persisted` to reuse it across edits of the same loaded import.
+ */
+export function draftChanged(imp: SalesImport, draft: SalesDraft, persisted = persistedReview(imp)): boolean {
+  return persisted !== JSON.stringify(buildReview(imp, draft));
 }
