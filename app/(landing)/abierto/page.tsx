@@ -21,6 +21,9 @@ import {
   minutesNow,
   type Stage
 } from "./stages";
+import { SignagePhoto } from "../../../src/components/landing/SignagePhoto";
+import { PICTURE_FALLBACK } from "../../../src/lib/picture-fallback";
+import ejecutivoAvif from "./photos/menu-ejecutivo.avif";
 import "./abierto.css";
 
 export const metadata: Metadata = {
@@ -69,8 +72,7 @@ function AbiertoEjecutivo({ executive, theme }: { executive: ExecutiveMenu; them
       className={`ab-stage ab-stage--ejec ${light ? "ab-ejec--light" : "ab-ejec--dark"} ${bricolage.variable}`}
       aria-label="Menu Ejecutivo de hoy"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- full-bleed CDN hero */}
-      <img className="ab-ejec__photo" src={EJEC_PHOTO} alt="" aria-hidden="true" />
+      <SignagePhoto className="ab-ejec__photo" src={EJEC_PHOTO} avif={ejecutivoAvif.src} />
       <span className="ab-ejec__scrim" aria-hidden="true" />
 
       <header className="ab-mast">
@@ -228,6 +230,7 @@ export default function AbiertoPage({
       {/* TV display: reload every 10 minutes to move between day stages. */}
       <meta httpEquiv="refresh" content="600" />
       <Suspense fallback={<main className="ab-stage" />}>
+        <script dangerouslySetInnerHTML={{ __html: PICTURE_FALLBACK }} />
         <AbiertoRotator searchParams={searchParams} />
       </Suspense>
     </>
