@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { KioskRefresh } from "../../../src/components/landing/KioskRefresh";
 
 // Kiosk helper for the /sala TV display. Renders nothing.
 //
@@ -9,12 +9,12 @@ import { useRouter } from "next/navigation";
 //    makes the Fire TV Silk browser re-show its toolbar every cycle; a
 //    router.refresh() re-runs the server render (new date → edition + Menu
 //    Ejecutivo time-gates update, live menu re-fetched) WITHOUT navigating,
-//    so the chrome stays hidden between refreshes.
+//    so the chrome stays hidden between refreshes. KioskRefresh probes the
+//    page first: a failed router.refresh() falls back to a hard navigation,
+//    which would strand the TV on an error screen.
 // 2) Best-effort fullscreen on the first remote press / tap — on TV browsers
 //    that honor the Fullscreen API this drops the toolbar entirely. Silent
 //    no-op where unsupported.
-
-const REFRESH_MS = 10 * 60 * 1000;
 
 function requestFullscreen() {
   const el = document.documentElement as HTMLElement & {
@@ -30,13 +30,6 @@ function requestFullscreen() {
 }
 
 export function SalaKiosk() {
-  const router = useRouter();
-
-  useEffect(() => {
-    const id = window.setInterval(() => router.refresh(), REFRESH_MS);
-    return () => window.clearInterval(id);
-  }, [router]);
-
   useEffect(() => {
     const onGesture = () => requestFullscreen();
     const opts = { once: true } as const;
@@ -48,5 +41,5 @@ export function SalaKiosk() {
     };
   }, []);
 
-  return null;
+  return <KioskRefresh mode="soft" />;
 }

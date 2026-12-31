@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { KIOSK_READY } from "../../lib/kiosk-refresh";
 
 // CSS-driven crossfade. No state, no client boundary — generated keyframes
 // cycle layer opacity so the rotation keeps running even if React never
@@ -56,10 +57,11 @@ export function CrossfadeRotator({
   views: RotatorView[];
   className?: string;
 }) {
-  const wrapper = className ?? "ab-rotator";
+  // KIOSK_READY tells the TV refresh probe that the plates really rendered.
+  const wrapper = { className: className ?? "ab-rotator", [KIOSK_READY]: "" };
   // A single view has nothing to crossfade — render it solid.
   if (views.length <= 1) {
-    return <div className={wrapper}>{views[0]?.node ?? null}</div>;
+    return <div {...wrapper}>{views[0]?.node ?? null}</div>;
   }
 
   const count = views.length;
@@ -67,7 +69,7 @@ export function CrossfadeRotator({
   const totalSeconds = holds.reduce((a, b) => a + b + FADE_SECONDS, 0);
   const duration = `${totalSeconds}s`;
   return (
-    <div className={wrapper}>
+    <div {...wrapper}>
       <style dangerouslySetInnerHTML={{ __html: buildKeyframes(holds) }} />
       {views.map((v, i) => (
         <div
