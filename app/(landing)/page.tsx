@@ -7,6 +7,7 @@ import { DerivaImage } from "../../src/components/landing/DerivaImage";
 import { AppTeaser } from "../../src/components/landing/AppTeaser";
 import { getPublicMenuView } from "../../src/api/server";
 import { isOpenNow } from "../../src/lib/open-now";
+import { PICTURE_FALLBACK } from "../../src/lib/picture-fallback";
 import { selectLandingCoffeeHighlights } from "../../src/seo/landing-coffee-highlights";
 import { EXECUTIVE_MENU_STABLE_HOURS } from "../../src/seo/executive-menu";
 import {
@@ -17,14 +18,23 @@ import {
   buildLocalBusinessGraph
 } from "../../src/seo/local-business";
 
+// The centre 45% of the storefront photo, full height: all a phone shows of it.
+// Each file is cut from the full-width variant its `w` names, so a phone gets
+// the resolution it always got, without the hidden sides.
+const HERO_PHONE_SRCSET = [960, 1440, 1920]
+  .map((w) => `/brand/storefront-phone-${w}.avif ${w}w`)
+  .join(", ");
+
 function Hero() {
   return (
     <section className="landing-hero" aria-labelledby="hero-title">
+      <script dangerouslySetInnerHTML={{ __html: PICTURE_FALLBACK }} />
       <DerivaImage
         slug="storefront"
         alt="Fachada de Deriva Coffee Studio en Magnere 1570, Providencia"
         sizes="100vw"
         priority
+        phoneSrcSet={HERO_PHONE_SRCSET}
         fill
         className="landing-hero__photo"
       />

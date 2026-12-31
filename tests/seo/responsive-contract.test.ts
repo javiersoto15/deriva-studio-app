@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import sharp from "sharp";
 
 const css = readFileSync("app/globals.css", "utf8");
 
@@ -111,4 +112,18 @@ test("the offers disclosure is a real button with a visible focus ring", () => {
 
 test("prices line up as a column of digits", () => {
   assert.match(cartaCss, /\.vprice\s*{[^}]*font-variant-numeric:\s*tabular-nums;/s);
+});
+
+test("the phone hero crop is wide enough for every hero it is used on", async () => {
+  // The crop serves widths up to 430px. The widest hero there is 430 x 641:
+  // at 640px tall and below, the hero grows to 720px.
+  assert.match(
+    css,
+    /@media \(max-width: 430px\) and \(max-height: 640px\)\s*{\s*\.landing-hero\s*{[^}]*min-height:\s*720px;/
+  );
+  for (const width of [960, 1440, 1920]) {
+    const crop = await sharp(`public/brand/storefront-phone-${width}.avif`).metadata();
+    assert.equal(crop.height, (width * 2) / 3, "same resolution as the full photo");
+    assert.ok(crop.width / crop.height >= 430 / 641, `${width}: narrower than the hero`);
+  }
 });
