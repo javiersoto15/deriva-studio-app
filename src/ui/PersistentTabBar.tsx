@@ -11,7 +11,7 @@ import { TabBar, type TabKey } from "./TabBar";
 const ROUTE_TABS: ReadonlyArray<{ prefix: string; tab: TabKey }> = [
   { prefix: "/hoy", tab: "hoy" },
   { prefix: "/favoritos", tab: "carta" },
-  { prefix: "/feedback", tab: "carta" },
+  { prefix: "/feedback", tab: "cartera" },
   { prefix: "/actividad", tab: "cartera" },
   { prefix: "/sumar-visita", tab: "cartera" },
   { prefix: "/carta", tab: "carta" },
