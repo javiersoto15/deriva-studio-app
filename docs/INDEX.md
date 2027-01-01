@@ -19,6 +19,7 @@ Add a new entry here every time you create a new doc — one line, with a short 
 ## Design
 
 - [Holding page — Redesign D (Warm Gallery Maintenance)](./design/2026-04-30-holding-page-redesign-d.md) — Final warm-gallery direction now live in production. Brief, palette, typography, structure, and Paper artboard references.
+- [Companion redesign references](./design/companion-references.md) — Mobbin and Refero sources per screen, with what was taken and rejected.
 
 ## Brand
 
