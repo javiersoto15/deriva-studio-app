@@ -93,7 +93,6 @@ export default function VerifyOtpPage() {
     >
       <form
         className="c-form"
-       
         onSubmit={(event) => {
           event.preventDefault();
           if (ready && !submitting) void onConfirm();

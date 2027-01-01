@@ -2,6 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 // The opt-in bundled client runs locally. Retain the hosted shell for comparison
 // until both platforms have completed authenticated device acceptance.
+const room = "#2A1B13"; // --c-room in src/design/companion.css
 const bundled = process.env.COMPANION_BUNDLED === "1";
 
 const config: CapacitorConfig = {
@@ -17,16 +18,12 @@ const config: CapacitorConfig = {
     cleartext: false
   },
   ios: {
-    // Use the modern WKWebView content inset so safe-area-inset env() vars
-    // resolve correctly on notched devices.
-    contentInset: "always",
-    // Paint the native view beige-100 so the status-bar and home-indicator
-    // areas don't flash white before/around the WebView's HTML paint.
-    backgroundColor: "#F4EDE6"
+    // The shared screens apply their own safe-area insets.
+    contentInset: "never",
+    backgroundColor: room
   },
   android: {
-    // Same rationale as iOS — keep the native surface beige under the WebView.
-    backgroundColor: "#F4EDE6"
+    backgroundColor: room
   },
   plugins: {
     SplashScreen: {
@@ -39,13 +36,12 @@ const config: CapacitorConfig = {
       androidScaleType: "CENTER_CROP",
       showSpinner: false
     },
+    // DARK describes the surface. Both plugins draw light status icons.
+    SystemBars: { style: "DARK" },
     StatusBar: {
-      // overlay = WebView draws under the status bar; combined with
-      // contentInset:"always" above, env(safe-area-inset-top) resolves to the
-      // real status-bar height so our editorial top padding is preserved.
       overlaysWebView: true,
-      style: "DARK",       // dark text on the beige background
-      backgroundColor: "#F4EDE6"
+      style: "DARK",
+      backgroundColor: room
     },
     Keyboard: {
       // "native" = the WebView resizes on keyboard open (matches mobile Safari
