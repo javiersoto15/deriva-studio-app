@@ -1,6 +1,6 @@
 # Companion mobile readiness • 31 December 2026
 
-Integration checked at web 368d75c and Go d4c1b9c. This is a source and
+Integration checked at web 8795ebc and Go d4c1b9c. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -70,6 +70,12 @@ welcome screen. Android also opened sign-in with Wi-Fi and data disabled.
 Legal links were visible offline on API 36. The phone keyboard left the input and send action visible. Back dismissed the keyboard, then returned to welcome. The packages matched the local JavaScript, CSS and HTML byte for byte.
 Neither packaged configuration had a hosted startup URL. No authenticated
 device purchase, provider challenge or actual debit was attempted.
+
+A simulator-only fixture rendered the real balance and receipt confirmation
+components with sample data on both platforms. Android reported 56 px for
+the balance, 76 px for earned points and 22 px for the unit. The feedback
+route selected Puntos. Both regular packages matched the unmodified bundle
+after the fixture run. This check did not require member authentication.
 
 The manager console request client and form serializer ran against the Go
 API on loopback with local test identities and in-memory storage. All four
