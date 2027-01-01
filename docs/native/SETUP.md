@@ -25,6 +25,16 @@ Run `npx tsx scripts/companion-icons.ts` after approved changes to the shared
 isotipo. The script exports Android launcher resources and PWA PNGs.
 Use `npx cap open ios` or `npx cap open android` for device testing.
 
+## Launch artwork
+
+Regenerate the native launch images after approved brand vector changes with
+`npx tsx --tsconfig tsconfig.test.json scripts/native-launch.tsx`. The iOS
+storyboard and Android through API 30 use the stacked lockup. Android 12+
+uses the mark within the system splash mask. Keep the native window, splash
+and pre-render HTML backgrounds aligned with the dark header (#2A1B13).
+Use a fresh simulator installation to avoid the iOS launch image cache.
+Check the transition through first paint with and without connectivity.
+
 ## Rebuilding the installed client
 
 Run `npm run native:sync` after any member, asset, dependency or plugin change,

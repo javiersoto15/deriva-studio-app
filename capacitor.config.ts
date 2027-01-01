@@ -32,7 +32,7 @@ const config: CapacitorConfig = {
       // usually <1s on LTE.
       launchShowDuration: 3000,
       launchAutoHide: true,
-      backgroundColor: "#F4EDE6", // beige-100
+      backgroundColor: room,
       androidScaleType: "CENTER_CROP",
       showSpinner: false
     },

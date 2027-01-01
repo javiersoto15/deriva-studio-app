@@ -1,6 +1,6 @@
-# Companion mobile readiness • 31 December 2026
+# Companion mobile readiness • 1 January 2027
 
-Integration checked at web 8795ebc and Go d4c1b9c. This is a source and
+Integration includes the de3855b visual handoff and Go ef16a30. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -76,6 +76,11 @@ components with sample data on both platforms. Android reported 56 px for
 the balance, 76 px for earned points and 22 px for the unit. The feedback
 route selected Puntos. Both regular packages matched the unmodified bundle
 after the fixture run. This check did not require member authentication.
+
+Fresh iPhone 17 simulator and Android API 36 emulator launch captures
+showed the Deriva lockup and mark respectively. The Android offline notice
+kept light text on a dark background through the welcome screen. The older
+Android launch drawable was compiled but has no API 30 device check.
 
 The manager console request client and form serializer ran against the Go
 API on loopback with local test identities and in-memory storage. All four
