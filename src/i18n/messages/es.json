@@ -125,6 +125,10 @@
     "pending": "Pendiente"
   },
   "redemption": {
+    "valid_for": "Válida para {names}.",
+    "valid_ask": "Pregunta en la barra qué productos incluye.",
+    "valid_ask_more": "Pregunta en la barra por los demás productos.",
+    "valid_loading": "Revisando qué productos incluye…",
     "title": "Canje",
     "points": "Puntos",
     "price": "Cuesta",

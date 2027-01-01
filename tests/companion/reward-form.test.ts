@@ -12,7 +12,10 @@ const reward: AdminReward = {
   eligible_section: "espresso",
   eligible_item_ids: ["americano", "capuccino"],
   active: true,
-  translations: { "es-CL": { name: "Café clásico", locked_label_template: "%d PUNTOS" }, en: { name: "Classic coffee" } }
+  translations: {
+    "es-CL": { name: "Café clásico", available_label: "", locked_label_template: "%d PUNTOS", expiry_label: "" },
+    en: { name: "Classic coffee", available_label: "", locked_label_template: "", expiry_label: "" }
+  }
 };
 
 test("an untouched reward sends nothing", () => {
@@ -47,6 +50,14 @@ test("a new reward sends its name, cost and filled copy only", () => {
 test("cost, quantity and the %d template are checked before sending", () => {
   const draft = { ...draftOf(reward), cost: "0", quantity: "1.5" };
   draft.copy.en.locked_label_template = "points";
-  assert.deepEqual(Object.keys(draftErrors(draft)).sort(), ["cost", "locked", "quantity"]);
+  assert.deepEqual(Object.keys(draftErrors(draft)).sort(), ["copy", "cost", "quantity"]);
   assert.deepEqual(draftErrors(draftOf(reward)), {});
+});
+
+test("a translation needs its own name, as the API requires", () => {
+  const draft = draftOf(reward);
+  draft.copy["pt-BR"].available_label = "DISPONÍVEL";
+  assert.deepEqual(Object.keys(draftErrors(draft)), ["copy"]);
+  draft.copy["pt-BR"].name = "Café clássico";
+  assert.deepEqual(draftErrors(draft), {});
 });

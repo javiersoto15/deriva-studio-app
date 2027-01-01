@@ -1,38 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
+import type { components, paths } from "../../../../src/api/schema";
 import { getFirebaseAuth } from "../../../../src/auth/firebase";
 
 export const LOCALES = ["es-CL", "en", "pt-BR"] as const;
 export type Locale = (typeof LOCALES)[number];
-export type RewardCopy = { name: string; available_label: string; locked_label_template: string; expiry_label: string };
-export type AdminReward = {
-  id: string;
-  name: string;
-  points_cost: number;
-  reward_type: "item";
-  item_quantity: number;
-  eligible_section?: string;
-  eligible_item_ids?: string[];
-  active: boolean;
-  translations?: Partial<Record<Locale, Partial<RewardCopy>>>;
-};
-export type ClaimState = "pending" | "approved" | "rejected";
-export type AdminClaim = {
-  id: string;
-  state: ClaimState;
-  purchase_at: string;
-  amount_clp: number;
-  created_at: string;
-  reviewed_at?: string;
-};
-export type DeletionRequest = { id: string; member_id: string; requested_at: string };
+type Schemas = components["schemas"];
+export type RewardCopy = Schemas["RewardTranslation"];
+export type AdminReward = Schemas["AdminReward"];
+export type AdminClaim = Schemas["AdminReceiptClaimRow"];
+export type ClaimState = AdminClaim["state"];
+type Json<P extends "/admin/account-deletions" | "/admin/analytics"> =
+  paths[P]["get"]["responses"][200]["content"]["application/json"];
+export type DeletionRequest = Json<"/admin/account-deletions">["items"][number];
+export type Analytics = Json<"/admin/analytics">;
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
-export type Analytics = {
-  members: number;
-  claims: Record<ClaimState, number>;
-  points: { earned: number; redeemed: number; reversed: number };
-  redemptions: { total: number; paid: number; zero_cost: number };
-  refund_flags: { review_required: number; flagged_points: number };
-};
 
 /** status 0 means the request never reached the server. */
 export class AdminError extends Error {

@@ -29,7 +29,7 @@ export function draftOf(reward?: AdminReward): RewardDraft {
 const whole = (value: string) => (/^[1-9]\d*$/.test(value.trim()) ? Number(value.trim()) : null);
 const ids = (value: string) => [...new Set(value.split(/[\s,]+/).filter(Boolean))];
 
-export type DraftErrors = Partial<Record<"name" | "cost" | "quantity" | "locked", string>>;
+export type DraftErrors = Partial<Record<"name" | "cost" | "quantity" | "copy", string>>;
 
 export function draftErrors(draft: RewardDraft): DraftErrors {
   const errors: DraftErrors = {};
@@ -38,12 +38,15 @@ export function draftErrors(draft: RewardDraft): DraftErrors {
   if (whole(draft.quantity) === null) errors.quantity = "Escribe un número entero mayor que 0.";
   // The server replaces %d with the cost.
   if (LOCALES.some((locale) => draft.copy[locale].locked_label_template.trim() && draft.copy[locale].locked_label_template.split("%d").length !== 2)) {
-    errors.locked = "El texto sin puntos suficientes debe incluir %d una sola vez.";
+    errors.copy = "El texto para cuando faltan puntos debe incluir %d una sola vez.";
+  } else if (LOCALES.some((locale) => locale !== "es-CL" && !draft.copy[locale].name.trim() && Object.values(draft.copy[locale]).some((value) => value.trim()))) {
+    // The API rejects an English or Portuguese translation without its name.
+    errors.copy = "Si agregas textos en otro idioma, escribe también el nombre.";
   }
   return errors;
 }
 
-type Body = Partial<Omit<AdminReward, "id" | "reward_type">>;
+type Body = Partial<Omit<AdminReward, "id" | "reward_type" | "translations">> & { translations?: Partial<Record<Locale, Partial<RewardCopy>>> };
 
 /** Everything filled in for a new reward; only what changed for an existing one. */
 export function rewardBody(draft: RewardDraft, reward?: AdminReward): Body {

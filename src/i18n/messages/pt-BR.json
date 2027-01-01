@@ -125,6 +125,10 @@
     "pending": "Pendente"
   },
   "redemption": {
+    "valid_for": "Válida para {names}.",
+    "valid_ask": "Pergunte no balcão quais produtos ela inclui.",
+    "valid_ask_more": "Pergunte no balcão sobre os outros produtos.",
+    "valid_loading": "Verificando quais produtos ela inclui…",
     "title": "Resgate",
     "points": "Pontos",
     "price": "Custa",

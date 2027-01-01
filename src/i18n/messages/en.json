@@ -125,6 +125,10 @@
     "pending": "Pending"
   },
   "redemption": {
+    "valid_for": "Valid for {names}.",
+    "valid_ask": "Ask at the bar which products it covers.",
+    "valid_ask_more": "Ask at the bar about the other products.",
+    "valid_loading": "Checking which products it covers…",
     "title": "Redeem",
     "points": "Points",
     "price": "Cost",

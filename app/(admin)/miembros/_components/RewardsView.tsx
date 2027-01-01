@@ -129,16 +129,16 @@ function RewardEditor({ reward, onClose, onSaved }: { reward?: AdminReward; onCl
           </label>
           <fieldset>
             <legend>Válida para</legend>
-            <Field label="Sección" hint="Identificador interno, por ejemplo espresso. Déjalo vacío para no limitar.">
+            <Field label="Sección" hint="Identificador de la carta, por ejemplo espresso. Déjalo vacío para no limitar.">
               {(props) => <input {...props} className="stock-mono" autoCapitalize="none" spellCheck={false} value={draft.section} onChange={(e) => set({ section: e.target.value })} />}
             </Field>
-            <Field label="Productos" hint="Identificadores separados por coma. Déjalo vacío para no limitar.">
+            <Field label="Productos" hint="Identificadores de la carta separados por coma, por ejemplo americano, cappuccino. Si no coinciden, el miembro no verá el nombre.">
               {(props) => <input {...props} className="stock-mono" autoCapitalize="none" spellCheck={false} value={draft.items} onChange={(e) => set({ items: e.target.value })} />}
             </Field>
           </fieldset>
-          <details open={errors.locked ? true : undefined}>
+          <details open={errors.copy ? true : undefined}>
             <summary>Textos e idiomas</summary>
-            {errors.locked && <p className="stock-inline-error" role="alert">{errors.locked}</p>}
+            {errors.copy && <p className="stock-inline-error" role="alert">{errors.copy}</p>}
             {LOCALES.map((locale) => (
               <fieldset key={locale}>
                 <legend>{LANGUAGES[locale]}</legend>
