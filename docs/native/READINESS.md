@@ -1,6 +1,6 @@
 # Companion mobile readiness • 31 December 2026
 
-Sources checked against web 5be88fa and Go 0085766. This is a source and
+Integration checked at web f28f722 and Go d4c1b9c. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -18,15 +18,14 @@ remain unverified.
    member's balance or a stale code. A timer reaching zero cannot confirm
    consumption. POST /me/rewards/{reward_id}/redemption-status now confirms a committed
    redemption before the app refreshes the wallet, profile and history.
-   Ship the API first. Validate the new confirmation screen in Deriva Front. Check closed, expired and already-used states.
-3. **Native engineering** — treat the hosted Capacitor projects as development
-   builds. [Capacitor configuration](https://capacitorjs.com/docs/config)
-   reserves server.url for live reload. Keep the existing Next.js site as
-   the PWA. For distribution, build a bundled client for the member routes
-   backed by the existing Go API. Prototype login, wallet and redemption
-   first. Verify routing, cookie and bearer behavior, localization, network
-   recovery and local startup before expanding. A static copy of .next
-   cannot replace server rendering or host middleware.
+   Roll out clients that send confirmed cost, quantity, eligible section
+   and item IDs before enforcing those fields on the API. Refresh PWA tabs
+   and retire older installed clients. Bodyless requests fail with 400.
+   A changed offer returns 409 and takes the member back to the wallet.
+   Apply migration 059 before enabling account request traffic.
+3. **Native engineering** — use [bundled sync](SETUP.md) for signed-device
+   acceptance. Verify auth persistence, navigation, localization, lost
+   connectivity and recovery. Only hosted development uses server.url.
 4. **Store readiness** — verify Google and phone sign-in on physical devices,
    APNs, Play Integrity, Apple sign-in parity, account deletion, deep links,
    privacy disclosures and signed release builds. Provide reviewer access and
@@ -56,21 +55,25 @@ remain unverified.
   points only, flag any shortfall and legacy claims for review. Replay after
   later earnings must leave them intact. A review-resolution workflow remains
   outstanding. Stop the trigger on discrepancies and preserve the audit ledger.
-- **Pending API work** — internal/http/server.go still routes admin reward
-  management, receipt-claim listing, analytics, staff order attachment and
-  per-order feedback to notImplemented. Prioritize reward management and
-  exception handling. Place reviews already use /me/reviews. Keep order
-  attachment, prepaid packs and subscriptions separate until scoped.
+- **Manager operations** — reward editing, receipt claims, loyalty
+  analytics and pending account requests now have API routes. A member
+  can request or withdraw manual review. Assign an operator and confirm
+  identity and data removal procedures before publishing the feature.
+  Staff order attachment and per-order feedback still return 501.
+  Place reviews use /me/reviews. Receipts remain the earning path.
 
 ## Evidence for this branch
 
-The frontend passed typecheck, 455 tests and production build. Both
-Capacitor projects synced. The unsigned iOS build opened the existing hosted
-welcome page on an iPhone 17 simulator. JDK 21 and SDK 36 produced the
-Android debug APK. An API 36 emulator showed the hosted welcome page,
-the bundled offline page on disconnected cold launch, and automatic recovery
-after network restoration. These shells point at the deployed site, so the
-unreleased checkout still requires separate authenticated acceptance.
+Typecheck, 470 tests and the Next production build passed. The unsigned
+iPhone 17 simulator app and API 36 Android debug APK launched the redesigned
+welcome screen. Android also opened sign-in with Wi-Fi and data disabled.
+The packages matched the local JavaScript, CSS and HTML byte for byte.
+Neither packaged configuration had a hosted startup URL. No authenticated
+device purchase, provider challenge or actual debit was attempted.
+
+The StageShow walkthroughs have written steps and reduced-motion states.
+See [rehearsal notes](../../src/companion/stageshow/REHEARSAL.md) for
+outstanding automated findings. Paper approval is still pending.
 
 Android Firebase Authentication failed to load without the package-specific
 google-services.json. Do not distribute this debug build. Verify both
