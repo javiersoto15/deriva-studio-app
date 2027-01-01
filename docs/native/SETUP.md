@@ -2,8 +2,8 @@
 
 Both Capacitor 8 projects are checked in. The shared identifier is
 `cl.derivastudio.companion`. Confirm ownership before creating store records.
-The development shells load https://app.derivastudio.cl and can reach real
-accounts. Use isolated fixtures for transaction tests.
+The bundled build serves member routes locally. Both bundled and hosted
+development builds can reach real accounts on the production API. Use isolated fixtures for transaction tests.
 
 ## Local setup
 
@@ -16,7 +16,7 @@ Google native dependencies are enabled in `android/variables.gradle`.
 
 ```sh
 npm ci
-npx cap sync
+COMPANION_PUBLIC_ENV="$HOME/Project/DerivaStudio/10_webapp/.env.local" npm run native:sync
 xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 (cd android && ./gradlew assembleDebug)
 ```
@@ -25,29 +25,25 @@ Run `npx tsx scripts/companion-icons.ts` after approved changes to the shared
 isotipo. The script exports Android launcher resources and PWA PNGs.
 Use `npx cap open ios` or `npx cap open android` for device testing.
 
-Capacitor copies `native-shell/` into both bundles. Its inert entry point
-keeps Next.js server output out of the packages. The bundled offline page is rendered from the existing Companion component.
-Regenerate it with `npx tsx --tsconfig tsconfig.test.json scripts/native-offline.tsx`
-before sync when that component or the host changes. It retries on reconnect
-and does not cache a member session or issue codes offline. Never point webDir at .next. See [mobile readiness](READINESS.md)
-before distribution. The [May handoff](NEXT-SESSION.md) is historical.
+## Rebuilding the installed client
 
-## Per-deploy sync
+Run `npm run native:sync` after any member, asset, dependency or plugin change,
+then rebuild each target. This compiles the shared member screens and the
+native router to `dist/companion` and selects bundled mode for Capacitor.
+The script reads only NEXT_PUBLIC_FIREBASE_API_KEY, AUTH_DOMAIN, PROJECT_ID
+and APP_ID (all with the same NEXT_PUBLIC_FIREBASE_ prefix). These public
+web settings do not register a native Firebase application.
 
-Livehost means **the web deploy IS the app update for the WebView contents**.
-The native shell only needs a rebuild when:
+Check the packaged capacitor.config.json has no server.url and compare the
+packaged public/main.js, main.css and index.html with the generated files.
+Check Android cold startup in airplane mode. Check iOS progresses past
+“Abriendo Deriva…” into the signed-out welcome screen. Native JSON calls
+use CapacitorHttp for the fixed Go API origin. No offline mutation is implied.
 
-- Capacitor plugins are added/removed/upgraded
-- Native config changes (Info.plist, AndroidManifest.xml, entitlements)
-- App Store / Play Store metadata (icon, splash, version) changes
-
-When that happens:
-
-```bash
-npx cap sync          # copies plugin native code into ios/ and android/
-npx cap open ios      # build & archive in Xcode → TestFlight
-npx cap open android  # build → upload to Play Console
-```
+Plain `npx cap sync` restores the hosted development shell at
+https://app.derivastudio.cl and overwrites the synced local bundle. Use it
+only for hosted comparisons. The PWA continues to use Next.js. See
+[mobile readiness](READINESS.md) for the release sequence.
 
 ## Open engineering items before TestFlight
 
@@ -114,12 +110,9 @@ npx cap open android  # build → upload to Play Console
 4. **Push notifications** — `@capacitor/push-notifications` + an FCM project
    (separate from the Auth project). Defer until there's an actual push use
    case (order ready? Apertura day?).
-5. **Safe-area sweep** — 11 routes use static top/bottom padding instead of
-   `env(safe-area-inset-*)`. They render fine in Mobile Safari (URL bar
-   absorbs the inset) but will clip the notch / home-indicator in a Capacitor
-   WebView. Routes: all 6 `/ingresar/*` steps, `/inicio`, `/canjear/[rewardId]`,
-   `/carta/[id]`, `/offline`, `/verificar-email`. `/canjear` and `/offline`
-   also use `100vh` instead of `100dvh`.
+5. **Safe-area sweep** — confirm the redesigned routes with the keyboard
+   open and large text on both platforms, including the legal links below
+   the sign-in form. Validate scroll access on small screens.
 6. **Analytics blind spot** — `@vercel/analytics` and `@vercel/speed-insights`
    are web-only; native sessions either need a different channel or must be
    acknowledged as out-of-scope for product analytics.
