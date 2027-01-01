@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { activeRedemption } from "../../../../src/companion/redemption";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -18,27 +20,35 @@ export default function CanjearPage() {
   const params = useParams<{ rewardId: string }>();
   const rewardId = params?.rewardId ?? "";
   const locale = useActiveBackendLocale();
-  const { data: rewards } = useMyRewards(locale);
+  const { data: rewards, isError: rewardsFailed, isPaused: rewardsPaused, refetch: retryRewards } = useMyRewards(locale);
   const reward = rewards?.rewards.find((r) => r.id === rewardId);
 
   const tokenQuery = useRedemptionToken(rewardId, Boolean(reward?.available));
-  const expiresAt = tokenQuery.data?.expires_at;
-  // short_code is canonical (migration 007 / openapi RewardRedemptionTokenResponse).
-  // The backend mints an authoritative 4-char manual fallback code; we format it
-  // for display only (spacing). Falls back to placeholder while the token loads.
-  const shortCode = useMemo(
-    () => formatShortCode(tokenQuery.data?.short_code),
-    [tokenQuery.data?.short_code]
+  const t = useTranslations("redemption");
+  const data = tokenQuery.data;
+  const [, refreshTime] = useState(0);
+  useEffect(() => {
+    if (!data) return;
+    const expiry = Date.parse(data.expires_at);
+    let timer: number;
+    const tick = () => {
+      window.clearTimeout(timer);
+      refreshTime((n) => n + 1);
+      const remaining = expiry - Date.now();
+      if (remaining > 0) timer = window.setTimeout(tick, Math.min(1000, remaining));
+    };
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [data]);
+  const active = activeRedemption(
+    reward?.available && !rewardsFailed && tokenQuery.isSuccess && tokenQuery.fetchStatus === "idle" ? data : undefined,
+    Date.now(),
+    process.env.NEXT_PUBLIC_REDEMPTIONS_BASE_URL ?? "https://admin.derivastudio.cl"
   );
-  const qrValue = useMemo(() => {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_REDEMPTIONS_BASE_URL ?? "https://admin.derivastudio.cl";
-    if (!tokenQuery.data?.token) return `${baseUrl}/redemptions/wallet`;
-    const url = new URL("/redemptions/wallet", baseUrl);
-    url.searchParams.set("token", tokenQuery.data.token);
-    url.searchParams.set("short_code", tokenQuery.data.short_code);
-    return url.toString();
-  }, [tokenQuery.data?.short_code, tokenQuery.data?.token]);
 
   // Redirect to /cartera if the reward is unknown or not affordable. The
   // backend is authoritative, but the client should not mint a token for a
@@ -80,7 +90,7 @@ export default function CanjearPage() {
           padding: "40px 28px 24px"
         }}
       >
-        <Eyebrow tone="dark">Recompensa · mostrar en barra</Eyebrow>
+        <Eyebrow tone="dark">{t("show")}</Eyebrow>
         <span
           style={{
             fontFamily: "var(--font-mono), monospace",
@@ -89,7 +99,7 @@ export default function CanjearPage() {
             color: colors.beige300
           }}
         >
-          {shortCode}
+          {active ? formatShortCode(active.code) : null}
         </span>
       </div>
 
@@ -133,8 +143,18 @@ export default function CanjearPage() {
           display: "flex"
         }}
       >
-        <RewardQrCard value={qrValue} />
-        <CountdownPod expiresAt={expiresAt} />
+        {active ? (
+          <>
+            <RewardQrCard value={active.url} />
+            <CountdownPod secondsLeft={active.seconds} />
+          </>
+        ) : (
+          <span role="status">
+            {tokenQuery.isPaused || tokenQuery.isError || rewardsFailed || rewardsPaused
+              ? t("failed")
+              : tokenQuery.isFetching || tokenQuery.isPending ? t("loading") : t("expired")}
+          </span>
+        )}
       </div>
 
       <div
@@ -146,7 +166,7 @@ export default function CanjearPage() {
           borderTop: `1px solid ${colors.hairlineOnDark}`
         }}
       >
-        <Eyebrow tone="dark">Incluye</Eyebrow>
+        <Eyebrow tone="dark">{reward?.eligibility_label}</Eyebrow>
         <span
           style={{
             fontFamily: "var(--font-mono), monospace",
@@ -156,7 +176,7 @@ export default function CanjearPage() {
             color: colors.beige300
           }}
         >
-          espresso · cortado · flat white · americano
+          {reward && t("cost", { points: reward.points_cost })}
         </span>
         <span
           style={{
@@ -166,7 +186,7 @@ export default function CanjearPage() {
             color: colors.beige300
           }}
         >
-          no aplica en premium
+          {reward && t("quantity", { count: reward.item_quantity })}
         </span>
       </div>
 
@@ -192,16 +212,16 @@ export default function CanjearPage() {
             textDecoration: "none"
           }}
         >
-          ← Volver
+          ← {t("back")}
         </Link>
         <button
           type="button"
-          onClick={() => tokenQuery.refetch()}
-          disabled={tokenQuery.isFetching || !reward?.available}
+          onClick={() => { if (rewardsFailed) void retryRewards(); else void tokenQuery.refetch(); }}
+          disabled={tokenQuery.isFetching || (!rewardsFailed && !reward?.available)}
           style={{
             background: "transparent",
             border: "none",
-            cursor: tokenQuery.isFetching ? "wait" : reward?.available ? "pointer" : "not-allowed",
+            cursor: tokenQuery.isFetching ? "wait" : rewardsFailed || reward?.available ? "pointer" : "not-allowed",
             padding: 0,
             fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
             fontWeight: 600,
@@ -211,7 +231,7 @@ export default function CanjearPage() {
             color: colors.beige300
           }}
         >
-          Refrescar código
+          {t("refresh")}
         </button>
       </div>
     </main>
@@ -231,21 +251,7 @@ function splitName(name: string): [string, string] {
 // asymmetry). The arc is the single allowed green moment on this screen (Rule 5).
 // Counter ticks down from 60 to 0; arc stays static at 270° (fewer moving parts,
 // gentler on prefers-reduced-motion).
-function CountdownPod({ expiresAt }: { expiresAt?: string }) {
-  const [secondsLeft, setSecondsLeft] = useState<number>(60);
-
-  useEffect(() => {
-    if (!expiresAt) return;
-    const targetMs = new Date(expiresAt).getTime();
-    const tick = () => {
-      const remaining = Math.max(0, Math.round((targetMs - Date.now()) / 1000));
-      setSecondsLeft(remaining);
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [expiresAt]);
-
+function CountdownPod({ secondsLeft }: { secondsLeft: number }) {
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
@@ -259,7 +265,7 @@ function CountdownPod({ expiresAt }: { expiresAt?: string }) {
   return (
     <div
       role="timer"
-      aria-label="60 segundos para canjear"
+      aria-label={`${mm}:${ss}`}
       style={{
         position: "absolute",
         right: 16,

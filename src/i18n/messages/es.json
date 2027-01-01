@@ -101,6 +101,16 @@
   "activity": {
     "share_review": "Compartir opinión"
   },
+  "redemption": {
+    "show": "Recompensa · mostrar en barra",
+    "cost": "{points} puntos",
+    "quantity": "{count, plural, one {# producto} other {# productos}}",
+    "back": "Volver",
+    "refresh": "Refrescar código",
+    "loading": "Preparando el código…",
+    "expired": "Código vencido. Refresca el código para canjear.",
+    "failed": "No pudimos cargar el código. Revisa tu conexión y vuelve a intentarlo."
+  },
   "receiptClaim": {
     "wallet": "Cartera",
     "eyebrow": "Visita anterior",

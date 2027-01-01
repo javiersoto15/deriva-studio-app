@@ -101,6 +101,16 @@
   "activity": {
     "share_review": "Share feedback"
   },
+  "redemption": {
+    "show": "Reward · show at the counter",
+    "cost": "{points} points",
+    "quantity": "{count, plural, one {# item} other {# items}}",
+    "back": "Back",
+    "refresh": "Refresh code",
+    "loading": "Preparing code…",
+    "expired": "Code expired. Refresh the code to redeem.",
+    "failed": "Could not load the code. Check your connection and try again."
+  },
   "receiptClaim": {
     "wallet": "Wallet",
     "eyebrow": "Past visit",

@@ -1,47 +1,34 @@
-# Deriva Companion — Native Shell Setup
+# Deriva Companion native development
 
-The companion ships as a Capacitor native shell wrapping the deployed PWA at
-`https://app.derivastudio.cl` (the **livehost** strategy). This document is the
-runbook for taking the repo from "scaffold present" to "TestFlight build."
+Both Capacitor 8 projects are checked in. The shared identifier is
+`cl.derivastudio.companion`. Confirm ownership before creating store records.
+The development shells load https://app.derivastudio.cl and can reach real
+accounts. Use isolated fixtures for transaction tests.
 
-## What's in the repo already
+## Local setup
 
-- `capacitor.config.ts` — `appId: cl.derivastudio.companion`, `appName: Deriva`,
-  `server.url: https://app.derivastudio.cl`. **Bundle ID is permanent** once
-  the App Store / Play Store records are created; confirm before first
-  `cap add`.
-- `@capacitor/core`, `@capacitor/ios`, `@capacitor/android` in `dependencies`.
-- `@capacitor/cli`, `@capacitor/assets` in `devDependencies`.
-- `.gitignore` entries for native build outputs (Pods, .gradle, build/, signing
-  artifacts). Project shells in `ios/` and `android/` **are** committed once
-  generated.
+Use Node 24, Xcode with a simulator SDK (deployment target iOS 15), or JDK 21
+with Android platform 36 and matching build tools (minimum API 24). Point
+`ANDROID_HOME` at the installed SDK. For Android authentication, provision the
+matching Firebase app and signing fingerprints through the approved project
+owner. Keep `android/app/google-services.json` and signing material local.
+Google native dependencies are enabled in `android/variables.gradle`.
 
-## What still needs human input before first `cap add`
-
-| Decision | Default | Notes |
-|---|---|---|
-| **Apple Developer Team ID** | — | Required for iOS signing + Universal Links. Found in Apple Developer → Membership. |
-| **Android signing keystore** | — | Generate with `keytool -genkey -v -keystore deriva-release.jks -alias deriva -keyalg RSA -keysize 2048 -validity 10000`. Store outside repo. |
-| **App display name on home screen** | "Deriva" | Set in `capacitor.config.ts`. |
-| **iOS minimum version** | iOS 14 | Capacitor 6 default. |
-| **Android minSdk** | 23 (Android 6.0) | Capacitor 6 default. |
-
-## First-time generation (one-time, on a Mac with Xcode + Android Studio)
-
-```bash
-# 1. Generate native projects (creates ios/ and android/)
-npx cap add ios
-npx cap add android
-
-# 2. Generate icon + splash from a 1024² master
-#    (BLOCKED on Paper-designed master; see project_print_collateral.md tradition)
-#    Place master at resources/icon.png + resources/splash.png, then:
-npx capacitor-assets generate --iconBackgroundColor "#F0E8D7" --splashBackgroundColor "#F0E8D7"
-
-# 3. Open in IDE to set signing identities
-npx cap open ios       # → Xcode → Signing & Capabilities → Team
-npx cap open android   # → Android Studio → Build > Generate Signed Bundle
+```sh
+npm ci
+npx cap sync
+xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+(cd android && ./gradlew assembleDebug)
 ```
+
+Run `npx tsx scripts/companion-icons.ts` after approved changes to the shared
+isotipo. The script exports Android launcher resources and PWA PNGs.
+Use `npx cap open ios` or `npx cap open android` for device testing.
+
+Capacitor copies `native-shell/` into both bundles. Its inert entry point
+keeps Next.js server output out of the packages. It cannot start the app
+offline. Never point webDir at .next. See [mobile readiness](READINESS.md)
+before distribution. The [May handoff](NEXT-SESSION.md) is historical.
 
 ## Per-deploy sync
 
@@ -115,18 +102,9 @@ npx cap open android  # build → upload to Play Console
    **Apple SSO** is intentionally still on the web-popup path. To swap, add
    Sign in with Apple capability + Services ID + entitlement file. Defer
    until there's demand.
-2. **Backend CORS** — `.env.example` files in `13_companion_backend/` are
-   updated, but the live Cloud Run env var still needs the change:
-
-   ```bash
-   gcloud run services update deriva-companion-api \
-     --region southamerica-west1 \
-     --update-env-vars 'DERIVA_CORS_ALLOWED_ORIGINS=http://localhost:3000,capacitor://localhost,https://localhost'
-   ```
-
-   The backend's domain-suffix CORS path rejects non-http(s) schemes
-   (`internal/http/server.go:211`), so `capacitor://localhost` MUST go in the
-   exact-origins env var, not `DERIVA_CORS_ALLOWED_DOMAINS`.
+2. **Backend CORS** — verify the actual origin in a signed test build.
+   Hosted and bundled origins differ. Revalidate each API and sign-in redirect
+   before any production change. Apply the current machine cloud policy.
 3. **Deep links** — serve `apple-app-site-association` (no extension,
    `application/json`) from `derivastudio.cl/.well-known/` and
    `assetlinks.json` likewise. Both need the real Team ID + SHA-256 cert

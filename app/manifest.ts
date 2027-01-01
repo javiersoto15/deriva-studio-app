@@ -42,6 +42,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
       categories: ["food", "lifestyle"],
       icons: [
         { src: "/icon", sizes: "any", type: "image/svg+xml", purpose: "any" },
+        { src: "/brand/companion-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/brand/companion-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
         { src: "/apple-icon.png", sizes: "180x180", type: "image/png", purpose: "any" }
       ]
     };

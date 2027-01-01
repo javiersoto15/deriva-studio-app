@@ -64,3 +64,4 @@ android/app/release/
 
 # Stray duplicate service-worker copies (sw 2.js, sw 3.js…) — only sw.js is real
 public/sw [0-9]*.js
+/android/app/google-services.json

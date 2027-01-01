@@ -101,6 +101,16 @@
   "activity": {
     "share_review": "Compartilhar opinião"
   },
+  "redemption": {
+    "show": "Recompensa · mostre no balcão",
+    "cost": "{points} pontos",
+    "quantity": "{count, plural, one {# produto} other {# produtos}}",
+    "back": "Voltar",
+    "refresh": "Atualizar código",
+    "loading": "Preparando o código…",
+    "expired": "Código expirado. Atualize o código para resgatar.",
+    "failed": "Não foi possível carregar o código. Verifique sua conexão e tente novamente."
+  },
   "receiptClaim": {
     "wallet": "Carteira",
     "eyebrow": "Visita anterior",

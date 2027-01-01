@@ -19,10 +19,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "cl.derivastudio.companion",
   appName: "Deriva",
-  // `webDir` is unused in livehost mode (the WebView never reads local HTML),
-  // but Capacitor requires the field to exist. Point at .next so a future
-  // bundled-build fallback would Just Work.
-  webDir: ".next",
+  // Capacitor copies webDir even with server.url. Never bundle the Next server.
+  webDir: "native-shell",
   server: {
     url: "https://app.derivastudio.cl",
     // iOS WebView is HTTPS by default. Android needs explicit allowlist for the
