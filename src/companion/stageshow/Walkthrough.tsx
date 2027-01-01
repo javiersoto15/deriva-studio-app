@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Act } from "./kit/act";
-import { Phone } from "./kit/phone";
 import { useReducedMotion } from "./kit/reduced-motion";
 import { Stage } from "./kit/stage";
 import "./walkthrough.css";
@@ -22,7 +21,6 @@ export function Walkthrough<S extends object>({
   start,
   result,
   play,
-  dark,
   children
 }: {
   name: string;
@@ -33,7 +31,6 @@ export function Walkthrough<S extends object>({
   result: S;
   /** Keep this outside the component: a new function restarts the script. */
   play: Play<S>;
-  dark?: (state: S) => boolean;
   children: (state: S) => ReactNode;
 }) {
   const t = useTranslations("howItWorks");
@@ -80,19 +77,16 @@ export function Walkthrough<S extends object>({
       <div ref={box} className="c-walk__stage" data-walkthrough={name} aria-hidden="true" inert>
         <Stage<S>
           key={`${run}-${settled ? "result" : "play"}`}
-          width={358}
-          height={500}
+          // Drawn larger than its column, so the demo never passes for a live control.
+          width={436}
+          height={550}
           initial={start}
           poster={settled ? result : start}
           script={animated ? script : undefined}
-          cursor={{ at: { x: 250, y: 470 }, style: "touch" }}
+          cursor={{ at: { x: 304, y: 512 }, style: "touch" }}
           play="once"
         >
-          {(state) => (
-            <Phone width={326} className="c-walk__phone" dark={dark?.(state)}>
-              {children(state)}
-            </Phone>
-          )}
+          {children}
         </Stage>
       </div>
       <ol className="c-walk__steps">
@@ -113,7 +107,7 @@ export function Walkthrough<S extends object>({
   );
 }
 
-/** A screen of the phone. A later screen covers the one before it. */
-export function Screen({ enter, scan, children }: { enter?: "push" | "fade" | "open"; scan?: boolean; children: ReactNode }) {
-  return <div className="c-walk__screen" data-enter={enter} data-scan={scan || undefined}>{children}</div>;
+/** One moment on the stage. A later scene covers the one before it. */
+export function Scene({ enter, tone, children }: { enter?: "open"; tone?: "confirmed"; children: ReactNode }) {
+  return <div className="c-walk__scene" data-enter={enter} data-tone={tone}>{children}</div>;
 }

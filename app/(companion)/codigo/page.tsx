@@ -9,6 +9,8 @@ import { useAuth } from "../../../src/auth/provider";
 import { CloseGlyph } from "../../../src/companion/ui/Glyphs";
 import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
 import { MemberCodeCard } from "../../../src/companion/ui/MemberCode";
+import { Room } from "../../../src/companion/ui/Planes";
+import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
 
 type Code = { token: string; backup: string; expiresAt: number };
 
@@ -79,37 +81,44 @@ export default function CodigoPage() {
 
   return (
     <div className="c-ground c-ground--dark">
-      <main id="panel-codigo" className="c-screen c-screen--dark">
-        <header className="c-head">
-          <h1 className="c-h1 c-h1--code">{t("title")}</h1>
-          <button type="button" className="c-close" onClick={close} aria-label={t("close")}><CloseGlyph /></button>
-        </header>
-        <p className="c-soft" style={{ padding: "10px 0 18px" }}>{t("intro")}</p>
-
-        {problem && !code ? (
-          <LoadProblem dark paused={problem === "offline"} onRetry={() => void mint()} />
-        ) : (
-          <>
-            <MemberCodeCard code={code} />
-            <div className="c-head" style={{ minHeight: 44, paddingTop: 12, fontSize: 15 }}>
-              {code ? (
-                <>
-                  <span>
-                    {t("renews")} <span className="c-num">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
-                  </span>
-                  <button type="button" className="c-link" onClick={() => void mint()}>{t("renew")}</button>
-                </>
-              ) : (
-                <span role="status">{t("loading")}</span>
-              )}
+      <main id="panel-codigo" className="c-screen">
+        <Room
+          className="c-room--code"
+          nav={
+            <>
+              <span className="c-logo"><FestiveStackedLogo height={72} onDark /></span>
+              <button type="button" className="c-close" onClick={close} aria-label={t("close")}><CloseGlyph /></button>
+            </>
+          }
+        >
+          <h1 className="c-h1">{t("title")}</h1>
+          <p className="c-soft">{t("intro")}</p>
+          <div className="c-code">
+            {problem && !code ? (
+              <LoadProblem paused={problem === "offline"} onRetry={() => void mint()} />
+            ) : (
+              <MemberCodeCard
+                code={code}
+                foot={
+                  code ? (
+                    <>
+                      <span>
+                        {t("renews")} <span className="c-num">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
+                      </span>
+                      <button type="button" className="c-link" onClick={() => void mint()}>{t("renew")}</button>
+                    </>
+                  ) : (
+                    <span role="status" style={{ minHeight: 44, display: "flex", alignItems: "center" }}>{t("loading")}</span>
+                  )
+                }
+              />
+            )}
+            <div className="c-stack">
+              <p className="c-soft c-small">{t("not_points")}</p>
+              <Link href="/sumar-visita" className="c-btn c-btn--outline">{t("add_visit")}</Link>
             </div>
-          </>
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16, paddingTop: 16, borderTop: "1px solid rgba(246,234,219,0.18)" }}>
-          <p className="c-soft c-small">{t("not_points")}</p>
-          <Link href="/sumar-visita" className="c-btn c-btn--cream">{t("add_visit")}</Link>
-        </div>
+          </div>
+        </Room>
       </main>
     </div>
   );

@@ -8,6 +8,7 @@ import { usePointsBalance, useSubmitReceiptClaim, type ReceiptClaimResponse } fr
 import { receiptClaimErrorKey } from "../../../src/companion/receipt-claim-errors";
 import { EarnedPoints } from "../../../src/companion/ui/EarnedPoints";
 import { BackGlyph } from "../../../src/companion/ui/Glyphs";
+import { Paper, Room } from "../../../src/companion/ui/Planes";
 import { ReceiptClaimForm, useReceiptClaimLabels } from "./_components/ReceiptClaimForm";
 
 export default function SumarVisitaPage() {
@@ -44,46 +45,45 @@ export default function SumarVisitaPage() {
     }
   }
 
+  const back = <Link href="/cartera" className="c-back"><BackGlyph />{t("wallet")}</Link>;
+
   return (
     <div className="c-ground">
       <main className="c-screen c-screen--tabs">
-      <Link href="/cartera" className="c-back"><BackGlyph />{t("wallet")}</Link>
-
-      {result ? (
-        <>
-          <div ref={resultRef} role="status">
+        {result ? (
+          <div ref={resultRef} role="status" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <EarnedPoints
+              nav={back}
               points={result.claim.ledger_entry.points}
               receipt={result.claim.ledger_entry.receipt ?? code.trim()}
               amount={result.claim.claim.amount_clp ?? null}
               // Only the balance the server returned after this claim.
               balance={balance.data && balance.dataUpdatedAt >= result.at ? balance.data.available_points : null}
-            />
+            >
+              <div className="c-actions">
+                <Link href="/cartera" className="c-btn">{t("view_points")}</Link>
+                <button type="button" className="c-btn c-btn--outline" onClick={() => { setResult(null); setCode(""); }}>
+                  {t("another_code")}
+                </button>
+              </div>
+            </EarnedPoints>
           </div>
-          <div className="c-actions">
-            <Link href="/cartera" className="c-btn">{t("view_points")}</Link>
-            <button type="button" className="c-btn c-btn--outline" onClick={() => { setResult(null); setCode(""); }}>
-              {t("another_code")}
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "8px 0 18px" }}>
-            <h1 className="c-h1">{t("title")}</h1>
-            <p className="c-soft">{t("intro")}</p>
-          </div>
-
-          <ReceiptClaimForm
-            code={code}
-            errorKey={errorKey}
-            pending={submit.isPending}
-            onCodeChange={(value) => { setErrorKey(null); setCode(value); }}
-            onSubmit={onSubmit}
-            labels={labels}
-          />
-        </>
-      )}
+        ) : (
+          <>
+            <Room nav={back}><h1 className="c-h1">{t("title")}</h1></Room>
+            <Paper>
+              <p className="c-soft" style={{ paddingBottom: 20 }}>{t("intro")}</p>
+              <ReceiptClaimForm
+                code={code}
+                errorKey={errorKey}
+                pending={submit.isPending}
+                onCodeChange={(value) => { setErrorKey(null); setCode(value); }}
+                onSubmit={onSubmit}
+                labels={labels}
+              />
+            </Paper>
+          </>
+        )}
       </main>
     </div>
   );

@@ -27,12 +27,12 @@ export function WelcomeActions() {
   }
   return (
     <>
-      <p className="c-rise" style={{ paddingTop: 16, fontSize: 18, lineHeight: "26px" }}>
+      <p className="c-rise" style={{ paddingTop: 12 }}>
         Junta puntos con tus boletas, canjéalos en la barra y guarda lo que te gusta de la carta.
       </p>
       <div className="c-actions">
         <Link href="/ingresar" className="c-btn">Ingresar o crear mi cuenta</Link>
-        <p className="c-small" style={{ textAlign: "center" }}>Magnere 1570, Local 105, Providencia</p>
+        <p className="c-num c-soft" style={{ paddingTop: 4, fontSize: 13, lineHeight: "18px" }}>Magnere 1570, Local 105, Providencia</p>
       </div>
     </>
   );

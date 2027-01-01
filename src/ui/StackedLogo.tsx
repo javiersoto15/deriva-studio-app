@@ -6,6 +6,7 @@
 
 import {
   CHUPALLA_GEOMETRY,
+  CHUPALLA_DARK,
   CHUPALLA_LIGHT,
   ISOTIPO_PATHS,
   chupallaStripes
@@ -20,12 +21,16 @@ const H = ISO + 40 + 300 + 60 + 100;
 type StackedLogoProps = {
   height?: number;
   festive?: boolean;
+  /** For dark grounds, in the colours of the brand's -oscuro files. */
+  onDark?: boolean;
 };
 
 export function StackedLogo({
   height = 50,
-  festive = false
+  festive = false,
+  onDark = false
 }: StackedLogoProps) {
+  const chupalla = onDark ? CHUPALLA_DARK : CHUPALLA_LIGHT;
   const width = Math.round((height * W) / H);
   return (
     <svg
@@ -38,7 +43,7 @@ export function StackedLogo({
     >
       <g transform={`translate(${(W - ISO) / 2},0) scale(${ISO / 1080})`}>
         <g
-          fill={colors.green}
+          fill={onDark ? "#F4EDE6" : colors.green}
           transform={festive ? CHUPALLA_GEOMETRY.podTransform : undefined}
         >
           {ISOTIPO_PATHS.map((d, i) => (
@@ -47,15 +52,15 @@ export function StackedLogo({
         </g>
         {festive ? (
           <g transform={CHUPALLA_GEOMETRY.transform}>
-            <path d={CHUPALLA_GEOMETRY.brim} fill={CHUPALLA_LIGHT.hat} />
-            <path d={CHUPALLA_GEOMETRY.crown} fill={CHUPALLA_LIGHT.hat} />
-            {chupallaStripes(CHUPALLA_LIGHT).map((st, i) => (
+            <path d={CHUPALLA_GEOMETRY.brim} fill={chupalla.hat} />
+            <path d={CHUPALLA_GEOMETRY.crown} fill={chupalla.hat} />
+            {chupallaStripes(chupalla).map((st, i) => (
               <path key={i} d={st.d} fill={st.fill} />
             ))}
           </g>
         ) : null}
       </g>
-      <g fill={colors.ink}>
+      <g fill={onDark ? "#F4EDE6" : colors.ink}>
         <path
           transform={`translate(${(W - WORDMARK.width) / 2},${ISO + 40 + 240})`}
           d={WORDMARK.d}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BackGlyph } from "./Glyphs";
+import { Paper, Room } from "./Planes";
 
 /** Frame shared by sign-in and onboarding steps: back, where you are, title, one sentence. */
 export function OnboardingScreen({
@@ -19,15 +20,21 @@ export function OnboardingScreen({
   return (
     <div className="c-ground">
       <main className="c-screen">
-        {backHref || step ? (
-          <div className="c-head" style={{ minHeight: 44 }}>
-            {backHref ? <Link href={backHref} className="c-back"><BackGlyph />Atrás</Link> : <span />}
-            {step ? <span className="c-soft c-small">{step}</span> : null}
-          </div>
-        ) : null}
-        <h1 className="c-h1" style={{ paddingTop: 20 }}>{title}</h1>
-        {intro ? <p className="c-soft" style={{ paddingTop: 8 }}>{intro}</p> : null}
-        {children}
+        <Room
+          photo="bar"
+          nav={
+            <>
+              {backHref ? <Link href={backHref} className="c-back"><BackGlyph />Atrás</Link> : <span />}
+              {step ? <span className="c-kicker">{step}</span> : null}
+            </>
+          }
+        >
+          <h1 className="c-h1">{title}</h1>
+        </Room>
+        <Paper>
+          {intro ? <p className="c-soft" style={{ paddingBottom: 20 }}>{intro}</p> : null}
+          {children}
+        </Paper>
       </main>
     </div>
   );

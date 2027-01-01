@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useCompanionMenu } from "../../../../src/api/hooks";
@@ -16,8 +16,6 @@ export function HoyEdition({ today: date }: { today: string }) {
   const menuQuery = useCompanionMenu(backendLocale);
   const today = useTranslations("today");
   const menuCopy = useTranslations("menu");
-  const [manualPromotionIndex, setManualPromotionIndex] = useState<number | null>(null);
-  const [manualAuthorIndex, setManualAuthorIndex] = useState<number | null>(null);
 
   const promotions = useMemo(
     () => (menuQuery.data ? collectMenuPromotions(menuQuery.data) : []),
@@ -27,14 +25,9 @@ export function HoyEdition({ today: date }: { today: string }) {
     () => (menuQuery.data ? collectAvailableAuthorCoffees(menuQuery.data) : []),
     [menuQuery.data]
   );
-  const initialPromotionIndex = dailySelectionIndex(promotions.length, date, "promotion");
-  const initialAuthorIndex = dailySelectionIndex(authorCoffees.length, date, "author");
-  useEffect(() => {
-    setManualPromotionIndex(null);
-    setManualAuthorIndex(null);
-  }, [date, promotions.length, authorCoffees.length]);
-  const promotionIndex = resolveIndex(manualPromotionIndex, initialPromotionIndex, promotions.length);
-  const authorIndex = resolveIndex(manualAuthorIndex, initialAuthorIndex, authorCoffees.length);
+  // Each day opens on a different coffee and offer; the rest follow in carta order.
+  const promotionIndex = dailySelectionIndex(promotions.length, date, "promotion");
+  const authorIndex = dailySelectionIndex(authorCoffees.length, date, "author");
 
   if (!menuQuery.data) {
     if (menuQuery.isError || menuQuery.isPaused) {
@@ -43,9 +36,8 @@ export function HoyEdition({ today: date }: { today: string }) {
     return (
       <div className="c-section c-late" aria-busy="true">
         <p className="sr-only" role="status">{today("loading")}</p>
-        <span className="c-skel" style={{ width: 150, height: 22, marginBottom: 14 }} />
-        <span className="c-skel c-photo" />
-        <span className="c-skel" style={{ width: "60%", height: 20, marginTop: 14 }} />
+        <span className="c-skel" style={{ width: 150, height: 26 }} />
+        <span className="c-skel" style={{ width: "84%", maxWidth: 320, aspectRatio: "4 / 5", borderRadius: 20 }} />
       </div>
     );
   }
@@ -56,8 +48,6 @@ export function HoyEdition({ today: date }: { today: string }) {
       locale={locale}
       promotionIndex={promotionIndex}
       authorIndex={authorIndex}
-      onPromotionIndexChange={setManualPromotionIndex}
-      onAuthorIndexChange={setManualAuthorIndex}
       labels={{
         promotions: today("promotions"),
         promotionsEmpty: today("promotions_empty"),
@@ -84,10 +74,3 @@ export function HoyEdition({ today: date }: { today: string }) {
     />
   );
 }
-
-function resolveIndex(manual: number | null, initial: number | null, count: number): number | null {
-  if (count === 0) return null;
-  const index = manual ?? initial ?? 0;
-  return ((index % count) + count) % count;
-}
-

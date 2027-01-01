@@ -103,9 +103,7 @@ test("Today panels render the selected current offer and author item from the me
       promotionIndex: 0,
       authorIndex: 0,
       labels: todayLabels,
-      offerLabels,
-      onPromotionIndexChange: () => {},
-      onAuthorIndexChange: () => {}
+      offerLabels
     })
   );
 
@@ -134,9 +132,7 @@ test("Today empty states do not insert invented offers or author coffees", () =>
       promotionIndex: null,
       authorIndex: null,
       labels: todayLabels,
-      offerLabels,
-      onPromotionIndexChange: () => {},
-      onAuthorIndexChange: () => {}
+      offerLabels
     })
   );
   assert.match(html, /Hoy no hay promociones disponibles/);

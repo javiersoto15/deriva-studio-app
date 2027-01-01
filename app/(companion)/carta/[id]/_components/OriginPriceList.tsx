@@ -53,7 +53,7 @@ export function ItemPriceRow({
   const price = itemPriceLabel(priceClp, origins, fromPrefix);
 
   return (
-    <div className="c-price-row">
+    <div className="c-item__head">
       <span className="c-soft">{label}</span>
       {price ? <span className="c-num">{price}</span> : null}
     </div>
@@ -75,11 +75,11 @@ export function OriginPriceList({
   if (available.length === 0) return null;
 
   return (
-    <section aria-label={label} className="c-section">
-      <h2 className="c-h3">{label}</h2>
+    <section aria-label={label} className="c-section" style={{ paddingTop: 24 }}>
+      <h2 className="c-h2">{label}</h2>
       {groupByTier(available).map((group, groupIndex) => (
         <div key={group.tier ?? `tier-${groupIndex}`}>
-          {group.tierLabel ? <h3 className="c-soft c-small" style={{ padding: "8px 0 6px" }}>{group.tierLabel}</h3> : null}
+          {group.tierLabel ? <h3 className="c-kicker" style={{ padding: "8px 0" }}>{group.tierLabel}</h3> : null}
           <ul className="c-list">
             {group.origins.map((origin) => (
               <li key={origin.id} className="c-item">

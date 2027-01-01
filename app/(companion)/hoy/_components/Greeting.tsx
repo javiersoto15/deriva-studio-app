@@ -25,11 +25,15 @@ export function Greeting() {
   const greeting = !now ? "hello" : now.hour < 12 ? "morning" : now.hour < 20 ? "afternoon" : "evening";
   const firstName = data?.name?.split(" ")[0];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <h1 className="c-h1">{t(greeting)}{firstName ? `, ${firstName}` : ""}.</h1>
-      <p className="c-open c-soft" data-open={now?.open ?? false} style={{ fontSize: 15, minHeight: 22 }}>
-        {now ? `${t(now.open ? "open_until" : "closed_now")} · Magnere 1570` : "Magnere 1570"}
+    <>
+      <p className="c-kicker c-open" style={{ minHeight: 16 }}>
+        {now ? <span className="c-dot" data-on={now.open} aria-hidden="true" /> : null}
+        <span>
+          {now ? `${t(now.open ? "open_until" : "closed_now")} · ` : null}
+          <span style={{ whiteSpace: "nowrap" }}>Magnere 1570</span>
+        </span>
       </p>
-    </div>
+      <h1 className="c-h1">{t(greeting)}{firstName ? `, ${firstName}` : ""}.</h1>
+    </>
   );
 }

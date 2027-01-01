@@ -2,15 +2,17 @@
 
 import { useTranslations } from "next-intl";
 import { ReceiptClaimForm, useReceiptClaimLabels } from "../../../app/(companion)/sumar-visita/_components/ReceiptClaimForm";
-import { RedemptionScreen } from "../redemption-ui/RedemptionScreen";
-import { EarnedPoints } from "../ui/EarnedPoints";
-import { BackGlyph } from "../ui/Glyphs";
-import { PointsOverview } from "../ui/PointsOverview";
-import { Screen, Walkthrough, type Play } from "./Walkthrough";
+import { formatPoints } from "../points";
+import { RedeemedReceipt, RedemptionTicket } from "../redemption-ui/RedemptionScreen";
+import { Count } from "../ui/Count";
+import { ConfirmedGlyph } from "../ui/Glyphs";
+import { PointsBalance, RewardRow } from "../ui/Points";
+import { Scene, Walkthrough, type Play } from "./Walkthrough";
 
 // One example visit told in three parts: 624 + 118 = 742, then 742 − 600 = 142.
+// Each part shows the object itself (receipt, balance, ticket), never a phone
+// inside the phone that is already in the member's hand.
 const RECEIPT = "TEYW7E8GR4";
-const AMOUNT = 11_890;
 const EARNED = 118;
 const BEFORE = 624;
 const AFTER = BEFORE + EARNED;
@@ -41,6 +43,7 @@ const playEarn: Play<Earn> = async (a, step) => {
 
 export function EarnWalkthrough() {
   const t = useTranslations("howItWorks");
+  const points = useTranslations("points");
   const receipt = useTranslations("receiptClaim");
   const labels = useReceiptClaimLabels();
   return (
@@ -54,63 +57,55 @@ export function EarnWalkthrough() {
     >
       {(s) => (
         <>
-          <Screen>
-            <div className="c-screen">
-              <span className="c-back"><BackGlyph />{receipt("wallet")}</span>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "4px 0 16px" }}>
-                <p className="c-h1">{receipt("title")}</p>
-              </div>
+          <Scene>
+            <div className="c-card c-walk__object">
               <ReceiptClaimForm
                 code={s.code}
                 errorKey={null}
                 pending={s.phase === "checking"}
-                labels={labels}
+                labels={{ ...labels, verificationNote: "" }}
                 onCodeChange={nothing}
                 onSubmit={nothing}
               />
             </div>
-          </Screen>
-          {s.phase === "earned" && <Screen enter="fade"><EarnedExample /></Screen>}
+          </Scene>
+          {s.phase === "earned" && (
+            <Scene tone="confirmed" enter="open">
+              <div className="c-walk__result c-room">
+                <ConfirmedGlyph />
+                <p className="c-kicker">{receipt("verified_eyebrow")}</p>
+                <p className="c-open" style={{ alignItems: "baseline" }}>
+                  <b className="c-balance">+<Count value={EARNED} from={0} /></b>
+                  <span className="c-h2">{points("unit", { count: EARNED })}</span>
+                </p>
+              </div>
+            </Scene>
+          )}
         </>
       )}
     </Walkthrough>
   );
 }
 
-function EarnedExample({ settled }: { settled?: boolean }) {
-  const t = useTranslations("receiptClaim");
-  return (
-    <div className="c-screen">
-      <span className="c-back"><BackGlyph />{t("wallet")}</span>
-      <EarnedPoints points={EARNED} receipt={RECEIPT} amount={AMOUNT} balance={AFTER} settled={settled} />
-      <div className="c-actions"><span className="c-btn" data-target="see-points">{t("view_points")}</span></div>
-    </div>
-  );
-}
-
 /* ---------- 2. points move towards a reward ---------- */
-type Progress = { phase: "earned" | "points"; points: number };
-const PROGRESS_START: Progress = { phase: "earned", points: BEFORE };
-const PROGRESS_RESULT: Progress = { phase: "points", points: AFTER };
+type Progress = { points: number };
+const PROGRESS_START: Progress = { points: BEFORE };
+const PROGRESS_RESULT: Progress = { points: AFTER };
 
 const playProgress: Play<Progress> = async (a, step) => {
-  await a.wait(1400);
-  a.mark("open");
-  await a.click("see-points");
-  a.put({ phase: "points" });
-  await a.wait(1100);
+  await a.wait(1800);
   step(1);
   a.mark("count");
   a.put({ points: AFTER });
   await a.wait(3000);
   step(2);
   a.mark("redeemable");
-  await a.wait(2600);
+  await a.click("redeem-coffee");
+  await a.wait(2200);
 };
 
 export function ProgressWalkthrough() {
   const t = useTranslations("howItWorks");
-  const rewards = (Object.keys(COSTS) as (keyof typeof COSTS)[]).map((id) => ({ id, name: t(`reward_${id}`), cost: COSTS[id] }));
   return (
     <Walkthrough
       name="progress"
@@ -121,26 +116,21 @@ export function ProgressWalkthrough() {
       play={playProgress}
     >
       {(s) => (
-        <>
-          <Screen><EarnedExample settled /></Screen>
-          {s.phase === "points" && (
-            <Screen enter="push">
-              <div className="c-screen">
-                <PointsOverview
-                  points={s.points}
-                  rewards={rewards.map((reward) => ({ ...reward, available: s.points >= reward.cost }))}
-                />
-              </div>
-            </Screen>
-          )}
-        </>
+        <Scene>
+          <div className="c-walk__balance c-room"><PointsBalance points={s.points} costs={Object.values(COSTS)} /></div>
+          <ul className="c-rewards c-walk__sheet">
+            {(["coffee", "bakery"] as const).map((id) => (
+              <RewardRow key={id} points={s.points} reward={{ id, name: t(`reward_${id}`), cost: COSTS[id], available: s.points >= COSTS[id] }} />
+            ))}
+          </ul>
+        </Scene>
       )}
     </Walkthrough>
   );
 }
 
 /* ---------- 3. a reward is redeemed at the bar ---------- */
-type Redeem = { phase: "ready" | "loading" | "active" | "scanned" | "redeemed"; seconds: number };
+type Redeem = { phase: "ready" | "active" | "scanned" | "redeemed"; seconds: number };
 const REDEEM_START: Redeem = { phase: "ready", seconds: 60 };
 const REDEEM_RESULT: Redeem = { phase: "active", seconds: 57 };
 
@@ -148,8 +138,7 @@ const playRedeem: Play<Redeem> = async (a, step) => {
   await a.wait(1400);
   a.mark("start");
   await a.click("redeem-start");
-  a.put({ phase: "loading" });
-  await a.wait(900);
+  await a.wait(300);
   step(1);
   a.mark("code");
   a.put({ phase: "active" });
@@ -168,14 +157,8 @@ const playRedeem: Play<Redeem> = async (a, step) => {
 
 export function RedeemWalkthrough() {
   const t = useTranslations("howItWorks");
-  const shared = {
-    reward: { name: t("reward_coffee"), detail: "", quantity: 1, cost: COSTS.coffee },
-    eligibility: { section: "Espresso", items: ["Americano", "Cappuccino"], complete: true },
-    balance: AFTER,
-    balanceAfter: AFTER - COSTS.coffee,
-    onStart: nothing,
-    onRetry: nothing
-  };
+  const copy = useTranslations("redemption");
+  const name = t("reward_coffee");
   return (
     <Walkthrough
       name="redeem"
@@ -184,26 +167,32 @@ export function RedeemWalkthrough() {
       start={REDEEM_START}
       result={REDEEM_RESULT}
       play={playRedeem}
-      dark={(s) => s.phase === "loading" || s.phase === "active" || s.phase === "scanned"}
     >
       {(s) => (
         <>
-          <Screen><RedemptionScreen {...shared} state={{ kind: "ready" }} /></Screen>
-          {s.phase !== "ready" && (
-            <Screen enter="push" scan={s.phase === "scanned" || s.phase === "redeemed"}>
-              <RedemptionScreen
-                {...shared}
-                state={
-                  s.phase === "loading"
-                    ? { kind: "loading" }
-                    // The public menu, so a scanned example never looks like a real code.
-                    : { kind: "active", code: { url: "https://derivastudio.cl/menu", code: "K7M4", seconds: s.seconds } }
-                }
-              />
-            </Screen>
-          )}
+          <Scene>
+            {s.phase === "ready" ? (
+              <div className="c-card c-walk__object c-state">
+                <p className="c-kicker">{copy("cost", { points: formatPoints(COSTS.coffee) })}</p>
+                <p className="c-h1 c-h1--item">{name}</p>
+                <span className="c-btn" data-target="redeem-start" style={{ marginTop: 12 }}>{copy("start")}</span>
+              </div>
+            ) : (
+              <div className="c-walk__object" data-scan={s.phase === "active" ? undefined : true}>
+                {/* The public menu, so a scanned example never looks like a real code. */}
+                <RedemptionTicket code={{ url: "https://derivastudio.cl/menu", code: "K7M4", seconds: s.seconds }} />
+              </div>
+            )}
+          </Scene>
           {s.phase === "redeemed" && (
-            <Screen enter="open"><RedemptionScreen {...shared} state={{ kind: "redeemed" }} /></Screen>
+            <Scene tone="confirmed" enter="open">
+              <div className="c-walk__result c-room">
+                <ConfirmedGlyph />
+                <p className="c-kicker">{copy("redeemed_label")}</p>
+                <p className="c-h1">{copy("redeemed_title")}</p>
+              </div>
+              <div className="c-walk__sheet"><RedeemedReceipt name={name} cost={COSTS.coffee} balanceAfter={AFTER - COSTS.coffee} /></div>
+            </Scene>
           )}
         </>
       )}

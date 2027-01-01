@@ -16,6 +16,7 @@ import { useAuth } from "../../../src/auth/provider";
 import type { SsoProvider } from "../../../src/auth/provider";
 import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
 import { FormError } from "../../../src/companion/ui/Onboarding";
+import { Paper, Room } from "../../../src/companion/ui/Planes";
 import { EmailAddSheet } from "../../../src/ui/EmailAddSheet";
 import { Input } from "../../../src/ui/Input";
 import { PhoneAddSheet } from "../../../src/ui/PhoneAddSheet";
@@ -64,6 +65,15 @@ function Row({ title, detail, action }: { title: ReactNode; detail?: ReactNode; 
       </div>
       {action}
     </li>
+  );
+}
+
+function Contact({ value, confirmed }: { value: string; confirmed: boolean }) {
+  return (
+    <>
+      <span style={{ display: "block" }}>{value}</span>
+      <span className="c-status"><span className="c-dot" data-on={confirmed} aria-hidden="true" />{confirmed ? "Confirmado" : "Sin confirmar"}</span>
+    </>
   );
 }
 
@@ -229,28 +239,39 @@ export default function EstudioPage() {
         {!profile ? (
           profileQuery.isError || profileQuery.isPaused ? (
             <>
-              <h1 className="c-h1">Cuenta</h1>
-              <LoadProblem paused={profileQuery.isPaused} onRetry={() => void profileQuery.refetch()} />
+              <Room className="c-room--plain"><h1 className="c-h1">Cuenta</h1></Room>
+              <Paper><LoadProblem paused={profileQuery.isPaused} onRetry={() => void profileQuery.refetch()} /></Paper>
             </>
           ) : (
-            <div className="c-late" aria-busy="true">
-              <p className="sr-only" role="status">Cargando tu cuenta</p>
-              <span className="c-skel" style={{ width: "60%", height: 34 }} />
-              <span className="c-skel" style={{ width: "40%", height: 18, marginTop: 12 }} />
-              {[0, 1, 2].map((row) => <span key={row} className="c-skel" style={{ height: 48, marginTop: 18 }} />)}
-            </div>
+            <>
+              <Room className="c-room--plain"><span className="c-skel c-late" style={{ width: "60%", height: 38 }} /></Room>
+              <Paper>
+                <div className="c-late c-stack" aria-busy="true">
+                  <p className="sr-only" role="status">Cargando tu cuenta</p>
+                  {[136, 200, 200].map((height, row) => <span key={row} className="c-skel" style={{ height, borderRadius: 20 }} />)}
+                </div>
+              </Paper>
+            </>
           )
         ) : (
           <>
+            <Room className="c-room--plain">
+              {since ? <p className="c-kicker">En Deriva desde {since}</p> : null}
+              <div className="c-head">
+                <h1 className="c-h1">{editing ? "Cuenta" : profile.display_name || "Tu cuenta"}</h1>
+                {editing ? null : <button type="button" className="c-link" aria-label="Editar nombre" onClick={startEditName}>Editar</button>}
+              </div>
+            </Room>
+            <Paper>
             {editing ? (
               <form
-                className="c-form"
+                className="c-form c-card"
+                style={{ marginBottom: 32 }}
                 onSubmit={(event) => {
                   event.preventDefault();
                   void saveName();
                 }}
               >
-                <h1 className="c-h1">Cuenta</h1>
                 <Input
                   label="Tu nombre"
                   value={nameDraft}
@@ -266,22 +287,14 @@ export default function EstudioPage() {
                   <button type="button" className="c-btn c-btn--outline" onClick={() => setEditing(false)}>Cancelar</button>
                 </div>
               </form>
-            ) : (
-              <header>
-                <div className="c-head">
-                  <h1 className="c-h1">{profile.display_name || "Tu cuenta"}</h1>
-                  <button type="button" className="c-link" aria-label="Editar nombre" onClick={startEditName}>Editar</button>
-                </div>
-                {since ? <p className="c-soft" style={{ paddingTop: 4 }}>En Deriva desde {since}</p> : null}
-              </header>
-            )}
+            ) : null}
 
             <section className="c-section" aria-labelledby="contacts-title">
-              <h2 id="contacts-title" className="c-h2">Contacto</h2>
+              <h2 id="contacts-title" className="c-kicker">Contacto</h2>
               <ul className="c-list">
                 <Row
                   title="Teléfono"
-                  detail={profile.phone ? `${maskPhone(profile.phone)} · ${phoneVerified ? "Confirmado" : "Sin confirmar"}` : "Sin teléfono"}
+                  detail={profile.phone ? <Contact value={maskPhone(profile.phone)} confirmed={phoneVerified} /> : "Sin teléfono"}
                   action={
                     <button type="button" className="c-link" aria-label={profile.phone ? "Cambiar teléfono" : "Sumar teléfono"} onClick={() => setOpenSheet("phone")}>
                       {profile.phone ? "Cambiar" : "Sumar"}
@@ -290,7 +303,7 @@ export default function EstudioPage() {
                 />
                 <Row
                   title="Email"
-                  detail={profile.email ? `${maskEmail(profile.email)} · ${emailVerified ? "Confirmado" : "Sin confirmar"}` : "Sin email"}
+                  detail={profile.email ? <Contact value={maskEmail(profile.email)} confirmed={emailVerified} /> : "Sin email"}
                   action={
                     <button type="button" className="c-link" aria-label={profile.email ? "Cambiar email" : "Sumar email"} onClick={() => setOpenSheet("email")}>
                       {profile.email ? "Cambiar" : "Sumar"}
@@ -301,7 +314,7 @@ export default function EstudioPage() {
             </section>
 
             <section className="c-section" aria-labelledby="methods-title">
-              <h2 id="methods-title" className="c-h2">Cómo ingresas</h2>
+              <h2 id="methods-title" className="c-kicker">Cómo ingresas</h2>
               <ul className="c-list">
                 {linkedProviders.map((provider) => (
                   <Row
@@ -351,7 +364,7 @@ export default function EstudioPage() {
 
             {remembered.length > 0 ? (
               <section className="c-section" aria-labelledby="remembered-title">
-                <h2 id="remembered-title" className="c-h2">Lo que recordamos de ti</h2>
+                <h2 id="remembered-title" className="c-kicker">Lo que recordamos de ti</h2>
                 <dl className="c-facts">
                   {remembered.map((fact) => (
                     <div key={fact.label}><dt className="c-soft">{fact.label}</dt><dd style={{ flex: "0 1 auto" }}>{fact.value}</dd></div>
@@ -361,7 +374,7 @@ export default function EstudioPage() {
             ) : null}
 
             <section className="c-section" aria-labelledby="more-title">
-              <h2 id="more-title" className="c-h2">Ayuda y privacidad</h2>
+              <h2 id="more-title" className="c-kicker">Ayuda y privacidad</h2>
               <ul className="c-list">
                 <Row
                   title="Datos y privacidad"
@@ -395,6 +408,7 @@ export default function EstudioPage() {
                 <span aria-live="polite">{confirmingSignOut ? "Toca otra vez para cerrar sesión" : "Cerrar sesión"}</span>
               </button>
             </div>
+            </Paper>
           </>
         )}
       </main>

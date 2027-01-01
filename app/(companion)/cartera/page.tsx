@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMyRewards, usePointsBalance } from "../../../src/api/hooks";
 import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
+import { Paper, Room } from "../../../src/companion/ui/Planes";
 import { PointsOverview } from "../../../src/companion/ui/PointsOverview";
 import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
 
@@ -33,11 +34,11 @@ export default function CarteraPage() {
 
   return (
     <div className="c-ground">
-      <main id="panel-cartera" role="tabpanel" aria-labelledby="tab-cartera" className="c-screen c-screen--tabs c-screen--wide">
+      <main id="panel-cartera" role="tabpanel" aria-labelledby="tab-cartera" className="c-screen c-screen--tabs">
         {problem ? (
           <>
-            <h1 className="c-h1">{t("title")}</h1>
-            <LoadProblem paused={missing.some((query) => query.isPaused)} onRetry={retry} />
+            <Room wide photo="bar"><h1 className="c-h1">{t("title")}</h1></Room>
+            <Paper wide><LoadProblem paused={missing.some((query) => query.isPaused)} onRetry={retry} /></Paper>
           </>
         ) : missing.length > 0 ? (
           <CarteraSkeleton label={t("loading")} />
@@ -55,24 +56,19 @@ export default function CarteraPage() {
 
 function CarteraSkeleton({ label }: { label: string }) {
   return (
-    <div className="c-split" aria-busy="true">
-      <p className="sr-only" role="status">{label}</p>
-      <div className="c-late" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <span className="c-skel" style={{ width: 160, height: 56 }} />
-        <span className="c-skel" style={{ height: 8 }} />
-        <div className="c-pair">
-          <span className="c-skel" style={{ height: 52, borderRadius: 99 }} />
-          <span className="c-skel" style={{ height: 52, borderRadius: 99 }} />
+    <>
+      <Room wide>
+        <div className="c-late" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <p className="sr-only" role="status">{label}</p>
+          <span className="c-skel" style={{ width: 170, height: 60 }} />
+          <span className="c-skel" style={{ height: 8, marginBottom: 40 }} />
         </div>
-      </div>
-      <div className="c-section c-late">
-        {[0, 1, 2, 3, 4].map((row) => (
-          <div key={row} className="c-reward">
-            <span className="c-skel" style={{ width: 52, height: 18 }} />
-            <span className="c-skel" style={{ flex: 1, height: 18 }} />
-          </div>
-        ))}
-      </div>
-    </div>
+      </Room>
+      <Paper wide>
+        <div className="c-late c-rewards">
+          {[0, 1, 2, 3, 4].map((row) => <span key={row} className="c-skel" style={{ height: 84, borderRadius: 20 }} />)}
+        </div>
+      </Paper>
+    </>
   );
 }

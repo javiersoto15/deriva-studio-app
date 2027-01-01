@@ -50,7 +50,7 @@ export default function IngresarEmailPage() {
       title="¿Sumas tu email?"
       intro="Queda como contacto de tu cuenta. Te enviaremos un enlace para confirmarlo."
     >
-      <form onSubmit={onContinue} noValidate className="c-form" style={{ flex: 1, paddingTop: 24 }}>
+      <form onSubmit={onContinue} noValidate className="c-form">
         <Input
           label="Tu email"
           type="email"

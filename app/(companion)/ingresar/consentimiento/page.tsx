@@ -179,14 +179,12 @@ export default function ConsentPage() {
       title="Antes de empezar"
       intro="Tú decides qué recibir. Los avisos sobre tu cuenta y tus puntos llegan siempre."
     >
-      <div style={{ display: "flex", flexDirection: "column", paddingTop: 20 }}>
-        <ToggleRow
-          label="Rondas y eventos"
-          description="Cuéntenme de nuevas rondas y eventos."
-          checked={marketing}
-          onChange={setMarketing}
-        />
-      </div>
+      <ToggleRow
+        label="Rondas y eventos"
+        description="Cuéntenme de nuevas rondas y eventos."
+        checked={marketing}
+        onChange={setMarketing}
+      />
       <div className="c-actions">
         {error ? <FormError>{error}</FormError> : null}
         <button type="button" className="c-btn" onClick={createAccount} disabled={submitting}>

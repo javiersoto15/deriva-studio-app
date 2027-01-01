@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../src/api/hooks";
 import { useAuth } from "../../../src/auth/provider";
 import { FormError } from "../../../src/companion/ui/Onboarding";
+import { Paper, Room } from "../../../src/companion/ui/Planes";
 import { formatLocalPhone } from "../../../src/lib/phone";
 import { Input } from "../../../src/ui/Input";
 
@@ -101,14 +102,15 @@ export default function IngresarPage() {
         <Suspense fallback={null}>
           <CampaignTokenCapture />
         </Suspense>
-        <FestiveStackedLogo height={56} />
-
-        <h1 className="c-h1" style={{ paddingTop: 32 }}>Ingresa con tu teléfono</h1>
-        <p className="c-soft" style={{ paddingTop: 8 }}>
+        <Room photo="bar" nav={<span className="c-logo"><FestiveStackedLogo height={72} onDark /></span>}>
+          <h1 className="c-h1">Ingresa con tu teléfono</h1>
+        </Room>
+        <Paper>
+        <p className="c-soft">
           Te enviamos un código por SMS. Si es tu primera vez, creamos tu cuenta.
         </p>
 
-        <form onSubmit={onPhoneSubmit} className="c-form" style={{ paddingTop: 24 }}>
+        <form onSubmit={onPhoneSubmit} className="c-form" style={{ paddingTop: 20 }}>
           <Input
             label="Número de teléfono"
             mono
@@ -148,6 +150,7 @@ export default function IngresarPage() {
             <a href="https://derivastudio.cl/privacidad" className="c-inline-link">términos y la política de privacidad</a>.
           </p>
         </div>
+        </Paper>
       </main>
     </div>
   );

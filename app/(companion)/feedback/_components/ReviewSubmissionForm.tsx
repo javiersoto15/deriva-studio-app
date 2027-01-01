@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { FormEvent } from "react";
 import { BackGlyph, ConfirmedGlyph } from "../../../../src/companion/ui/Glyphs";
+import { Paper, Room } from "../../../../src/companion/ui/Planes";
 import { RatingScale } from "../../../../src/ui/RatingScale";
 
 export type ReviewSubmissionLabels = {
@@ -59,23 +60,33 @@ export function ReviewSubmissionForm({
     <div className="c-ground">
       <main className="c-screen c-screen--tabs">
         {submitted ? (
-          <section aria-live="polite" className="c-state">
-            <p className="c-confirmed"><ConfirmedGlyph />{labels.submittedEyebrow}</p>
-            <h1 className="c-h1">{labels.submittedTitle}</h1>
-            <p className="c-soft">{labels.pendingModeration}</p>
-            <div className="c-actions"><Link href="/cartera" className="c-btn">{labels.backWallet}</Link></div>
+          <section aria-live="polite" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+            <Room tone="confirmed">
+              <ConfirmedGlyph />
+              <p className="c-kicker">{labels.submittedEyebrow}</p>
+              <h1 className="c-h1">{labels.submittedTitle}</h1>
+            </Room>
+            <Paper>
+              <p className="c-soft">{labels.pendingModeration}</p>
+              <div className="c-actions"><Link href="/cartera" className="c-btn">{labels.backWallet}</Link></div>
+            </Paper>
           </section>
         ) : (
           <>
-            <header className="c-head">
-              <Link href="/actividad" className="c-back"><BackGlyph />{labels.backActivity}</Link>
-              <Link href="/cartera" className="c-link">{labels.skip}</Link>
-            </header>
+            <Room
+              nav={
+                <>
+                  <Link href="/actividad" className="c-back"><BackGlyph />{labels.backActivity}</Link>
+                  <Link href="/cartera" className="c-link">{labels.skip}</Link>
+                </>
+              }
+            >
+              <h1 className="c-h1">{labels.title}</h1>
+            </Room>
+            <Paper>
+            <p className="c-soft">{labels.intro}</p>
 
-            <h1 className="c-h1" style={{ paddingTop: 20 }}>{labels.title}</h1>
-            <p className="c-soft" style={{ paddingTop: 8 }}>{labels.intro}</p>
-
-            <form onSubmit={onSubmit} noValidate className="c-form" style={{ gap: 24, paddingTop: 24 }}>
+            <form onSubmit={onSubmit} noValidate className="c-form" style={{ gap: 24, paddingTop: 20 }}>
               <div className="c-field">
                 <span className="c-label">{labels.rating}</span>
                 <RatingScale
@@ -124,6 +135,7 @@ export function ReviewSubmissionForm({
               {errorText ? <p role="alert" className="c-error">{errorText}</p> : null}
               <button type="submit" className="c-btn" disabled={pending}>{pending ? labels.sending : labels.submit}</button>
             </form>
+            </Paper>
           </>
         )}
       </main>

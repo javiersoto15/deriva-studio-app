@@ -1,41 +1,33 @@
-/* The stage around each walkthrough, and the app's screens inside its phone.
-   The phone shows real app components, so only their frame changes here. */
-.c-walks { display: grid; gap: 44px; padding-top: 28px; }
+/* The stage around each walkthrough: a Room with the real app objects on it. */
+.c-walks { display: grid; gap: 44px; }
 .c-walk { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .c-walk__stage {
   align-self: stretch;
   margin-top: 14px;
   overflow: hidden;
-  border-radius: 18px;
-  background: var(--c-tint);
+  border-radius: 20px;
+  background: var(--c-room);
+  box-shadow: 0 18px 36px -14px rgba(28, 17, 11, 0.38);
 }
 .c-walk__stage .ss-stage { overflow: hidden; }
-.c-walk__phone { position: absolute; top: 32px; left: 16px; }
-.c-walk__phone .ss-phone__status { transition: color 300ms ease; }
 
-.c-walk__screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--c-paper); isolation: isolate; }
-.c-walk__screen .c-screen {
-  flex: none;
-  max-width: none;
-  height: 600px;
-  min-height: 0;
-  padding: 66px 20px 20px;
-  animation: none;
-}
-.c-walk__screen .c-split { display: flex; flex-direction: column; gap: 0; }
-.c-walk__screen .c-split > .c-section { padding-top: 24px; }
-.c-walk__screen[data-enter="push"] { animation: c-walk-push 460ms var(--c-ease) backwards; will-change: transform; }
-/* The next screen opens from the code that was read, so no frame shows both texts. */
-.c-walk__screen[data-enter="open"] { animation: c-walk-open 620ms cubic-bezier(0.45, 0, 0.1, 1) backwards; }
-.c-walk__screen[data-enter="fade"] .c-state { animation: c-rise 360ms var(--c-ease) backwards; }
-@keyframes c-walk-open { from { clip-path: circle(0 at 50% 292px); } to { clip-path: circle(720px at 50% 292px); } }
-@keyframes c-walk-push { from { transform: translateX(100%); } }
+.c-walk__scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(180deg, var(--c-room-deep), var(--c-room) 60%); }
+.c-walk__scene[data-tone="confirmed"] { background: linear-gradient(180deg, #00231a, var(--c-green) 70%); }
+.c-walk__object { margin-inline: 24px; }
+.c-walk__scene .c-card { box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.55); }
+.c-walk__scene .c-ticket__code svg { width: 184px; border-radius: 4px; }
+.c-walk__result,
+.c-walk__balance { flex: 1; justify-content: center; gap: 10px; padding: 24px; background: none; }
+.c-walk__sheet { padding: 20px 20px 24px !important; border-radius: var(--c-lap) var(--c-lap) 0 0; background: var(--c-paper); color: var(--c-ink); }
+.c-walk__sheet.c-rewards { display: flex; }
+.c-walk__sheet > .c-reward { flex-direction: row; align-items: center; min-height: 84px; }
+/* The result opens from the middle of the object that caused it. */
+.c-walk__scene[data-enter="open"] { animation: c-walk-open 620ms cubic-bezier(0.45, 0, 0.1, 1) backwards; }
+@keyframes c-walk-open { from { clip-path: circle(0 at 50% 42%); } to { clip-path: circle(120% at 50% 42%); } }
 
 /* Staff reading the code: a viewfinder closes on it. */
-.c-walk__screen .c-qr { padding: 24px 24px 18px; }
-.c-walk__screen .c-qr > svg { width: 184px; border-radius: 4px; }
-.c-walk__screen[data-scan] .c-qr > svg { outline: 4px solid var(--c-green); outline-offset: 10px; animation: c-walk-scan 420ms var(--c-ease) backwards; }
-@keyframes c-walk-scan { from { outline-color: transparent; outline-offset: 34px; } }
+[data-scan] .c-ticket__code svg { outline: 4px solid var(--c-green); outline-offset: 8px; animation: c-walk-scan 420ms var(--c-ease) backwards; }
+@keyframes c-walk-scan { from { outline-color: transparent; outline-offset: 30px; } }
 
 .c-walk__steps { display: flex; flex-direction: column; align-self: stretch; padding-top: 14px !important; }
 .c-walk__steps li { display: flex; gap: 14px; padding: 9px 0; color: var(--c-soft); transition: color 200ms ease; }
@@ -44,6 +36,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
+  background: var(--c-well);
   font-size: 14px;
   line-height: 24px;
   text-align: center;
@@ -51,11 +44,8 @@
 }
 /* Colour only: a heavier weight would re-wrap the line and move the page. */
 .c-walk__steps li[data-current] { color: var(--c-ink); }
-.c-walk__steps li[data-current] .c-num { background: var(--c-ink); color: var(--c-cream); }
+.c-walk__steps li[data-current] .c-num { background: var(--c-room); color: var(--c-cream); }
 
-@media (max-width: 359px) {
-  .c-walk__stage { margin-inline: calc(var(--c-gutter) * -1); border-radius: 0; }
-}
 @media (min-width: 900px) {
   .c-walks { grid-template-columns: repeat(3, minmax(0, 358px)); justify-content: space-between; gap: 40px; }
 }

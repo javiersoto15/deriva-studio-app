@@ -40,14 +40,11 @@ export function CartaMenu() {
 
 function MenuSkeleton({ label }: { label: string }) {
   return (
-    <div className="c-late" aria-busy="true" style={{ paddingTop: 16 }}>
+    <div className="c-late c-section" aria-busy="true">
       <p className="sr-only" role="status">{label}</p>
-      <div className="c-chips">
-        {[92, 76, 110].map((width) => <span key={width} className="c-skel" style={{ width, height: 44, borderRadius: 99, flex: "none" }} />)}
-      </div>
-      <div className="c-grid" style={{ paddingTop: 24 }}>
-        {[0, 1, 2, 3].map((tile) => <span key={tile} className="c-skel c-grid__photo" />)}
-      </div>
+      <span className="c-skel" style={{ height: 52, borderRadius: 99 }} />
+      <span className="c-skel" style={{ width: 150, height: 26, marginTop: 8 }} />
+      <span className="c-skel" style={{ height: 420, borderRadius: 20 }} />
     </div>
   );
 }

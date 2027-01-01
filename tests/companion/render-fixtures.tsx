@@ -119,7 +119,7 @@ const fixtureBody = createElement(
         createElement("h1", { className: "fixture-heading" }, fixtureHeadings[locale][0]),
         createElement(TodayMenuPanels, {
           menu, locale, promotionIndex: firstPromotionIndex, authorIndex: firstAuthorIndex,
-          labels: todayLabels, offerLabels, onPromotionIndexChange: () => {}, onAuthorIndexChange: () => {}
+          labels: todayLabels, offerLabels
         })
       ),
       createElement("section", { className: "fixture-screen" },

@@ -18,3 +18,14 @@ Reviewed in Mobbin and Refero on 31 December 2026. **Bold** marks the reference 
 | Team: summary | **[Programa](https://mobbin.com/screens/4d4358f0-839c-4568-b283-2d0fd4620e43)**, [Slite](https://mobbin.com/screens/fd9111d7-e6d8-467e-8d58-4209e55ea6cf) | What needs action before the totals | Equal coloured count cards |
 | Team: rewards | **[Lemon Squeezy, list](https://refero.design/pages/f1e747cb-8a06-489d-8142-546c74441ab7)**, **[Lemon Squeezy, form](https://refero.design/pages/58ee7c44-b085-42cd-84eb-87a97b82be53)**, [Polar](https://refero.design/pages/7204f445-aa73-460d-8bd0-29e13e6230ef), [Shopify](https://refero.design/pages/0966475b-be68-4084-963d-857eddafe907) | Table plus side panel, action fixed below | A full page that hides the list |
 | Team: receipts and deletions | **[Stripe](https://refero.design/pages/5389d617-d2f9-43f1-a699-1b3898ff422e)**, [Kitchen](https://refero.design/pages/fd08777a-90b7-4703-861e-0d9e2c5281bb) | Status filter, table, paging | Filters the API does not offer |
+
+## Composition revamp, 1 January 2027
+
+The first version read as flat: one paper ground, hairlines across the page and photos set into it. Every screen is now a dark Room with a paper Sheet over its lower edge and raised Objects on the paper. Place photos belong to Rooms, product photos to their own item.
+
+| Component | References | Taken | Rejected |
+|---|---|---|---|
+| Today | **[Blank Street](https://mobbin.com/screens/63447893-d474-42e2-9422-33dfe2046dda)**, [Blue Bottle](https://mobbin.com/screens/cbeac90e-53f5-4711-9e03-ed931ea0522d), [Honest Greens](https://mobbin.com/screens/60d7c57e-8a29-4d19-996c-3d448332afeb) | The place on top and the member's pass laid over its edge | A grid of equal cards |
+| Menu rows | **[Google Maps menu](https://mobbin.com/screens/63981e92-bc87-43bb-bbf3-487cc70fc11c)**, [Keeta list](https://mobbin.com/screens/a4f18a2e-0387-490d-86c0-cc794426d39f) | Name, detail and price at the left, a square photo at the right, sections always in reach | Empty boxes where a photo is missing |
+| Item | **[Keeta item](https://mobbin.com/screens/364d5d75-3d96-4b89-a2fd-f791f41dea35)**, [Erewhon](https://mobbin.com/screens/3b180797-d812-433c-bfd9-005de9b68f05) | The photo runs edge to edge under the sheet | Framed photos with captions |
+| Codes | **[Luma pass](https://refero.design/screens/4084abea-f275-46c2-8fcd-962cd855e308)**, [Blackbird pass](https://refero.design/screens/cceed321-99c2-4c2a-b2af-a95afcd14933) | One ticket on a dark ground, the spoken code on its stub | [Target](https://refero.design/screens/08723dab-7694-4c3b-a061-6dd9393de0db): a card among other cards |

@@ -79,7 +79,7 @@ export default function TelefonoCapturePage() {
         title="Suma tu teléfono"
         intro="Con él te identificamos en la barra. Te enviamos un código por SMS para confirmarlo."
       >
-        <form onSubmit={onSubmitPhone} className="c-form" style={{ flex: 1, paddingTop: 24 }}>
+        <form onSubmit={onSubmitPhone} className="c-form">
           <Input
             label="Número de teléfono"
             mono
@@ -114,7 +114,7 @@ export default function TelefonoCapturePage() {
       title="Escribe el código"
       intro={<>Lo enviamos por SMS al <span className="c-num">+56 9 {formatLocalPhone(digits)}</span>.</>}
     >
-      <form onSubmit={onSubmitOtp} className="c-form" style={{ flex: 1, paddingTop: 24 }}>
+      <form onSubmit={onSubmitOtp} className="c-form">
         <OtpGrid
           value={otp}
           onChange={(next) => {

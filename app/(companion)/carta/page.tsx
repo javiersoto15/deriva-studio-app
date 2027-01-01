@@ -1,5 +1,6 @@
-import { CartaMenu } from "./_components/CartaMenu";
+import { Paper } from "../../../src/companion/ui/Planes";
 import { CartaHeader } from "./_components/CartaHeader";
+import { CartaMenu } from "./_components/CartaMenu";
 
 // The header paints at once; the menu comes from the query cache the layout warms.
 export default function CartaPage() {
@@ -7,7 +8,7 @@ export default function CartaPage() {
     <div className="c-ground">
       <main id="panel-carta" role="tabpanel" aria-labelledby="tab-carta" className="c-screen c-screen--tabs">
         <CartaHeader />
-        <CartaMenu />
+        <Paper wide><CartaMenu /></Paper>
       </main>
     </div>
   );

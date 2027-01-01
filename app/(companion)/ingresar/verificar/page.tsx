@@ -93,7 +93,7 @@ export default function VerifyOtpPage() {
     >
       <form
         className="c-form"
-        style={{ flex: 1, paddingTop: 24 }}
+       
         onSubmit={(event) => {
           event.preventDefault();
           if (ready && !submitting) void onConfirm();

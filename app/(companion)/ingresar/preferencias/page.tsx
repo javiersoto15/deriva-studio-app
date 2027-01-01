@@ -42,7 +42,7 @@ export default function PreferencesPage() {
     >
       <form
         className="c-form"
-        style={{ flex: 1, gap: 24, paddingTop: 24 }}
+        style={{ gap: 24 }}
         onSubmit={(event) => {
           event.preventDefault();
           if (name.trim()) onContinue();

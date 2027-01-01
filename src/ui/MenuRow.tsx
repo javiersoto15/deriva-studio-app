@@ -11,25 +11,28 @@ export type MenuRowProps = {
   spec?: string;
   priceClp?: number;
   priceLabel?: string;
+  imageUrl?: string;
   available?: boolean;
 };
 
 /** One line of the carta. An unavailable item stays readable but is not a link. */
-export function MenuRow({ href, name, spec, priceClp, priceLabel, available = true }: MenuRowProps) {
+export function MenuRow({ href, name, spec, priceClp, priceLabel, imageUrl, available = true }: MenuRowProps) {
   const t = useTranslations("menu");
   const price = priceLabel ?? (typeof priceClp === "number" ? clp(priceClp) : "");
   const body = (
     <>
-      <span className="c-item__head">
+      <span className="c-dish__text">
         <span className="c-item__name">{name}</span>
-        {available ? <span className="c-num">{price}</span> : <span className="c-small">{t("soon")}</span>}
+        {spec ? <span className="c-soft c-small c-dish__spec">{spec}</span> : null}
+        {available ? (price ? <span className="c-num">{price}</span> : null) : <span className="c-small">{t("soon")}</span>}
       </span>
-      {spec ? <span className="c-soft c-small">{spec}</span> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : null}
     </>
   );
   return available ? (
-    <Link href={href} className="c-item">{body}</Link>
+    <Link href={href} className="c-dish">{body}</Link>
   ) : (
-    <div className="c-item c-soft">{body}</div>
+    <div className="c-dish c-soft" data-unavailable="true">{body}</div>
   );
 }

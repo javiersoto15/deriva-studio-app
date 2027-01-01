@@ -13,6 +13,26 @@ export function pointsProgress(points: number, costs: readonly number[]) {
   };
 }
 
+/** Closer than this the figures under two stops would touch on a 320 px phone. */
+const LABEL_GAP = 0.13;
+
+/** The whole line: every reward at its true distance from zero. */
+export function rewardStops(points: number, costs: readonly number[]) {
+  const sorted = [...new Set(costs)].filter((cost) => cost > 0).sort((a, b) => a - b);
+  const max = sorted.at(-1) ?? 0;
+  let previous = 0;
+  const stops = sorted.map((cost) => ({ cost, at: cost / max, reached: points >= cost, labelled: false }));
+  // The last stop always keeps its figure; one too close to it goes without.
+  for (const stop of stops) {
+    const last = stop.cost === max;
+    if (last || (stop.at - previous >= (previous === 0 ? 0.05 : LABEL_GAP) && 1 - stop.at >= LABEL_GAP)) {
+      stop.labelled = true;
+      previous = stop.at;
+    }
+  }
+  return { filled: max === 0 ? 0 : Math.max(0, Math.min(1, points / max)), stops };
+}
+
 export function formatPoints(points: number): string {
   return points.toLocaleString("es-CL");
 }

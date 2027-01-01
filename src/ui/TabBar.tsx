@@ -121,11 +121,11 @@ export function TabBar({ active }: TabBarProps) {
                 tabIndex={isActive ? 0 : -1}
                 onKeyDown={(e) => onKeyDown(e, index)}
                 onClick={(e) => onClick(e, tab.key, tab.href)}
-                className="c-tabs__tab"
+                className={`c-tabs__tab${tab.key === "codigo" ? " c-tabs__tab--code" : ""}`}
               >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <span className="c-tabs__icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d={tab.icon} />
-                </svg>
+                </svg></span>
                 <span>{t(tab.key)}</span>
               </Link>
             );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "../../../src/auth/provider";
+import { Paper, Room } from "../../../src/companion/ui/Planes";
 import { ConfirmedGlyph } from "../../../src/companion/ui/Glyphs";
 import { consumeEmailVerificationReturn } from "../../../src/lib/emailVerificationReturn";
 
@@ -121,22 +122,27 @@ function Surface({ stage, onContinue }: { stage: Stage; onContinue: () => void }
   return (
     <div className="c-ground">
       <main className="c-screen">
-        <FestiveStackedLogo height={56} />
-        <div aria-live="polite" key={stage.kind} className="c-state c-swap">
-          {stage.kind === "success" ? <ConfirmedGlyph /> : null}
-          <h1 className="c-h1">{title}</h1>
-          <p className="c-soft" style={{ fontSize: 17, lineHeight: "25px" }}>{body}</p>
-        </div>
-        <div className="c-actions">
+        <Room photo={stage.kind === "expired" ? "bar" : undefined} tone={stage.kind === "success" ? "confirmed" : undefined} nav={<span className="c-logo"><FestiveStackedLogo height={72} onDark /></span>}>
+          <div aria-live="polite" key={stage.kind} className="c-state c-swap">
+            {stage.kind === "success" ? <ConfirmedGlyph /> : null}
+            <h1 className="c-h1">{title}</h1>
+            <p className="c-soft">{body}</p>
+          </div>
+        </Room>
+        {stage.kind === "checking" ? null : (
+        <Paper>
+        <div className="c-actions" style={{ paddingTop: 0 }}>
           {stage.kind === "expired" ? (
             <>
               <Link href="/estudio" className="c-btn">Ir a Cuenta</Link>
               <Link href="/inicio" className="c-btn c-btn--outline">Volver al inicio</Link>
             </>
-          ) : stage.kind === "checking" ? null : (
+          ) : (
             <button type="button" className="c-btn" onClick={onContinue}>Continuar</button>
           )}
         </div>
+        </Paper>
+        )}
       </main>
     </div>
   );

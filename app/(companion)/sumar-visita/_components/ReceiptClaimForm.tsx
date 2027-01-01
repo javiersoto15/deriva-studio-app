@@ -61,11 +61,7 @@ export function ReceiptClaimForm({
   return (
     <form onSubmit={onSubmit} noValidate className="c-form" aria-busy={pending}>
       {labels.exampleTitle && labels.exampleRow ? (
-        // Shown, not described: which line of the printed receipt to copy.
-        <div className="c-slip" aria-hidden="true">
-          <strong>{labels.exampleTitle}</strong>
-          <span className="c-num c-slip__hit"><span>{labels.exampleRow}</span><span>TEYW7E8GR4</span></span>
-        </div>
+        <Receipt title={labels.exampleTitle} row={labels.exampleRow} code="TEYW7E8GR4" />
       ) : null}
       <Input
         type="text"
@@ -88,7 +84,22 @@ export function ReceiptClaimForm({
       <button type="submit" className="c-btn" disabled={pending} data-target="receipt-submit">
         {pending ? labels.verifying : labels.submit}
       </button>
-      <p className="c-soft c-small">{labels.verificationNote}</p>
+      {labels.verificationNote ? <p className="c-soft c-small">{labels.verificationNote}</p> : null}
     </form>
+  );
+}
+
+/** Shown, not described: which line of the printed receipt to copy. */
+export function Receipt({ title, row, code }: { title: string; row: string; code: string }) {
+  return (
+    <div className="c-slip-wrap" aria-hidden="true">
+      <div className="c-slip">
+        <span className="c-kicker">{title}</span>
+        <span className="c-slip__bar"><i /><i /></span>
+        <span className="c-slip__bar"><i /><i /></span>
+        <span className="c-num c-slip__hit"><span>{row}</span><span>{code}</span></span>
+        <span className="c-slip__bar"><i /><i /></span>
+      </div>
+    </div>
   );
 }
