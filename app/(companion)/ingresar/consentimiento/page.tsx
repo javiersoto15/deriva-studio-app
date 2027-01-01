@@ -42,7 +42,6 @@ export default function ConsentPage() {
   const redeemCampaignToken = useRedeemCampaignToken();
   const addEmail = useAddEmail();
   const [marketing, setMarketing] = useState(false);
-  const [analytics, setAnalytics] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -186,12 +185,6 @@ export default function ConsentPage() {
           description="Cuéntenme de nuevas rondas y eventos."
           checked={marketing}
           onChange={setMarketing}
-        />
-        <ToggleRow
-          label="Datos anónimos"
-          description="Ayudar a mejorar la app con datos anónimos."
-          checked={analytics}
-          onChange={setAnalytics}
         />
       </div>
       <div className="c-actions">

@@ -256,5 +256,30 @@
     "process": "Process",
     "method": "Method",
     "barista_note": "Barista's note"
+  },
+  "howItWorks": {
+    "back": "Points",
+    "title": "How points work",
+    "intro": "You earn 1 point for every $100 CLP of a verified purchase, and redeem them at the bar.",
+    "earn_title": "Add a visit",
+    "earn_1": "Find the transaction code on your receipt and enter it. You have 7 days from the purchase.",
+    "earn_2": "We verify the purchase with SumUp. Each receipt can be used once.",
+    "earn_3": "The points go to your account. Tips and refunded amounts don't count.",
+    "progress_title": "Get closer to a reward",
+    "progress_1": "Open Points to see your balance.",
+    "progress_2": "The bar shows how far the next one is. Each mark is a reward you can already get.",
+    "progress_3": "Redeem one you've reached, or keep adding.",
+    "redeem_title": "Redeem at the bar",
+    "redeem_1": "Choose the reward and open the code when you're at the bar.",
+    "redeem_2": "Show the code to the team. It lasts 60 seconds.",
+    "redeem_3": "Points are taken only when the team validates it.",
+    "stop": "Stop",
+    "replay": "Watch again",
+    "example_note": "The balances and codes on this page are examples.",
+    "reward_milk": "Complimentary modifier or alternative milk",
+    "reward_coffee": "Complimentary classic coffee",
+    "reward_bakery": "Complimentary pastry or bread",
+    "reward_flight": "Complimentary Coffee Flight",
+    "reward_tasting": "Access to an origin tasting"
   }
 }

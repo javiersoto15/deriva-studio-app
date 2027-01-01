@@ -33,7 +33,11 @@ export function Count({ value, from }: { value: number; from?: number }) {
   // Read the result once, not every frame.
   return (
     <>
-      <span aria-hidden="true" style={{ font: "inherit", letterSpacing: "inherit" }}>{shown.toLocaleString("es-CL")}</span>
+      {/* The final value holds the width, so the unit beside it stays put. */}
+      <span aria-hidden="true" className="c-count">
+        <span>{value.toLocaleString("es-CL")}</span>
+        <span>{shown.toLocaleString("es-CL")}</span>
+      </span>
       <span className="sr-only">{value.toLocaleString("es-CL")}</span>
     </>
   );

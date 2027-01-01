@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "../../../../src/ui/Input";
 import type { ReceiptErrorKey } from "../../../../src/companion/receipt-claim-errors";
 
@@ -13,6 +14,34 @@ export type ReceiptClaimFormLabels = {
   verifying: string;
   errors: Record<ReceiptErrorKey | "error_empty", string>;
 };
+
+export function useReceiptClaimLabels(): ReceiptClaimFormLabels {
+  const t = useTranslations("receiptClaim");
+  return {
+    codeLabel: t("code_label"),
+    exampleTitle: t("example_title"),
+    exampleRow: t("example_row"),
+    verificationNote: t("verification_note"),
+    submit: t("submit"),
+    verifying: t("verifying"),
+    errors: {
+      error_empty: t("error_empty"),
+      error_refund: t("error_refund"),
+      error_duplicate: t("error_duplicate"),
+      error_too_old: t("error_too_old"),
+      error_future: t("error_future"),
+      error_not_successful: t("error_not_successful"),
+      error_currency: t("error_currency"),
+      error_policy: t("error_policy"),
+      error_invalid: t("error_invalid"),
+      error_session: t("error_session"),
+      error_not_found: t("error_not_found"),
+      error_verifier: t("error_verifier"),
+      error_unavailable: t("error_unavailable"),
+      error_generic: t("error_generic")
+    }
+  };
+}
 
 export function ReceiptClaimForm({
   code,

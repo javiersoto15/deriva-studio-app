@@ -19,6 +19,7 @@ import { FormError } from "../../../src/companion/ui/Onboarding";
 import { EmailAddSheet } from "../../../src/ui/EmailAddSheet";
 import { Input } from "../../../src/ui/Input";
 import { PhoneAddSheet } from "../../../src/ui/PhoneAddSheet";
+import { AccountDeletion } from "./_components/AccountDeletion";
 
 // Provider → human label + brand mark. Keep in sync with the LinkedProvider
 // enum in openapi.yaml. We intentionally do not display the raw firebase_uid;
@@ -128,7 +129,7 @@ export default function EstudioPage() {
 
   // SSO providers the user can connect from this surface. Phone/email are
   // added via their dedicated sheets; password is intentionally absent.
-  const SSO_OPTIONS: SsoProvider[] = ["google.com", "apple.com"];
+  const SSO_OPTIONS: SsoProvider[] = ["google.com"];
   const connectedProviders = new Set(linkedProviders.map((p) => p.provider));
   const ssoAvailable = SSO_OPTIONS.filter((p) => !connectedProviders.has(p));
 
@@ -342,6 +343,8 @@ export default function EstudioPage() {
                     }
                   />
                 ))}
+                {/* Same wording as /ingresar until Apple sign-in is available. */}
+                {connectedProviders.has("apple.com") ? null : <Row title="Apple" detail="Próximamente" />}
               </ul>
               {methodError ? <div style={{ paddingTop: 12 }}><FormError>{methodError}</FormError></div> : null}
             </section>
@@ -383,6 +386,7 @@ export default function EstudioPage() {
                     }
                   />
                 ) : null}
+                <AccountDeletion />
               </ul>
             </section>
 

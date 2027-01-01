@@ -100,7 +100,7 @@ export function RedemptionScreen({ state, reward, balance, balanceAfter, onStart
           </div>
           <div className="c-actions">
             <p className="c-soft c-small">{t("ready_note", { seconds: REDEMPTION_SECONDS })}</p>
-            <button type="button" className="c-btn" onClick={onStart}>{t("start")}</button>
+            <button type="button" className="c-btn" onClick={onStart} data-target="redeem-start">{t("start")}</button>
           </div>
         </main>
       </div>

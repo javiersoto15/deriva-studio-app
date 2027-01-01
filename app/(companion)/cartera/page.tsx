@@ -1,11 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMyRewards, usePointsBalance } from "../../../src/api/hooks";
 import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
-import { PointsBalance, RewardRow } from "../../../src/companion/ui/Points";
+import { PointsOverview } from "../../../src/companion/ui/PointsOverview";
 import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
+
+const SHOWN_POINTS = ["companion", "shown-points"];
 
 // Puntos: balance, distance to the next reward, and every reward with its cost.
 export default function CarteraPage() {
@@ -14,6 +17,15 @@ export default function CarteraPage() {
   const rewardsQuery = useMyRewards(useActiveBackendLocale());
   const rewards = [...(rewardsQuery.data?.rewards ?? [])].sort((a, b) => a.points_cost - b.points_cost);
   const points = balance.data?.available_points ?? 0;
+
+  // Coming back after a visit or a redemption, count from the balance last shown.
+  // It lives in the query cache, which is cleared when the member signs out.
+  const queryClient = useQueryClient();
+  const [shownBefore] = useState(() => queryClient.getQueryData<number>(SHOWN_POINTS));
+  const shown = balance.data?.available_points;
+  useEffect(() => {
+    if (shown !== undefined) queryClient.setQueryData(SHOWN_POINTS, shown);
+  }, [queryClient, shown]);
 
   const missing = [balance, rewardsQuery].filter((query) => !query.data);
   const problem = missing.some((query) => query.isError || query.isPaused);
@@ -30,36 +42,11 @@ export default function CarteraPage() {
         ) : missing.length > 0 ? (
           <CarteraSkeleton label={t("loading")} />
         ) : (
-          <div className="c-split">
-            <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <PointsBalance points={points} costs={rewards.map((reward) => reward.points_cost)} />
-              <div className="c-pair">
-                <Link href="/sumar-visita" className="c-btn">{t("add_visit")}</Link>
-                <Link href="/actividad" className="c-btn c-btn--outline">{t("activity")}</Link>
-              </div>
-              <p className="c-soft c-small">
-                {t("rule")}{" "}
-                <Link href="/cartera/como-funciona" className="c-inline-link">{t("how")}</Link>
-              </p>
-            </section>
-
-            <section className="c-section" aria-labelledby="rewards-title">
-              <h2 id="rewards-title" className="c-h2">{t("rewards")}</h2>
-              {rewards.length === 0 ? (
-                <p className="c-soft" style={{ borderTop: "1px solid var(--c-line)", paddingTop: 14 }}>{t("no_rewards")}</p>
-              ) : (
-                <ul className="c-list">
-                  {rewards.map((reward) => (
-                    <RewardRow
-                      key={reward.id}
-                      points={points}
-                      reward={{ id: reward.id, name: reward.name, cost: reward.points_cost, available: reward.available }}
-                    />
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
+          <PointsOverview
+            points={points}
+            from={shownBefore}
+            rewards={rewards.map((reward) => ({ id: reward.id, name: reward.name, cost: reward.points_cost, available: reward.available }))}
+          />
         )}
       </main>
     </div>

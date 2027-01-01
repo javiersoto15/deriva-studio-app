@@ -256,5 +256,30 @@
     "process": "Processo",
     "method": "Método",
     "barista_note": "Nota do barista"
+  },
+  "howItWorks": {
+    "back": "Pontos",
+    "title": "Como funcionam os pontos",
+    "intro": "Você soma 1 ponto a cada $100 CLP de uma compra verificada e resgata no balcão.",
+    "earn_title": "Somar uma visita",
+    "earn_1": "Encontre o código da transação no recibo e insira. Você tem 7 dias a partir da compra.",
+    "earn_2": "Verificamos a compra com a SumUp. Cada recibo vale uma única vez.",
+    "earn_3": "Os pontos ficam na sua conta. Gorjeta e valores devolvidos não somam.",
+    "progress_title": "Chegar mais perto de uma recompensa",
+    "progress_1": "Abra Pontos para ver seu saldo.",
+    "progress_2": "A barra mostra quanto falta para a próxima. Cada marca é uma recompensa que você já alcança.",
+    "progress_3": "Resgate uma que já alcançou ou continue somando.",
+    "redeem_title": "Resgatar no balcão",
+    "redeem_1": "Escolha a recompensa e abra o código quando estiver no balcão.",
+    "redeem_2": "Mostre o código à equipe. Ele dura 60 segundos.",
+    "redeem_3": "Os pontos são descontados só quando a equipe valida.",
+    "stop": "Parar",
+    "replay": "Ver de novo",
+    "example_note": "Os saldos e códigos desta página são exemplos.",
+    "reward_milk": "Modificador ou leite alternativo de cortesia",
+    "reward_coffee": "Café clássico de cortesia",
+    "reward_bakery": "Confeitaria ou padaria de cortesia",
+    "reward_flight": "Coffee Flight de cortesia",
+    "reward_tasting": "Acesso a uma degustação de origem"
   }
 }

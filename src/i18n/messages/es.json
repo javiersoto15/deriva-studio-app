@@ -256,5 +256,30 @@
     "process": "Proceso",
     "method": "Método",
     "barista_note": "Nota del barista"
+  },
+  "howItWorks": {
+    "back": "Puntos",
+    "title": "Cómo funcionan los puntos",
+    "intro": "Sumas 1 punto por cada $100 de una compra verificada y los canjeas en la barra.",
+    "earn_title": "Sumar una visita",
+    "earn_1": "Busca el código de transacción en tu boleta e ingrésalo. Tienes 7 días desde la compra.",
+    "earn_2": "Verificamos la compra con SumUp. Cada boleta se usa una sola vez.",
+    "earn_3": "Los puntos quedan en tu cuenta. La propina y los montos devueltos no suman.",
+    "progress_title": "Avanzar a una recompensa",
+    "progress_1": "Abre Puntos para ver tu saldo.",
+    "progress_2": "La barra muestra cuánto te falta para la próxima. Cada marca es una recompensa que ya alcanzas.",
+    "progress_3": "Canjea una que ya alcances o sigue sumando.",
+    "redeem_title": "Canjear en la barra",
+    "redeem_1": "Elige la recompensa y abre el código cuando estés en la barra.",
+    "redeem_2": "Muestra el código al equipo. Dura 60 segundos.",
+    "redeem_3": "Los puntos se descuentan solo cuando el equipo lo valida.",
+    "stop": "Detener",
+    "replay": "Ver de nuevo",
+    "example_note": "Los saldos y códigos de esta página son ejemplos.",
+    "reward_milk": "Modificador o leche alternativa de cortesía",
+    "reward_coffee": "Café clásico de cortesía",
+    "reward_bakery": "Pastelería o panadería de cortesía",
+    "reward_flight": "Coffee Flight de cortesía",
+    "reward_tasting": "Acceso a cata de origen"
   }
 }

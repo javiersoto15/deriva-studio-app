@@ -194,7 +194,8 @@
 
 /* ---------- app ground ---------- */
 html:has(.cmp) { background: #f6f0e6; }
-html:has(.c-ground--dark) { background: #2a1b13; }
+/* A walkthrough draws dark screens inside a light page. */
+html:has(.c-ground--dark):not(:has(.c-walk)) { background: #2a1b13; }
 .cmp {
   min-height: 100dvh;
   display: flex;
@@ -340,6 +341,9 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 .c-points { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
 .c-points b { font-size: 56px; line-height: 56px; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .c-points span { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.c-points .c-count { display: inline-grid; }
+.c-points .c-count > span { grid-area: 1 / 1; font: inherit; letter-spacing: inherit; }
+.c-points .c-count > span:first-child { visibility: hidden; }
 .c-points--earned b { font-size: 76px; line-height: 76px; }
 .c-progress { position: relative; height: 8px; border-radius: 99px; background: var(--c-track); overflow: hidden; }
 .c-progress__fill {
