@@ -382,8 +382,9 @@ html:has(.cmp) { background: #2a1b13; }
   top: 0;
   z-index: 100;
   padding: calc(var(--c-safe-top) + 9px) var(--c-gutter) 9px;
-  background: var(--c-well);
-  color: var(--c-ink);
+  border-bottom: 1px solid rgba(246, 234, 219, 0.18);
+  background: var(--c-room-deep);
+  color: var(--c-cream);
   font-family: var(--c-sans);
   font-size: 14px;
   line-height: 19px;
@@ -392,7 +393,19 @@ html:has(.cmp) { background: #2a1b13; }
   animation: c-rise 240ms var(--c-ease) backwards;
 }
 /* The strip already clears the notch. */
-.c-strip ~ #main-content { --c-safe-top: 0px; }
+.c-strip ~ #main-content { --c-safe-top: 0px; --c-strip: calc(env(safe-area-inset-top) + 38px); }
+/* Under the phone's status bar, whose icons are white. */
+.c-shade {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: var(--c-safe-top);
+  background: var(--c-room-deep);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+.c-shade[data-on] { opacity: 1; }
 .c-toasts {
   position: fixed;
   inset: calc(env(safe-area-inset-top) + 12px) 12px auto;
@@ -634,10 +647,10 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 
 .c-rail-well {
   position: sticky;
-  top: 0;
+  top: calc(var(--c-safe-top) + var(--c-strip, 0px));
   z-index: 10;
   margin: -12px calc(var(--c-gutter) * -1) 12px;
-  padding: calc(var(--c-safe-top) * 0.6 + 8px) var(--c-gutter) 8px;
+  padding: 8px var(--c-gutter);
   background: var(--c-paper);
   border-radius: var(--c-lap) var(--c-lap) 0 0;
 }
@@ -927,6 +940,8 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
   .c-stops__stop span { font-size: 11px; }
   .c-ticket__foot { font-size: 13px; white-space: nowrap; }
   .c-otp { gap: 4px; }
+  /* The notice takes two lines here. */
+  .c-strip ~ #main-content { --c-strip: calc(env(safe-area-inset-top) + 57px); }
   .c-h1 { font-size: 32px; line-height: 34px; }
   .c-h1--welcome { font-size: 36px; line-height: 37px; }
   .c-reward { gap: 10px; }
