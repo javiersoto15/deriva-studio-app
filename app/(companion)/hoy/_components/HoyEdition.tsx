@@ -7,11 +7,10 @@ import { useCompanionMenu } from "../../../../src/api/hooks";
 import { useActiveBackendLocale } from "../../../../src/i18n/use-active-locale";
 import type { Locale } from "../../../../src/i18n/locale";
 import { collectAvailableAuthorCoffees, collectMenuPromotions, dailySelectionIndex } from "../../../../src/companion/menu-discovery";
-import type { EditionParts } from "../../../../src/lib/edition";
-import { colors } from "../../../../src/design/tokens";
+import { LoadProblem } from "../../../../src/companion/ui/LoadProblem";
 import { TodayMenuPanels } from "./TodayMenuPanels";
 
-export function HoyEdition({ edition }: { edition: EditionParts }) {
+export function HoyEdition({ today: date }: { today: string }) {
   const backendLocale = useActiveBackendLocale();
   const locale = useLocale() as Locale;
   const menuQuery = useCompanionMenu(backendLocale);
@@ -28,32 +27,26 @@ export function HoyEdition({ edition }: { edition: EditionParts }) {
     () => (menuQuery.data ? collectAvailableAuthorCoffees(menuQuery.data) : []),
     [menuQuery.data]
   );
-  const initialPromotionIndex = dailySelectionIndex(promotions.length, edition.date, "promotion");
-  const initialAuthorIndex = dailySelectionIndex(authorCoffees.length, edition.date, "author");
+  const initialPromotionIndex = dailySelectionIndex(promotions.length, date, "promotion");
+  const initialAuthorIndex = dailySelectionIndex(authorCoffees.length, date, "author");
   useEffect(() => {
     setManualPromotionIndex(null);
     setManualAuthorIndex(null);
-  }, [edition.date, promotions.length, authorCoffees.length]);
+  }, [date, promotions.length, authorCoffees.length]);
   const promotionIndex = resolveIndex(manualPromotionIndex, initialPromotionIndex, promotions.length);
   const authorIndex = resolveIndex(manualAuthorIndex, initialAuthorIndex, authorCoffees.length);
 
-  if (!menuQuery.data && menuQuery.error && !menuQuery.isLoading) {
-    return (
-      <section role="alert" style={stateStyle}>
-        <span style={eyebrowStyle}>{today("unavailable")}</span>
-        <p style={stateTextStyle}>{today("unavailable_body")}</p>
-        <button type="button" onClick={() => void menuQuery.refetch()} style={retryStyle}>
-          {today("retry")}
-        </button>
-      </section>
-    );
-  }
-
   if (!menuQuery.data) {
+    if (menuQuery.isError || menuQuery.isPaused) {
+      return <LoadProblem paused={menuQuery.isPaused} onRetry={() => void menuQuery.refetch()} />;
+    }
     return (
-      <section aria-live="polite" style={stateStyle}>
-        <span style={eyebrowStyle}>{today("loading")}</span>
-      </section>
+      <div className="c-section c-late" aria-busy="true">
+        <p className="sr-only" role="status">{today("loading")}</p>
+        <span className="c-skel" style={{ width: 150, height: 22, marginBottom: 14 }} />
+        <span className="c-skel c-photo" />
+        <span className="c-skel" style={{ width: "60%", height: 20, marginTop: 14 }} />
+      </div>
     );
   }
 
@@ -98,39 +91,3 @@ function resolveIndex(manual: number | null, initial: number | null, count: numb
   return ((index % count) + count) % count;
 }
 
-const stateStyle: React.CSSProperties = {
-  margin: "10px 14px 0",
-  padding: "18px",
-  backgroundColor: colors.beige50,
-  display: "flex",
-  flexDirection: "column",
-  gap: 8
-};
-const eyebrowStyle: React.CSSProperties = {
-  fontFamily: "var(--font-mono), monospace",
-  fontSize: 10,
-  fontWeight: 500,
-  letterSpacing: "0.14em",
-  textTransform: "uppercase",
-  color: colors.inkMuted
-};
-const stateTextStyle: React.CSSProperties = {
-  margin: 0,
-  fontFamily: "var(--font-display), serif",
-  fontStyle: "italic",
-  fontSize: 16,
-  color: colors.ink900
-};
-const retryStyle: React.CSSProperties = {
-  alignSelf: "flex-start",
-  minHeight: 44,
-  padding: 0,
-  border: 0,
-  background: "transparent",
-  color: colors.brown700,
-  cursor: "pointer",
-  fontFamily: "var(--font-mono), monospace",
-  fontSize: 11,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase"
-};

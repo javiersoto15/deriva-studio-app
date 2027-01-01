@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
 import type { RedemptionState } from "../redemption-state";
+import { formatPoints } from "../points";
 import { BackGlyph, CloseGlyph, ConfirmedGlyph } from "../ui/Glyphs";
 
 export const REDEMPTION_SECONDS = 60;
@@ -205,6 +206,3 @@ export function Drain({ seconds, label }: { seconds: number; label: string }) {
   );
 }
 
-export function formatPoints(points: number): string {
-  return points.toLocaleString("es-CL");
-}

@@ -1,69 +1,14 @@
-import { colors } from "../../src/design/tokens";
-
-// Companion-level suspense fallback.
-//
-// The skeleton starts fully transparent and fades in only after a 320ms grace
-// window, because a 50–100ms flash on every tab change reads as "chop": fast
-// navs (including the "use client" Studio page that has to hydrate React
-// Query state) never paint it; slow navs still get a polite shimmer.
-//
-// The TabBar is rendered at the companion layout level (a sibling of the
-// children slot), so it stays visible behind this fallback automatically.
+// Waits 320 ms before it appears, so quick tab changes never flash it.
 export default function CompanionLoading() {
   return (
-    <main
-      aria-busy="true"
-      aria-live="polite"
-      style={{
-        flex: 1,
-        padding:
-          "calc(env(safe-area-inset-top) + 48px) 24px calc(env(safe-area-inset-bottom) + 96px)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 24,
-        minHeight: "100dvh",
-        background: colors.beige100,
-        opacity: 0,
-        animation: "deriva-loading-fade-in 220ms ease-out 320ms forwards"
-      }}
-    >
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            paddingBottom: 16,
-            borderBottom: `1px solid ${colors.hairline}`
-          }}
-        >
-          <div
-            style={{
-              width: "40%",
-              height: 10,
-              backgroundColor: colors.beige300,
-              opacity: 0.6
-            }}
-          />
-          <div
-            style={{
-              width: "80%",
-              height: 18,
-              backgroundColor: colors.beige300,
-              opacity: 0.5
-            }}
-          />
-          <div
-            style={{
-              width: "60%",
-              height: 12,
-              backgroundColor: colors.beige300,
-              opacity: 0.4
-            }}
-          />
+    <div className="c-ground">
+      <main aria-busy="true" className="c-screen c-screen--tabs">
+        <div className="c-late" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <span className="c-skel" style={{ width: "55%", height: 34 }} />
+          <span className="c-skel" style={{ height: 88 }} />
+          {[0, 1, 2].map((row) => <span key={row} className="c-skel" style={{ height: 44 }} />)}
         </div>
-      ))}
-    </main>
+      </main>
+    </div>
   );
 }

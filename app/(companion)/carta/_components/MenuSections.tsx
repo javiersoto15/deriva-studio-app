@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type {
-  ExecutiveMenu,
-  PublicMenuItem,
-  PublicMenuSection,
-  PublicMenuView
-} from "../../../../src/api/hooks";
+import type { ExecutiveMenu, PublicMenuItem, PublicMenuSection, PublicMenuView } from "../../../../src/api/hooks";
+import { clp } from "../../../../src/api/offer-variants";
 import type { Locale } from "../../../../src/i18n/locale";
-import { Chip } from "../../../../src/ui/Chip";
 import { MenuRow } from "../../../../src/ui/MenuRow";
-import { colors } from "../../../../src/design/tokens";
 import { MenuOfferCard, type MenuOfferCardLabels } from "./MenuOfferCard";
 
 export function MenuSections({
@@ -20,93 +15,43 @@ export function MenuSections({
   locale,
   offerLabels
 }: {
-  menu: PublicMenuView | null;
+  menu: PublicMenuView;
   locale: Locale;
   offerLabels: MenuOfferCardLabels;
 }) {
-  const sections = menu?.sections ?? [];
-  const [sectionId, setSectionId] = useState<string>(sections[0]?.id ?? "");
-  const effectiveSectionId = sections.some((s) => s.id === sectionId)
-    ? sectionId
-    : sections[0]?.id ?? "";
-  const activeSection = sections.find((s) => s.id === effectiveSectionId) ?? sections[0];
-  const listRef = useRef<HTMLDivElement | null>(null);
+  const t = useTranslations("menu");
+  const sections = menu.sections ?? [];
+  const [sectionId, setSectionId] = useState("");
+  const active = sections.find((section) => section.id === sectionId) ?? sections[0];
+  const bar = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: 0 });
-  }, [effectiveSectionId]);
+  if (!active) return <p className="c-soft" style={{ paddingTop: 24 }}>{t("empty")}</p>;
 
-  if (!menu) {
-    return <MenuLoadingState />;
-  }
-
-  if (sections.length === 0) {
-    return <MenuEmptyState />;
+  function choose(id: string, button: HTMLElement) {
+    setSectionId(id);
+    button.scrollIntoView({ block: "nearest", inline: "center" });
+    // Deep in a long section, start the next one at its first row.
+    const top = (bar.current?.parentElement?.offsetTop ?? 0) - 1;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
   }
 
   return (
-    <div
-      style={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        gap: 12
-      }}
-    >
-      {menu.closed_today && menu.closed_label ? (
-        <span
-          style={{
-            alignSelf: "flex-start",
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 10,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: colors.inkMuted,
-            border: `1px solid ${colors.hairline}`,
-            borderRadius: 999,
-            padding: "4px 10px"
-          }}
-        >
-          {menu.closed_label}
-        </span>
-      ) : null}
-
-      <div
-        className="scrollbar-hide"
-        style={{
-          display: "flex",
-          gap: 8,
-          overflowX: "auto",
-          flexShrink: 0,
-          paddingBottom: 4,
-          touchAction: "pan-x"
-        }}
-      >
+    <div>
+      <div ref={bar} className="c-chips c-chips--sticky" role="group" aria-label={t("sections")}>
         {sections.map((section) => (
-          <Chip
+          <button
             key={section.id}
-            selected={section.id === activeSection?.id}
-            onClick={() => setSectionId(section.id)}
+            type="button"
+            className="c-chip"
+            aria-pressed={section.id === active.id}
+            onClick={(event) => choose(section.id, event.currentTarget)}
           >
             {section.title}
-          </Chip>
+          </button>
         ))}
       </div>
-
-      <div
-        ref={listRef}
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          WebkitOverflowScrolling: "touch",
-          overscrollBehaviorY: "contain",
-          paddingBottom: "calc(env(safe-area-inset-bottom) + 96px)"
-        }}
-      >
-        {activeSection ? <SectionBody section={activeSection} locale={locale} offerLabels={offerLabels} /> : null}
-      </div>
+      {menu.closed_today && menu.closed_label ? <p className="c-note">{menu.closed_label}</p> : null}
+      <SectionBody key={active.id} section={active} locale={locale} offerLabels={offerLabels} />
     </div>
   );
 }
@@ -120,190 +65,54 @@ function SectionBody({
   locale: Locale;
   offerLabels: MenuOfferCardLabels;
 }) {
-  const directItems = section.items ?? [];
-  const subgroups = section.subgroups ?? [];
   const addons = section.addons ?? [];
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <SectionHeader section={section} />
+    <div className="c-swap">
+      <div style={{ padding: "20px 0 14px" }}>
+        <h2 className="c-h2">
+          {section.title}
+          {section.italic_word ? ` ${section.italic_word}` : ""}
+        </h2>
+        {section.lede ? <p className="c-soft" style={{ paddingTop: 4 }}>{section.lede}</p> : null}
+        {section.service_window ? <p className="c-soft c-small" style={{ paddingTop: 4 }}>{section.service_window}</p> : null}
+      </div>
       {(section.offers ?? []).map((offer) => (
         <MenuOfferCard key={offer.id} offer={offer} locale={locale} labels={offerLabels} />
       ))}
       {section.executive_menu ? <ExecutiveMenuBlock menu={section.executive_menu} /> : null}
-      {directItems.length > 0 ? <ItemList items={directItems} /> : null}
-      {subgroups.map((subgroup) => (
-        <div key={subgroup.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <SectionLabel>{subgroup.label}</SectionLabel>
-          <ItemList items={subgroup.items ?? []} />
+      <ItemList items={section.items ?? []} />
+      {(section.subgroups ?? []).map((subgroup) => (
+        <section key={subgroup.id} className="c-section" aria-labelledby={`group-${subgroup.id}`}>
+          <h3 id={`group-${subgroup.id}`} className="c-h3">{subgroup.label}</h3>
+          <ItemList items={subgroup.items ?? []} photos={subgroup.id === "cafes-autor"} />
           {subgroup.addons ? <AddonBlock addons={[subgroup.addons]} /> : null}
-        </div>
+        </section>
       ))}
       {addons.length > 0 ? <AddonBlock label={section.addons_before} addons={addons} /> : null}
     </div>
   );
 }
 
-function SectionHeader({ section }: { section: PublicMenuSection }) {
+function ItemList({ items, photos = false }: { items: PublicMenuItem[]; photos?: boolean }) {
+  const visible = items.filter(Boolean);
+  if (visible.length === 0) return null;
+  // A grid only earns its space when there are photos to choose by.
+  if (photos && visible.every((item) => item.image_url)) {
+    return (
+      <ul className="c-grid">
+        {visible.map((item) => <li key={item.id}><PhotoTile item={item} /></li>)}
+      </ul>
+    );
+  }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      {section.service_window ? <SectionLabel>{section.service_window}</SectionLabel> : null}
-      <p
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-display), serif",
-          fontStyle: section.full_italic || section.italic_word ? "italic" : "normal",
-          fontWeight: 400,
-          fontSize: 28,
-          lineHeight: 1.1,
-          color: colors.ink900
-        }}
-      >
-        {section.title}
-        {section.italic_word ? ` ${section.italic_word}` : ""}
-      </p>
-      {section.lede ? (
-        <p
-          style={{
-            margin: 0,
-            fontFamily: "Poppins, sans-serif",
-            fontStyle: section.lede_italic ? "italic" : "normal",
-            fontWeight: 400,
-            fontSize: 13,
-            lineHeight: "19px",
-            color: colors.inkMuted
-          }}
-        >
-          {section.lede}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function ExecutiveMenuBlock({ menu }: { menu: ExecutiveMenu }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        padding: "14px 0",
-        borderTop: `1px solid ${colors.hairline}`,
-        borderBottom: `1px solid ${colors.hairline}`
-      }}
-    >
-      <SectionLabel>{menu.hours}</SectionLabel>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-        <span
-          style={{
-            fontFamily: "var(--font-display), serif",
-            fontSize: 22,
-            lineHeight: 1.2,
-            color: colors.ink900
-          }}
-        >
-          {menu.hero}
-        </span>
-        <span
-          style={{
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 12,
-            color: colors.ink900,
-            whiteSpace: "nowrap",
-            marginTop: 4
-          }}
-        >
-          {menu.price_label}
-        </span>
-      </div>
-      <p
-        style={{
-          margin: 0,
-          fontFamily: "Poppins, sans-serif",
-          fontSize: 13,
-          lineHeight: "19px",
-          color: colors.inkMuted
-        }}
-      >
-        {menu.subline}
-      </p>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-        {menu.courses.map((course) => (
-          <li
-            key={course.id}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "28px 1fr",
-              gap: 10,
-              padding: "10px 0",
-              borderTop: `1px solid ${colors.hairlineLight}`
-            }}
-          >
-            <span
-              style={{
-                fontFamily: "var(--font-mono), monospace",
-                fontSize: 11,
-                color: colors.inkMuted
-              }}
-            >
-              {course.numeral}
-            </span>
-            <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              <span
-                style={{
-                  fontFamily: "Poppins, sans-serif",
-                  fontSize: 10,
-                  letterSpacing: "0.18em",
-                  textTransform: "uppercase",
-                  color: colors.inkMuted
-                }}
-              >
-                {course.tag}
-              </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display), serif",
-                  fontSize: 20,
-                  lineHeight: 1.2,
-                  color: colors.ink900
-                }}
-              >
-                {course.name}
-              </span>
-              {course.note ? (
-                <span
-                  style={{
-                    fontFamily: "Poppins, sans-serif",
-                    fontSize: 12,
-                    lineHeight: "17px",
-                    color: colors.inkMuted
-                  }}
-                >
-                  {course.note}
-                </span>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function ItemList({ items }: { items: PublicMenuItem[] }) {
-  const visibleItems = useMemo(() => items.filter(Boolean), [items]);
-  if (visibleItems.length === 0) return null;
-
-  return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {visibleItems.map((item) => (
+    <ul className="c-list">
+      {visible.map((item) => (
         <li key={item.id}>
           <MenuRow
             href={`/carta/${item.id}`}
             name={item.name}
             spec={item.description}
-            priceClp={item.price_clp ?? 0}
+            priceClp={item.price_clp}
             priceLabel={item.price_label}
             available={item.available}
           />
@@ -313,94 +122,57 @@ function ItemList({ items }: { items: PublicMenuItem[] }) {
   );
 }
 
-function AddonBlock({
-  label,
-  addons
-}: {
-  label?: string;
-  addons: NonNullable<PublicMenuSection["addons"]>;
-}) {
+function PhotoTile({ item }: { item: PublicMenuItem }) {
+  const t = useTranslations("menu");
+  const price = item.price_label ?? (typeof item.price_clp === "number" ? clp(item.price_clp) : "");
+  const body = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={item.image_url} alt="" loading="lazy" className="c-grid__photo" />
+      <strong>{item.name}</strong>
+      <span className={item.available ? "c-num" : "c-soft"}>{item.available ? price : t("soon")}</span>
+    </>
+  );
+  return item.available ? (
+    <Link href={`/carta/${item.id}`} className="c-tile">{body}</Link>
+  ) : (
+    <div className="c-tile" data-unavailable="true">{body}</div>
+  );
+}
+
+function ExecutiveMenuBlock({ menu }: { menu: ExecutiveMenu }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 4 }}>
-      {label ? <SectionLabel>{label}</SectionLabel> : null}
+    <section className="c-offer">
+      <span className="c-item__head">
+        <strong className="c-item__name">{menu.hero}</strong>
+        <span className="c-num">{menu.price_label}</span>
+      </span>
+      <p className="c-soft">{menu.subline}</p>
+      <p className="c-small">{menu.hours}</p>
+      <ol>
+        {menu.courses.map((course) => (
+          <li key={course.id} className="c-item">
+            <span className="c-soft c-small">{course.tag}</span>
+            <span style={{ fontWeight: 700 }}>{course.name}</span>
+            {course.note ? <span className="c-soft c-small">{course.note}</span> : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function AddonBlock({ label, addons }: { label?: string; addons: NonNullable<PublicMenuSection["addons"]> }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 16 }}>
+      {label ? <p className="c-soft c-small">{label}</p> : null}
       {addons.map((addon) => (
-        <div key={`${addon.label}-${addon.chips.join(",")}`} style={{ display: "grid", gap: 6 }}>
-          <span
-            style={{
-              fontFamily: "Poppins, sans-serif",
-              fontWeight: 600,
-              fontSize: 12,
-              color: colors.ink900
-            }}
-          >
-            {addon.label}
-          </span>
-          {addon.hint ? (
-            <span
-              style={{
-                fontFamily: "Poppins, sans-serif",
-                fontSize: 12,
-                lineHeight: "17px",
-                color: colors.inkMuted
-              }}
-            >
-              {addon.hint}
-            </span>
-          ) : null}
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {addon.chips.map((chip) => (
-              <span
-                key={chip}
-                style={{
-                  fontFamily: "var(--font-mono), monospace",
-                  fontSize: 10,
-                  color: colors.inkMuted,
-                  border: `1px solid ${colors.hairline}`,
-                  borderRadius: 999,
-                  padding: "3px 8px"
-                }}
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
+        <div key={`${addon.label}-${addon.chips.join(",")}`}>
+          <p style={{ fontWeight: 700 }}>{addon.label}</p>
+          {addon.hint ? <p className="c-soft c-small">{addon.hint}</p> : null}
+          <p className="c-soft c-small">{addon.chips.join(" · ")}</p>
         </div>
       ))}
-    </div>
-  );
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      style={{
-        fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-        fontWeight: 600,
-        fontSize: 10,
-        letterSpacing: "0.18em",
-        textTransform: "uppercase",
-        color: colors.inkMuted
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-function MenuLoadingState() {
-  const t = useTranslations("menu");
-  return (
-    <div style={{ flex: 1, paddingTop: 24 }}>
-      <SectionLabel>{t("loading")}</SectionLabel>
-    </div>
-  );
-}
-
-function MenuEmptyState() {
-  const t = useTranslations("menu");
-  return (
-    <div style={{ flex: 1, paddingTop: 24 }}>
-      <SectionLabel>{t("unavailable")}</SectionLabel>
     </div>
   );
 }

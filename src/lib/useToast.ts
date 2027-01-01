@@ -12,8 +12,8 @@ export type ToastVariant = "success" | "info" | "warn" | "error" | "micro";
 export type Toast = {
   id: string;
   variant: ToastVariant;
-  line: string;            // Plex Mono fact / tracked label
-  italic?: string;         // Optional Cormorant italic line
+  line: string;            // What happened
+  italic?: string;         // What to do next
   durationMs?: number;     // Default 4000 for success/info/micro; 6000 for warn/error
 };
 

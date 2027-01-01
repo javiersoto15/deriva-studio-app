@@ -81,7 +81,10 @@ test("Today panels render the selected current offer and author item from the me
         numeral: "01",
         emphasis: "primary",
         lede: "",
-        offers: [{ id: "combo", title: "Café simple + pie", description: "Con pie del día." }],
+        offers: [
+          { id: "combo", title: "Café simple + pie", description: "Con pie del día." },
+          { id: "pair", title: "Dos cafés", description: "Para compartir." }
+        ],
         subgroups: [
           {
             id: "cafes-autor",
@@ -109,7 +112,9 @@ test("Today panels render the selected current offer and author item from the me
   assert.match(html, /Café simple \+ pie/);
   assert.match(html, /Latte Citrus Bloom/);
   assert.match(html, /\$3\.990/);
+  // Arrows appear only when there is something to move to: two offers, one coffee.
   assert.match(html, /Siguiente promoción/);
+  assert.doesNotMatch(html, /Siguiente café/);
   assert.match(html, /\/carta\/latte-citrus-bloom/);
 });
 

@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "../../../src/auth/provider";
-import { colors } from "../../../src/design/tokens";
-import { ArrowRight, ctaStyle } from "../../../src/ui/cta";
+import { ConfirmedGlyph } from "../../../src/companion/ui/Glyphs";
 import { consumeEmailVerificationReturn } from "../../../src/lib/emailVerificationReturn";
 
 // Firebase action-code landing.
@@ -22,7 +21,7 @@ import { consumeEmailVerificationReturn } from "../../../src/lib/emailVerificati
 //                          it up on next /me/identity.
 //   * unrecognized      → expired/already-consumed link.
 //
-// Three terminal surfaces match Paper artboards 49M-1 / 49N-1 / 49O-1:
+// Three terminal surfaces:
 //   - success
 //   - expired (link no longer valid; offer "Mándame otro enlace")
 //   - already-verified
@@ -104,188 +103,41 @@ export default function VerificarEmailPage() {
   );
 }
 
-function Surface({ stage, onContinue }: { stage: Stage; onContinue: () => void }) {
-  const config = surfaceConfig(stage);
-  return (
-    <main
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        padding: "48px 28px 32px",
-        maxWidth: 480,
-        width: "100%",
-        marginInline: "auto"
-      }}
-    >
-      <FestiveStackedLogo height={50} />
-
-      <div
-        style={{
-          marginTop: 36,
-          alignSelf: "flex-start",
-          transform: "rotate(-3deg)",
-          backgroundColor: config.stickerBg,
-          padding: "8px 14px 9px",
-          boxShadow: `3px 4px 0 ${config.stickerShadow}`,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8
-        }}
-      >
-        <span
-          aria-hidden
-          style={{ width: 5, height: 5, borderRadius: "50%", backgroundColor: colors.beige100 }}
-        />
-        <span
-          style={{
-            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-            fontWeight: 600,
-            fontSize: 10,
-            letterSpacing: "0.18em",
-            color: colors.beige100,
-            textTransform: "uppercase"
-          }}
-        >
-          {config.eyebrow}
-        </span>
-      </div>
-
-      <h1
-        style={{
-          margin: "44px 0 0",
-          fontFamily: "var(--font-display), serif",
-          letterSpacing: "-0.025em"
-        }}
-      >
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 300,
-            fontSize: 56,
-            lineHeight: "56px",
-            color: colors.brown900
-          }}
-        >
-          {config.headLead}
-        </span>
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: 56,
-            lineHeight: "60px",
-            color: config.headAccentColor
-          }}
-        >
-          {config.headAccent}
-        </span>
-      </h1>
-
-      <p
-        style={{
-          margin: "20px 0 0",
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 400,
-          fontSize: 19,
-          lineHeight: "28px",
-          color: colors.brown900,
-          maxWidth: 320
-        }}
-      >
-        {config.body}
-      </p>
-
-      <div style={{ marginTop: "auto", paddingTop: 36, display: "flex", flexDirection: "column", gap: 14 }}>
-        {stage.kind === "expired" ? (
-          <>
-            <Link href="/estudio" style={{ textDecoration: "none" }}>
-              <button type="button" style={ctaStyle(true)}>
-                <span>Volver a Estudio</span>
-                <ArrowRight />
-              </button>
-            </Link>
-            <Link
-              href="/inicio"
-              style={{
-                alignSelf: "center",
-                fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-                fontWeight: 600,
-                fontSize: 10,
-                letterSpacing: "0.22em",
-                textTransform: "uppercase",
-                color: colors.inkMuted,
-                textDecoration: "underline",
-                textUnderlineOffset: 3
-              }}
-            >
-              Volver al inicio
-            </Link>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={onContinue}
-            disabled={stage.kind === "checking"}
-            style={ctaStyle(stage.kind !== "checking")}
-          >
-            <span>{stage.kind === "checking" ? "Verificando…" : "Continuar a Deriva"}</span>
-            <ArrowRight />
-          </button>
-        )}
-      </div>
-    </main>
-  );
-}
-
-function surfaceConfig(stage: Stage) {
-  switch (stage.kind) {
-    case "checking":
-      return {
-        stickerBg: colors.inkMuted,
-        stickerShadow: "rgba(94, 35, 15, 0.12)",
-        eyebrow: "Confirmando…",
-        headLead: "Un momento.",
-        headAccent: "Estamos confirmando.",
-        headAccentColor: colors.brown700,
-        body: "Verificando tu enlace con Deriva. Esto toma un segundo."
-      };
-    case "success":
-      return {
-        stickerBg: colors.green,
-        stickerShadow: "rgba(0, 49, 31, 0.18)",
-        eyebrow: "Email verificado",
-        headLead: "Listo.",
-        headAccent: "Email confirmado.",
-        headAccentColor: colors.green,
-        body:
-          stage.mode === "signIn"
-            ? "Te dejamos dentro. Tu email queda enlazado a tu cuenta y empezamos a mandarte comprobantes."
-            : "Tu email queda enlazado a tu cuenta. Empezamos a mandarte comprobantes y rondas nuevas."
-      };
-    case "expired":
-      return {
-        stickerBg: colors.brown700,
-        stickerShadow: "rgba(94, 35, 15, 0.18)",
-        eyebrow: "Enlace caducado",
-        headLead: "Este enlace",
-        headAccent: "ya descansa.",
-        headAccentColor: colors.green,
-        body:
-          "Caducó o alguien lo abrió antes que tú. Pide otro enlace desde Estudio cuando quieras."
-      };
-    case "already_verified":
-      return {
-        stickerBg: colors.inkMuted,
-        stickerShadow: "rgba(94, 35, 15, 0.12)",
-        eyebrow: "Ya estaba listo",
-        headLead: "Este email",
-        headAccent: "ya está dentro.",
-        headAccentColor: colors.green,
-        body: "Tu email ya está verificado y conectado a tu cuenta. No tienes que hacer nada más."
-      };
+const COPY: Record<Stage["kind"], { title: string; body: string }> = {
+  checking: { title: "Confirmando tu email…", body: "Estamos revisando tu enlace." },
+  success: { title: "Tu email está confirmado.", body: "Ya quedó enlazado a tu cuenta." },
+  expired: {
+    title: "Este enlace ya no sirve.",
+    body: "Venció o ya se había usado. Puedes pedir otro desde Cuenta."
+  },
+  already_verified: {
+    title: "Tu email ya estaba confirmado.",
+    body: "Está conectado a tu cuenta. No tienes que hacer nada más."
   }
+};
+
+function Surface({ stage, onContinue }: { stage: Stage; onContinue: () => void }) {
+  const { title, body } = COPY[stage.kind];
+  return (
+    <div className="c-ground">
+      <main className="c-screen">
+        <FestiveStackedLogo height={56} />
+        <div aria-live="polite" key={stage.kind} className="c-state c-swap">
+          {stage.kind === "success" ? <ConfirmedGlyph /> : null}
+          <h1 className="c-h1">{title}</h1>
+          <p className="c-soft" style={{ fontSize: 17, lineHeight: "25px" }}>{body}</p>
+        </div>
+        <div className="c-actions">
+          {stage.kind === "expired" ? (
+            <>
+              <Link href="/estudio" className="c-btn">Ir a Cuenta</Link>
+              <Link href="/inicio" className="c-btn c-btn--outline">Volver al inicio</Link>
+            </>
+          ) : stage.kind === "checking" ? null : (
+            <button type="button" className="c-btn" onClick={onContinue}>Continuar</button>
+          )}
+        </div>
+      </main>
+    </div>
+  );
 }

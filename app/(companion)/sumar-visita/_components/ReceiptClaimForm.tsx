@@ -1,13 +1,13 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { colors } from "../../../../src/design/tokens";
-import { Button } from "../../../../src/ui/Button";
 import { Input } from "../../../../src/ui/Input";
 import type { ReceiptErrorKey } from "../../../../src/companion/receipt-claim-errors";
 
 export type ReceiptClaimFormLabels = {
   codeLabel: string;
+  exampleTitle?: string;
+  exampleRow?: string;
   verificationNote: string;
   submit: string;
   verifying: string;
@@ -30,7 +30,14 @@ export function ReceiptClaimForm({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <form onSubmit={onSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <form onSubmit={onSubmit} noValidate className="c-form" aria-busy={pending}>
+      {labels.exampleTitle && labels.exampleRow ? (
+        // Shown, not described: which line of the printed receipt to copy.
+        <div className="c-slip" aria-hidden="true">
+          <strong>{labels.exampleTitle}</strong>
+          <span className="c-num c-slip__hit"><span>{labels.exampleRow}</span><span>TEYW7E8GR4</span></span>
+        </div>
+      ) : null}
       <Input
         type="text"
         name="transaction_code"
@@ -38,21 +45,21 @@ export function ReceiptClaimForm({
         value={code}
         onChange={(event) => onCodeChange(event.target.value)}
         placeholder="TEYW7E8GR4"
+        mono
+        error={Boolean(errorKey)}
+        readOnly={pending}
         autoCapitalize="characters"
+        autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
+        enterKeyHint="go"
+        data-target="receipt-code"
       />
-      {errorKey ? (
-        <p role="alert" style={{ margin: 0, fontFamily: "var(--font-tracked), sans-serif", fontSize: 13, lineHeight: "20px", color: colors.brown700 }}>
-          {labels.errors[errorKey]}
-        </p>
-      ) : null}
-      <p style={{ margin: 0, padding: "14px 16px", borderRadius: 4, background: "rgba(94,35,15,0.06)", fontFamily: "var(--font-mono), monospace", fontSize: 11, lineHeight: "18px", color: colors.brown700 }}>
-        {labels.verificationNote}
-      </p>
-      <Button type="submit" variant="primary" style={{ width: "100%" }} disabled={pending ? "state" : false}>
+      {errorKey ? <p role="alert" className="c-error">{labels.errors[errorKey]}</p> : null}
+      <button type="submit" className="c-btn" disabled={pending} data-target="receipt-submit">
         {pending ? labels.verifying : labels.submit}
-      </Button>
+      </button>
+      <p className="c-soft c-small">{labels.verificationNote}</p>
     </form>
   );
 }

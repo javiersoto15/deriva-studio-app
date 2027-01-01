@@ -23,8 +23,10 @@
   "tabs": {
     "carta": "Cardápio",
     "codigo": "Código",
-    "cartera": "Carteira",
-    "estudio": "Studio"
+    "cartera": "Pontos",
+    "estudio": "Conta",
+    "label": "Seções",
+    "hoy": "Hoje"
   },
   "menu": {
     "loading": "Carregando cardápio",
@@ -52,14 +54,21 @@
     "offer_supplement": "Adicional",
     "offer_controlled_selection": "A seleção é feita no balcão.",
     "saved": "Salvo",
-    "save_error": "Não foi possível atualizar seus itens salvos. Tente novamente."
+    "save_error": "Não foi possível atualizar seus itens salvos. Tente novamente.",
+    "title": "Cardápio",
+    "favorites": "Favoritos",
+    "soon": "Em breve",
+    "empty": "O cardápio não está publicado agora.",
+    "open_item": "Ver {name}",
+    "sections": "Seções do cardápio",
+    "barista_note": "Nota do barista"
   },
   "today": {
     "loading": "Carregando hoje",
     "unavailable": "Indisponível",
     "unavailable_body": "Não foi possível carregar as novidades. Tente novamente.",
     "retry": "Tentar novamente",
-    "promotions": "Ofertas do cardápio",
+    "promotions": "Promoções",
     "promotions_empty": "Não há ofertas ativas no momento.",
     "author_coffee": "Café de autor",
     "author_empty": "Não há cafés de autor disponíveis agora.",
@@ -69,15 +78,21 @@
     "next_coffee": "Próximo café",
     "view_menu": "Ver no cardápio",
     "author_by": "Por",
-    "author_coffee_item": "Café de autor"
+    "author_coffee_item": "Café de autor",
+    "hello": "Olá",
+    "morning": "Bom dia",
+    "afternoon": "Boa tarde",
+    "evening": "Boa noite",
+    "open_until": "Aberto até 21:00",
+    "closed_now": "Fechado agora"
   },
   "feedback": {
-    "back_activity": "← Atividade",
+    "back_activity": "Atividade",
     "skip": "Agora não",
     "submitted_eyebrow": "Obrigado por compartilhar",
     "submitted_title": "Recebemos sua opinião.",
     "pending_moderation": "Vamos revisá-la antes de publicar.",
-    "back_wallet": "Voltar à carteira",
+    "back_wallet": "Voltar para Pontos",
     "eyebrow": "Sua visita",
     "title": "Como foi?",
     "intro": "Sua opinião nos ajuda a cuidar de cada detalhe.",
@@ -99,7 +114,15 @@
     "submit": "Enviar opinião"
   },
   "activity": {
-    "share_review": "Compartilhar opinião"
+    "share_review": "Compartilhar opinião",
+    "title": "Atividade",
+    "back": "Pontos",
+    "loading": "Carregando sua atividade",
+    "empty_title": "Aqui você verá suas visitas e resgates.",
+    "empty_body": "Guarde o recibo: o código da transação soma seus pontos.",
+    "add_visit": "Somar uma visita",
+    "missing_visit": "Falta uma visita?",
+    "pending": "Pendente"
   },
   "redemption": {
     "title": "Resgate",
@@ -139,18 +162,18 @@
     "will_have": "Você ficará com"
   },
   "receiptClaim": {
-    "wallet": "Carteira",
+    "wallet": "Pontos",
     "eyebrow": "Visita anterior",
-    "title": "Adicionar uma visita.",
-    "intro": "Digite o código da transação impresso no recibo. Vamos verificar a compra com a SumUp e, se cumprir as condições, adicionar seus pontos automaticamente.",
+    "title": "Somar uma visita",
+    "intro": "Insira o código da transação do recibo. Se a compra cumprir as condições, você soma 1 ponto a cada $100 CLP.",
     "code_label": "Código da transação",
-    "verification_note": "Só aceitamos transações aprovadas e recentes. Gorjetas e valores reembolsados não geram pontos.",
+    "verification_note": "Você tem 7 dias a partir da compra. Gorjetas e valores devolvidos não somam.",
     "verifying": "Verificando…",
     "submit": "Verificar e adicionar pontos",
     "verified_eyebrow": "Transação verificada",
     "verified_title": "Sua visita já está na sua atividade.",
     "verified_body": "A SumUp confirmou a transação e os pontos foram adicionados à sua conta.",
-    "view_activity": "Ver atividade →",
+    "view_activity": "Ver atividade",
     "another_code": "Verificar outro código",
     "error_empty": "Digite o código da transação.",
     "error_refund": "Esta compra inclui um valor reembolsado e não pode gerar pontos sobre esse valor.",
@@ -166,6 +189,72 @@
     "error_verifier": "Não foi possível verificar esta transação com a SumUp. Tente novamente em instantes.",
     "error_unavailable": "A verificação está pausada. Tente novamente mais tarde.",
     "error_generic": "Não foi possível processar o código. Tente novamente.",
-    "add_visit": "Somar visita"
+    "add_visit": "Somar visita",
+    "view_points": "Ver meus pontos",
+    "new_balance": "Agora você tem {points} pontos.",
+    "receipt": "Recibo {code}",
+    "example_title": "Assim aparece no recibo",
+    "example_row": "Transacción"
+  },
+  "status": {
+    "offline_strip": "Sem conexão. Mostramos o último conteúdo carregado.",
+    "dismiss": "Fechar aviso",
+    "offline_title": "Sem conexão.",
+    "offline_body": "Verifique sua internet e tente de novo.",
+    "failed_title": "Não conseguimos carregar.",
+    "failed_body": "O problema é do nosso lado. Tente de novo em instantes.",
+    "retry": "Tentar de novo",
+    "error_title": "Algo falhou ao abrir esta tela.",
+    "error_body": "Tente de novo em instantes.",
+    "go_today": "Ir para Hoje",
+    "missing_title": "Não encontramos esta página.",
+    "missing_body": "O link pode ter mudado."
+  },
+  "points": {
+    "title": "Pontos",
+    "unit": "{count, plural, one {ponto} other {pontos}}",
+    "all_reached": "Você já alcança todas as recompensas.",
+    "distance": "{points, plural, one {Falta 1 ponto} other {Faltam {shown} pontos}} para sua próxima recompensa",
+    "missing": "{points, plural, one {Falta 1} other {Faltam {shown}}}",
+    "redeem": "Resgatar",
+    "redeem_named": "Resgatar {name}",
+    "add_visit": "Somar uma visita",
+    "activity": "Ver atividade",
+    "rule": "Você soma 1 ponto a cada $100 CLP. Tem 7 dias a partir da compra para inserir o recibo.",
+    "how": "Como funciona",
+    "rewards": "Recompensas",
+    "no_rewards": "Não há recompensas disponíveis agora.",
+    "loading": "Carregando seus pontos",
+    "see": "Ver meus pontos",
+    "available": "{count, plural, one {Você tem 1 recompensa para resgatar} other {Você tem {count} recompensas para resgatar}}"
+  },
+  "memberCode": {
+    "title": "Seu código",
+    "intro": "Mostre no balcão para identificarmos você.",
+    "close": "Fechar",
+    "qr": "Código QR da sua conta",
+    "dictate": "Ou dite este número",
+    "renews": "Renova em",
+    "renew": "Renovar código",
+    "loading": "Preparando seu código…",
+    "not_points": "Este código identifica você. Para somar pontos, insira o código da transação do recibo.",
+    "add_visit": "Somar uma visita"
+  },
+  "favorites": {
+    "back": "Cardápio",
+    "title": "Seus favoritos",
+    "loading": "Carregando seus favoritos",
+    "empty": "Você ainda não salvou nada. Abra algo do cardápio e toque em Salvar.",
+    "open_menu": "Ir ao cardápio",
+    "suggestions": "Você também pode gostar"
+  },
+  "origin": {
+    "country": "País",
+    "region": "Região",
+    "producer": "Produtor",
+    "variety": "Variedade",
+    "process": "Processo",
+    "method": "Método",
+    "barista_note": "Nota do barista"
   }
 }

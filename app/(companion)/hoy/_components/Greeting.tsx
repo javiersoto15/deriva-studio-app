@@ -1,63 +1,35 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useCurrentMember } from "../../../../src/api/hooks";
-import { colors } from "../../../../src/design/tokens";
+import { isOpenNow } from "../../../../src/lib/open-now";
 
-function greetingFor(hour: number): string {
-  if (hour < 12) return "Buenos días";
-  if (hour < 20) return "Buenas tardes";
-  return "Buenas noches";
-}
+const santiagoHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", hour: "numeric", hourCycle: "h23" });
 
-export function Greeting({ shortDate }: { shortDate: string }) {
+export function Greeting() {
+  const t = useTranslations("today");
   const { data } = useCurrentMember();
-  // Resolve hour after hydration so the SSR pass doesn't bake in the server's
-  // clock — different timezones would surface as a hydration mismatch.
-  const [hour, setHour] = useState<number | null>(null);
+  // Resolved after hydration, and again when a tab left open comes back.
+  const [now, setNow] = useState<{ hour: number; open: boolean } | null>(null);
   useEffect(() => {
-    setHour(new Date().getHours());
+    const update = () => {
+      const date = new Date();
+      setNow({ hour: Number(santiagoHour.format(date)), open: isOpenNow(date) });
+    };
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
-  const greeting = hour === null ? "Hola" : greetingFor(hour);
-  const firstName = data?.name ? data.name.split(" ")[0] : null;
-
+  const greeting = !now ? "hello" : now.hour < 12 ? "morning" : now.hour < 20 ? "afternoon" : "evening";
+  const firstName = data?.name?.split(" ")[0];
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        gap: 12,
-        padding: "4px 22px 10px"
-      }}
-    >
-      <div
-        style={{
-          fontFamily: "var(--font-display), 'Cormorant Garamond', serif",
-          fontStyle: "italic",
-          fontWeight: 400,
-          fontSize: 20,
-          lineHeight: "26px",
-          color: colors.ink900
-        }}
-      >
-        {greeting}
-        {firstName ? `, ${firstName}` : ""}.
-      </div>
-      <div
-        style={{
-          fontFamily: "var(--font-mono), 'IBM Plex Mono', monospace",
-          fontWeight: 500,
-          fontSize: 10,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: colors.brown700,
-          whiteSpace: "nowrap"
-        }}
-      >
-        {shortDate}
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <h1 className="c-h1">{t(greeting)}{firstName ? `, ${firstName}` : ""}.</h1>
+      <p className="c-open c-soft" data-open={now?.open ?? false} style={{ fontSize: 15, minHeight: 22 }}>
+        {now ? `${t(now.open ? "open_until" : "closed_now")} · Magnere 1570` : "Magnere 1570"}
+      </p>
     </div>
   );
 }

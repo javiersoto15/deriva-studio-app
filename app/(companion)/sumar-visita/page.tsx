@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useSubmitReceiptClaim, type ReceiptClaimResponse } from "../../../src/api/hooks";
+import { usePointsBalance, useSubmitReceiptClaim, type ReceiptClaimResponse } from "../../../src/api/hooks";
 import { receiptClaimErrorKey } from "../../../src/companion/receipt-claim-errors";
-import { colors } from "../../../src/design/tokens";
-import { Button } from "../../../src/ui/Button";
-import { Eyebrow } from "../../../src/ui/Eyebrow";
+import { EarnedPoints } from "../../../src/companion/ui/EarnedPoints";
+import { BackGlyph } from "../../../src/companion/ui/Glyphs";
 import { ReceiptClaimForm } from "./_components/ReceiptClaimForm";
 
 export default function SumarVisitaPage() {
@@ -16,7 +15,12 @@ export default function SumarVisitaPage() {
   const submit = useSubmitReceiptClaim();
   const [code, setCode] = useState("");
   const [errorKey, setErrorKey] = useState<ReturnType<typeof receiptClaimErrorKey> | "error_empty" | null>(null);
-  const [result, setResult] = useState<ReceiptClaimResponse | null>(null);
+  const [result, setResult] = useState<{ claim: ReceiptClaimResponse; at: number } | null>(null);
+  const balance = usePointsBalance();
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result) resultRef.current?.querySelector<HTMLElement>("[data-focus-target]")?.focus({ preventScroll: true });
+  }, [result]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,7 +33,7 @@ export default function SumarVisitaPage() {
     }
     try {
       const verified = await submit.mutateAsync({ transaction_code: transactionCode });
-      setResult(verified);
+      setResult({ claim: verified, at: Date.now() });
     } catch (error) {
       const status = error && typeof error === "object" && typeof (error as { status?: unknown }).status === "number"
         ? (error as { status: number }).status
@@ -40,31 +44,34 @@ export default function SumarVisitaPage() {
   }
 
   return (
-    <main style={{ flex: 1, padding: "calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 96px)", display: "flex", flexDirection: "column", gap: 24 }}>
-      <Link href="/cartera" className="tap-target" style={{ textDecoration: "none", margin: "-10px -8px", alignSelf: "flex-start" }}>
-        <Eyebrow>← {t("wallet")}</Eyebrow>
-      </Link>
+    <div className="c-ground">
+      <main className="c-screen c-screen--tabs">
+      <Link href="/cartera" className="c-back"><BackGlyph />{t("wallet")}</Link>
 
       {result ? (
-        <section aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <Eyebrow>{t("verified_eyebrow")}</Eyebrow>
-          <h1 style={titleStyle}>{t("verified_title")}</h1>
-          <p style={bodyStyle}>{t("verified_body")}</p>
-          <p style={{ ...bodyStyle, color: colors.green, fontFamily: "var(--font-mono), monospace", fontSize: 20 }}>
-            +{result.ledger_entry.points} pts
-          </p>
-          <Link href="/actividad" style={linkStyle}>{t("view_activity")}</Link>
-          <Button type="button" variant="secondary" style={{ width: "100%" }} onClick={() => { setResult(null); setCode(""); }}>
-            {t("another_code")}
-          </Button>
-        </section>
+        <>
+          <div ref={resultRef} role="status">
+            <EarnedPoints
+              points={result.claim.ledger_entry.points}
+              receipt={result.claim.ledger_entry.receipt ?? code.trim()}
+              amount={result.claim.claim.amount_clp ?? null}
+              // Only the balance the server returned after this claim.
+              balance={balance.data && balance.dataUpdatedAt >= result.at ? balance.data.available_points : null}
+            />
+          </div>
+          <div className="c-actions">
+            <Link href="/cartera" className="c-btn">{t("view_points")}</Link>
+            <button type="button" className="c-btn c-btn--outline" onClick={() => { setResult(null); setCode(""); }}>
+              {t("another_code")}
+            </button>
+          </div>
+        </>
       ) : (
         <>
-          <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <Eyebrow>{t("eyebrow")}</Eyebrow>
-            <h1 style={titleStyle}>{t("title")}</h1>
-            <p style={bodyStyle}>{t("intro")}</p>
-          </section>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "8px 0 18px" }}>
+            <h1 className="c-h1">{t("title")}</h1>
+            <p className="c-soft">{t("intro")}</p>
+          </div>
 
           <ReceiptClaimForm
             code={code}
@@ -74,6 +81,8 @@ export default function SumarVisitaPage() {
             onSubmit={onSubmit}
             labels={{
               codeLabel: t("code_label"),
+              exampleTitle: t("example_title"),
+              exampleRow: t("example_row"),
               verificationNote: t("verification_note"),
               submit: t("submit"),
               verifying: t("verifying"),
@@ -97,10 +106,7 @@ export default function SumarVisitaPage() {
           />
         </>
       )}
-    </main>
+      </main>
+    </div>
   );
 }
-
-const titleStyle: React.CSSProperties = { margin: 0, fontFamily: "var(--font-display), serif", fontStyle: "italic", fontWeight: 300, fontSize: 36, lineHeight: "42px", letterSpacing: "-0.01em", color: colors.ink900 };
-const bodyStyle: React.CSSProperties = { margin: 0, fontFamily: "var(--font-tracked), sans-serif", fontSize: 14, lineHeight: "21px", color: colors.ink900 };
-const linkStyle: React.CSSProperties = { alignSelf: "flex-start", color: colors.brown700, textDecoration: "none", fontFamily: "var(--font-tracked), sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase" };

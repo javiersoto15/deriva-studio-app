@@ -1,254 +1,116 @@
 "use client";
 
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import {
-  useCurrentMember,
-  useMemberQrToken,
-  useMyRewards,
-  usePointsBalance
-} from "../../../src/api/hooks";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useMemberQrToken } from "../../../src/api/hooks";
 import { useAuth } from "../../../src/auth/provider";
-import { colors } from "../../../src/design/tokens";
-import { QrMockCard } from "../../../src/ui/QrMockCard";
-import { Shimmer } from "../../../src/ui/Shimmer";
-import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
+import { CloseGlyph } from "../../../src/companion/ui/Glyphs";
+import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
+import { MemberCodeCard } from "../../../src/companion/ui/MemberCode";
 
-// Codigo — matches Paper artboard SJ-0. Fullscreen espresso surface. No TabBar.
+type Code = { token: string; backup: string; expiresAt: number };
+
+// Tu código: full-screen member QR. The server code lasts a few minutes, so it
+// renews on expiry while the screen is visible.
 export default function CodigoPage() {
+  const t = useTranslations("memberCode");
   const router = useRouter();
   const { status: authStatus } = useAuth();
-  const { data: member } = useCurrentMember();
-  const { data: balance } = usePointsBalance();
-  const locale = useActiveBackendLocale();
-  // /me/balance.next_reward.name is NOT locale-aware (backend gap — see
-  // followup). Derive next reward from /me/rewards instead, which IS
-  // localized via ?locale. Pick the cheapest unredeemed reward — same
-  // selection the backend uses for next_reward, but with localized copy.
-  const { data: rewardsResponse } = useMyRewards(locale);
-  const derivedNext = rewardsResponse?.rewards
-    .filter((r) => !r.available)
-    .sort((a, b) => a.points_cost - b.points_cost)[0];
-  const tokenMutation = useMemberQrToken();
-  const [qr, setQr] = useState<{ token: string; backup: string } | null>(null);
-  // Mint exactly one QR per page mount. Without this guard, a re-render from
-  // useCurrentMember or usePointsBalance settling could re-fire the mutation.
-  const mintedRef = useRef(false);
+  const { mutateAsync } = useMemberQrToken();
+  const [code, setCode] = useState<Code | null>(null);
+  const [problem, setProblem] = useState<"offline" | "failed" | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const minting = useRef(false);
 
-  // Wait until Firebase Auth has rehydrated before minting the QR. On a hard
-  // refresh of /codigo, status starts as "loading"; if we fire the mutation
-  // immediately the middleware sees currentUser === null and sends the
-  // request unauthenticated → backend 401 → the just-built session-expiry
-  // ramp bounces the user to /inicio. Gating on "authenticated" avoids the
-  // race entirely.
+  const mint = useCallback(async () => {
+    if (minting.current) return;
+    if (!navigator.onLine) {
+      setProblem("offline");
+      return;
+    }
+    minting.current = true;
+    setProblem(null);
+    try {
+      const next = await mutateAsync();
+      setNow(Date.now());
+      setCode({ token: next.token, backup: next.backup_code, expiresAt: Date.parse(next.expires_at) });
+    } catch {
+      setProblem(navigator.onLine ? "failed" : "offline");
+    } finally {
+      minting.current = false;
+    }
+  }, [mutateAsync]);
+
+  // Wait for Firebase to restore the session: a request sent before that goes
+  // out without credentials and its 401 signs the member out.
   useEffect(() => {
-    if (authStatus !== "authenticated") return;
-    if (mintedRef.current) return;
-    mintedRef.current = true;
-    tokenMutation
-      .mutateAsync()
-      .then((res) => setQr({ token: res.token, backup: res.backup_code }))
-      .catch(() => {
-        // mutationCache.onError in QueryProvider has already surfaced a toast
-        // (or fired the session-expiry ramp on 401). Allow a retry on the
-        // next mount by releasing the latch.
-        mintedRef.current = false;
-      });
-    // tokenMutation is referentially unstable; we intentionally key only on
-    // authStatus and rely on mintedRef to dedupe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authStatus]);
+    if (authStatus === "authenticated") void mint();
+  }, [authStatus, mint]);
 
-  // Espresso edge-to-edge: paint html bg to brown900 while this fullscreen
-  // surface is mounted so safe-area zones (notch, home indicator) don't reveal
-  // the companion-default beige base. Restored on unmount.
   useEffect(() => {
-    const previous = document.documentElement.style.backgroundColor;
-    document.documentElement.style.backgroundColor = colors.brown900;
-    return () => {
-      document.documentElement.style.backgroundColor = previous;
-    };
-  }, []);
-
-  const displayName = member?.name;
-  // Prefer the localized reward name from /me/rewards. Fall back to the
-  // non-localized balance.next_reward only as a last-resort (e.g., empty
-  // catalog or transient state where rewards haven't loaded yet).
-  const next = derivedNext
-    ? {
-        name: derivedNext.name,
-        threshold_points: derivedNext.points_cost,
-        points_remaining: Math.max(0, derivedNext.points_cost - (balance?.balance ?? 0))
+    if (!code) return;
+    const tick = () => {
+      if (document.visibilityState === "hidden") return;
+      setNow(Date.now());
+      if (Date.now() >= code.expiresAt) {
+        setCode(null);
+        void mint();
       }
-    : balance?.next_reward ?? null;
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [code, mint]);
+
+  useEffect(() => {
+    if (problem !== "offline") return;
+    const retry = () => void mint();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [problem, mint]);
+
+  const close = () => (window.history.length > 1 ? router.back() : router.push("/hoy"));
+  const left = code ? Math.max(0, Math.ceil((code.expiresAt - now) / 1000)) : 0;
 
   return (
-    <main
-      style={{
-        flex: 1,
-        backgroundColor: colors.brown900,
-        color: colors.beige100,
-        padding:
-          "calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 16,
-        height: "100dvh",
-        overflow: "hidden"
-      }}
-    >
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-        <span
-          style={{
-            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-            fontWeight: 600,
-            fontSize: 10,
-            letterSpacing: "0.22em",
-            textTransform: "uppercase",
-            color: colors.beige300
-          }}
-        >
-          Tu código de miembro
-        </span>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontWeight: 300,
-            fontSize: 24,
-            letterSpacing: "-0.01em",
-            color: colors.beige100,
-            minHeight: 28
-          }}
-        >
-          {displayName ?? <Shimmer surface="espresso" width={180} height={22} />}
-        </h1>
-      </div>
+    <div className="c-ground c-ground--dark">
+      <main id="panel-codigo" className="c-screen c-screen--dark">
+        <header className="c-head">
+          <h1 className="c-h1 c-h1--code">{t("title")}</h1>
+          <button type="button" className="c-close" onClick={close} aria-label={t("close")}><CloseGlyph /></button>
+        </header>
+        <p className="c-soft" style={{ padding: "10px 0 18px" }}>{t("intro")}</p>
 
-      {qr ? (
-        <QrMockCard value={qr.token} backupCode={qr.backup} />
-      ) : (
-        <div
-          style={{
-            backgroundColor: colors.beige100,
-            borderRadius: 16,
-            padding: 20,
-            width: "100%",
-            maxWidth: 280,
-            margin: "0 auto",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 12
-          }}
-        >
-          <Shimmer width={220} height={220} radius={6} />
-          <Shimmer width={140} height={18} />
-        </div>
-      )}
+        {problem && !code ? (
+          <LoadProblem dark paused={problem === "offline"} onRetry={() => void mint()} />
+        ) : (
+          <>
+            <MemberCodeCard code={code} />
+            <div className="c-head" style={{ minHeight: 44, paddingTop: 12, fontSize: 15 }}>
+              {code ? (
+                <>
+                  <span>
+                    {t("renews")} <span className="c-num">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
+                  </span>
+                  <button type="button" className="c-link" onClick={() => void mint()}>{t("renew")}</button>
+                </>
+              ) : (
+                <span role="status">{t("loading")}</span>
+              )}
+            </div>
+          </>
+        )}
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          paddingTop: 16,
-          borderTop: "1px solid rgba(215,199,171,0.18)"
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <span
-            style={{
-              fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-              fontWeight: 600,
-              fontSize: 10,
-              letterSpacing: "0.22em",
-              textTransform: "uppercase",
-              color: colors.beige300
-            }}
-          >
-            Saldo
-          </span>
-          <span
-            style={{
-              fontFamily: "var(--font-display), serif",
-              fontStyle: "italic",
-              fontWeight: 300,
-              fontSize: 28,
-              color: colors.beige100,
-              display: "inline-flex",
-              alignItems: "baseline",
-              gap: 8,
-              minHeight: 32
-            }}
-          >
-            {balance ? (
-              <>{balance.balance} pts</>
-            ) : (
-              <Shimmer surface="espresso" width={100} height={26} inline />
-            )}
-          </span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16, paddingTop: 16, borderTop: "1px solid rgba(246,234,219,0.18)" }}>
+          <p className="c-soft c-small">{t("not_points")}</p>
+          <Link href="/sumar-visita" className="c-btn c-btn--cream">{t("add_visit")}</Link>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-          <span
-            style={{
-              fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-              fontWeight: 600,
-              fontSize: 10,
-              letterSpacing: "0.22em",
-              textTransform: "uppercase",
-              color: colors.beige300
-            }}
-          >
-            Próximo
-          </span>
-          <span
-            style={{
-              fontFamily: "var(--font-display), serif",
-              fontStyle: "italic",
-              fontWeight: 300,
-              fontSize: 18,
-              color: colors.beige100,
-              minHeight: 22,
-              display: "inline-flex",
-              alignItems: "center"
-            }}
-          >
-            {balance ? next?.name ?? "—" : <Shimmer surface="espresso" width={120} height={16} inline />}
-          </span>
-          <span
-            style={{
-              fontFamily: "var(--font-mono), monospace",
-              fontSize: 11,
-              color: colors.beige300
-            }}
-          >
-            {next ? `${next.threshold_points} pts · faltan ${next.points_remaining}` : ""}
-          </span>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: "auto" }}>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="tap-target"
-          style={{
-            background: "transparent",
-            border: "none",
-            cursor: "pointer",
-            color: colors.beige300,
-            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-            fontWeight: 600,
-            fontSize: 10,
-            letterSpacing: "0.22em",
-            textTransform: "uppercase"
-          }}
-        >
-          Cerrar
-        </button>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

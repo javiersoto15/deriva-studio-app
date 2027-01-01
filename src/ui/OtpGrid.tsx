@@ -1,13 +1,6 @@
 "use client";
 
 import { type ChangeEvent, type KeyboardEvent, useRef } from "react";
-import { colors } from "../design/tokens";
-
-// Reusable N-digit OTP grid. Originally inlined in PhoneAddSheet and the
-// /ingresar/verificar route; extracted here so both flows share the same
-// keyboard semantics (digit-only, auto-advance on input, backspace jumps
-// back, single tap target per box) and so future OTP-bearing flows can
-// reuse it without re-implementing.
 
 export type OtpGridProps = {
   value: string[];
@@ -19,31 +12,26 @@ export type OtpGridProps = {
   describedById?: string;
 };
 
-export function OtpGrid({
-  value,
-  onChange,
-  length = 6,
-  disabled,
-  error,
-  ariaLabel,
-  describedById
-}: OtpGridProps) {
+/** One box per digit. Accepts a code typed, pasted or filled from the SMS. */
+export function OtpGrid({ value, onChange, length = 6, disabled, error, ariaLabel, describedById }: OtpGridProps) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
-  const borderColor = error ? colors.brown700 : colors.hairline;
-  const borderWidth = error ? 2 : 1;
 
   function onDigit(i: number, e: ChangeEvent<HTMLInputElement>) {
-    const v = e.target.value.replace(/\D/g, "").slice(-1);
-    const next = [...value];
-    next[i] = v;
+    const typed = e.target.value.replace(/\D/g, "");
+    // A pasted or autofilled code arrives whole in one box.
+    if (typed.length > 2) {
+      onChange(Array.from({ length }, (_, index) => typed[index] ?? ""));
+      refs.current[Math.min(typed.length, length) - 1]?.focus();
+      return;
+    }
+    const next = Array.from({ length }, (_, index) => value[index] ?? "");
+    next[i] = typed.slice(-1);
     onChange(next);
-    if (v && i < length - 1) refs.current[i + 1]?.focus();
+    if (typed && i < length - 1) refs.current[i + 1]?.focus();
   }
 
   function onKey(i: number, e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Backspace" && !value[i] && i > 0) {
-      refs.current[i - 1]?.focus();
-    }
+    if (e.key === "Backspace" && !value[i] && i > 0) refs.current[i - 1]?.focus();
   }
 
   return (
@@ -51,8 +39,8 @@ export function OtpGrid({
       role="group"
       aria-label={ariaLabel ?? `Código de ${length} dígitos`}
       aria-describedby={describedById}
-      aria-invalid={error || undefined}
-      style={{ display: "flex", gap: 10, justifyContent: "space-between" }}
+      className="c-otp"
+      data-error={error || undefined}
     >
       {Array.from({ length }).map((_, i) => (
         <input
@@ -61,24 +49,14 @@ export function OtpGrid({
             refs.current[i] = el;
           }}
           inputMode="numeric"
-          maxLength={1}
+          autoComplete={i === 0 ? "one-time-code" : "off"}
           value={value[i] ?? ""}
           onChange={(e) => onDigit(i, e)}
           onKeyDown={(e) => onKey(i, e)}
+          onFocus={(e) => e.currentTarget.select()}
           disabled={disabled}
+          aria-invalid={error || undefined}
           aria-label={`Dígito ${i + 1} de ${length}`}
-          style={{
-            width: 40,
-            height: 48,
-            textAlign: "center",
-            border: "none",
-            borderBottom: `${borderWidth}px solid ${borderColor}`,
-            background: "transparent",
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 24,
-            color: colors.ink900,
-            outline: "none"
-          }}
         />
       ))}
     </div>

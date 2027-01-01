@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,13 +8,10 @@ import type { Member } from "../../../../src/api/hooks";
 import { RedeemCampaignTokenError, useAddEmail, useRedeemCampaignToken } from "../../../../src/api/hooks";
 import { setEmailVerificationReturn } from "../../../../src/lib/emailVerificationReturn";
 import { useAuth } from "../../../../src/auth/provider";
-import { colors } from "../../../../src/design/tokens";
+import { FormError, OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
 import type { MemberWithFirstName } from "../../../../src/lib/member";
 import { clearDraft, readDraft } from "../../../../src/lib/onboardingDraft";
 import { submitMemberAccount } from "../../../../src/lib/member-submission";
-import { Button } from "../../../../src/ui/Button";
-import { Eyebrow } from "../../../../src/ui/Eyebrow";
-import { StepProgress } from "../../../../src/ui/StepProgress";
 import { ToggleRow } from "../../../../src/ui/Toggle";
 
 const STORAGE_KEY = "derivaCampaignToken";
@@ -36,7 +32,6 @@ function clearToken(): void {
   }
 }
 
-// Consent — matches Paper artboard 25P-0.
 export default function ConsentPage() {
   const router = useRouter();
   const t = useTranslations("signup");
@@ -177,88 +172,37 @@ export default function ConsentPage() {
   }
 
   return (
-    <main style={{ flex: 1, padding: "max(24px, calc(env(safe-area-inset-top) + 16px)) 24px max(32px, calc(env(safe-area-inset-bottom) + 24px))", display: "flex", flexDirection: "column", gap: 32 }}>
-      <StepProgress current={4} total={4} backHref="/ingresar/preferencias" />
-
-      <Eyebrow>Permisos · Último paso</Eyebrow>
-
-      <h1
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 300,
-          fontSize: 36,
-          lineHeight: "42px",
-          letterSpacing: "-0.01em",
-          color: colors.ink900
-        }}
-      >
-        Antes de empezar
-      </h1>
-
-      <div style={{ display: "flex", flexDirection: "column" }}>
+    <OnboardingScreen
+      backHref="/ingresar/preferencias"
+      step="Paso 4 de 4"
+      title="Antes de empezar"
+      intro="Tú decides qué recibir. Los avisos sobre tu cuenta y tus puntos llegan siempre."
+    >
+      <div style={{ display: "flex", flexDirection: "column", paddingTop: 20 }}>
         <ToggleRow
-          label="Marketing · Tandas y eventos"
-          description="Quiero saber de nuevas tandas y eventos"
+          label="Rondas y eventos"
+          description="Cuéntenme de nuevas rondas y eventos."
           checked={marketing}
           onChange={setMarketing}
         />
         <ToggleRow
-          label="Analítica · Datos anónimos"
-          description="Ayúdanos a mejorar con datos anónimos"
+          label="Datos anónimos"
+          description="Ayudar a mejorar la app con datos anónimos."
           checked={analytics}
           onChange={setAnalytics}
         />
       </div>
-
-      {error && (
-        <p
-          role="alert"
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontSize: 14,
-            lineHeight: "20px",
-            color: colors.brown700
-          }}
-        >
-          {error}
+      <div className="c-actions">
+        {error ? <FormError>{error}</FormError> : null}
+        <button type="button" className="c-btn" onClick={createAccount} disabled={submitting}>
+          {submitting ? "Creando tu cuenta…" : "Crear cuenta"}
+        </button>
+        <p className="c-soft c-small">
+          Al crear tu cuenta aceptas los{" "}
+          <a href="https://derivastudio.cl/privacidad" className="c-inline-link">términos y la política de privacidad</a>.
+          Responsable de datos: Nucleo Studio Group SpA.
         </p>
-      )}
-
-      <Link
-        href="https://derivastudio.cl/privacidad"
-        style={{
-          fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-          fontWeight: 600,
-          fontSize: 10,
-          letterSpacing: "0.22em",
-          textTransform: "uppercase",
-          color: colors.brown700,
-          textDecoration: "none"
-        }}
-      >
-        Política de privacidad · términos
-      </Link>
-
-      <div style={{ marginTop: "auto", display: "flex", justifyContent: "flex-end" }}>
-        <Button variant="primary" onClick={createAccount} disabled={submitting ? "state" : false}>
-          {submitting ? "Creando…" : "Crear cuenta"}
-        </Button>
       </div>
-
-      <p
-        style={{
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: 10,
-          color: colors.inkMuted,
-          margin: 0
-        }}
-      >
-        Responsable de datos: Nucleo Studio Group SpA.
-      </p>
-    </main>
+    </OnboardingScreen>
   );
 }

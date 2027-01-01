@@ -1,223 +1,32 @@
 "use client";
 
-// Companion Toaster — Recipe Rule 11.
-// - Anchored 96 px above the tab bar (24 px inset each side on mobile).
-// - 64-72 px tall (micro: 44 px pill).
-// - 1 px hairline border; warn = 1 px brown-700 left rule, error = 2 px.
-// - Background --beige-100, NO shadows, 14 px radius (micro: pill).
-// - Slide-in 320 ms ease-soft on mount; fade-out 240 ms on dismiss.
-// - role="status" for success/info/micro; role="alert" for warn/error.
-// - Respects prefers-reduced-motion: reduce.
-// - Max 1 visible at a time; queue auto-shifts via the store on expiry.
-
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { colors, plexMono, cormorantItalic, poppinsTracked } from "../design/tokens";
-import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
-import { useToast, type Toast, type ToastVariant } from "../lib/useToast";
+import { useEffect, useRef } from "react";
+import { CloseGlyph } from "../companion/ui/Glyphs";
+import { useToast, type Toast } from "../lib/useToast";
 
-function variantRole(variant: ToastVariant): "status" | "alert" {
-  return variant === "warn" || variant === "error" ? "alert" : "status";
-}
-
-function variantLeftRulePx(variant: ToastVariant): number {
-  if (variant === "error") return 2;
-  if (variant === "warn") return 1;
-  return 0;
-}
-
-function variantLabel(variant: ToastVariant): string | null {
-  switch (variant) {
-    case "success":
-      return "SUCCESS";
-    case "warn":
-      return "WARN";
-    case "error":
-      return "ERR";
-    default:
-      return null;
-  }
-}
-
-type ToastCardProps = {
-  toast: Toast;
-  reduced: boolean;
-  onDismiss: () => void;
-};
-
-function ToastCard({ toast, reduced, onDismiss }: ToastCardProps) {
-  const [entered, setEntered] = useState(reduced);
-  const [exiting, setExiting] = useState(false);
-
-  // Mount: trigger slide-in next frame
+/**
+ * One message at a time, at the top so it never covers the main action or the
+ * tab bar. It can be closed and leaves on its own.
+ */
+function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const t = useTranslations("status");
+  const alert = toast.variant === "warn" || toast.variant === "error";
   useEffect(() => {
-    if (reduced) return;
-    const raf = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(raf);
-  }, [reduced]);
-
-  // Auto-dismiss timer
-  useEffect(() => {
-    const ms = toast.durationMs ?? 4000;
-    const handle = window.setTimeout(() => {
-      if (reduced) {
-        onDismiss();
-      } else {
-        setExiting(true);
-        window.setTimeout(onDismiss, 240);
-      }
-    }, ms);
-    return () => window.clearTimeout(handle);
-  }, [toast.durationMs, onDismiss, reduced]);
-
-  const dismissNow = () => {
-    if (reduced) {
-      onDismiss();
-    } else {
-      setExiting(true);
-      window.setTimeout(onDismiss, 240);
-    }
-  };
-
-  const isMicro = toast.variant === "micro";
-  const leftRulePx = variantLeftRulePx(toast.variant);
-  const label = variantLabel(toast.variant);
-  const labelColor =
-    toast.variant === "warn" || toast.variant === "error"
-      ? colors.brown700
-      : colors.inkMuted;
-
-  const plex = useMemo(() => plexMono(13), []);
-  const italic = useMemo(() => cormorantItalic(16), []);
-  const tracked = useMemo(() => poppinsTracked(10), []);
-
-  const transform = reduced
-    ? "none"
-    : entered
-      ? "translateY(0)"
-      : "translateY(16px)";
-
-  const opacity = reduced ? 1 : exiting ? 0 : entered ? 1 : 0;
-
-  const transition = reduced
-    ? "none"
-    : exiting
-      ? "opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)"
-      : "transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)";
-
-  // Micro variant — centered pill
-  if (isMicro) {
-    return (
-      <div
-        role={variantRole(toast.variant)}
-        onClick={dismissNow}
-        style={{
-          alignSelf: "center",
-          width: "fit-content",
-          minHeight: 44,
-          padding: "10px 18px 10px 14px",
-          backgroundColor: colors.beige100,
-          border: `1px solid ${colors.hairline}`,
-          borderRadius: 999,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          cursor: "pointer",
-          opacity,
-          transform,
-          transition,
-          pointerEvents: "auto"
-        }}
-      >
-        <span
-          aria-hidden
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: 999,
-            backgroundColor: colors.brown700,
-            flexShrink: 0
-          }}
-        />
-        <span style={{ ...plex, color: colors.ink900 }}>{toast.line}</span>
-      </div>
-    );
-  }
+    const timer = window.setTimeout(onDismiss, toast.durationMs ?? 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast.durationMs, onDismiss]);
 
   return (
-    <div
-      role={variantRole(toast.variant)}
-      onClick={dismissNow}
-      style={{
-        width: "100%",
-        minHeight: 64,
-        maxHeight: 72,
-        backgroundColor: colors.beige100,
-        border:
-          toast.variant === "warn" || toast.variant === "error"
-            ? `1px solid ${colors.brown700}`
-            : `1px solid ${colors.hairline}`,
-        borderRadius: 14,
-        display: "flex",
-        alignItems: "stretch",
-        padding: "12px 14px",
-        gap: 12,
-        cursor: "pointer",
-        opacity,
-        transform,
-        transition,
-        pointerEvents: "auto"
-      }}
-    >
-      <div
-        aria-hidden
-        style={{
-          width: leftRulePx || 1,
-          minHeight: 36,
-          alignSelf: "center",
-          backgroundColor: colors.brown700,
-          flexShrink: 0
-        }}
-      />
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          gap: 2,
-          minWidth: 0
-        }}
-      >
-        <span
-          style={{
-            ...plex,
-            color: colors.ink900,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis"
-          }}
-        >
-          {toast.line}
-        </span>
-        {toast.italic && (
-          <span style={{ ...italic, color: colors.inkMuted }}>
-            {toast.italic}
-          </span>
-        )}
+    <div className="c-toast" role={alert ? "alert" : "status"}>
+      <div>
+        <b>{toast.line}</b>
+        {toast.italic}
       </div>
-      {label && (
-        <span
-          style={{
-            ...tracked,
-            color: labelColor,
-            alignSelf: "center",
-            flexShrink: 0
-          }}
-        >
-          {label}
-        </span>
-      )}
+      <button type="button" onClick={onDismiss} aria-label={t("dismiss")}>
+        <CloseGlyph />
+      </button>
     </div>
   );
 }
@@ -228,7 +37,6 @@ export function Toaster() {
   const pendingRedirect = useToast((s) => s.pendingRedirect);
   const setPendingRedirect = useToast((s) => s.setPendingRedirect);
   const router = useRouter();
-  const reduced = usePrefersReducedMotion();
 
   // Bridge: non-hook error handlers set pendingRedirect; we navigate here.
   const lastRedirectRef = useRef<string | null>(null);
@@ -245,32 +53,17 @@ export function Toaster() {
     }
   }, [pendingRedirect, router, setPendingRedirect]);
 
-  // Recipe Rule 11: max 1 visible at a time. Show head of queue.
   const active = toasts[0];
+  const activeId = active?.id;
+  const dismissActive = useRef(() => {});
+  dismissActive.current = () => {
+    if (activeId) dismiss(activeId);
+  };
+  const stableDismiss = useRef(() => dismissActive.current()).current;
 
   return (
-    <div
-      aria-live="polite"
-      style={{
-        position: "fixed",
-        bottom: 96,
-        left: 24,
-        right: 24,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "stretch",
-        zIndex: 1000,
-        pointerEvents: "none"
-      }}
-    >
-      {active && (
-        <ToastCard
-          key={active.id}
-          toast={active}
-          reduced={reduced}
-          onDismiss={() => dismiss(active.id)}
-        />
-      )}
+    <div className="c-toasts" aria-live="polite">
+      {active && <ToastCard key={active.id} toast={active} onDismiss={stableDismiss} />}
     </div>
   );
 }

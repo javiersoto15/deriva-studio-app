@@ -1,6 +1,5 @@
 import React from "react";
 
-import { colors } from "../../../../../src/design/tokens";
 import {
   groupByTier,
   hasMultipleOriginPrices,
@@ -18,23 +17,10 @@ import {
 // This is an informational menu view, not an order configurator: no inputs, no
 // selection state, no CTA.
 
-const labelStyle = {
-  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-  fontWeight: 600,
-  fontSize: 10,
-  letterSpacing: "0.22em",
-  textTransform: "uppercase" as const
-};
-
-const monoStyle = {
-  fontFamily: "var(--font-mono), monospace",
-  color: colors.ink900
-};
-
 function formatCLP(price: number): string {
   // CLP formatting is currency-shaped, not locale copy: the peso is always
   // rendered with es-CL grouping regardless of the UI language.
-  return `$ ${price.toLocaleString("es-CL")}`;
+  return `$${price.toLocaleString("es-CL")}`;
 }
 
 /**
@@ -67,22 +53,9 @@ export function ItemPriceRow({
   const price = itemPriceLabel(priceClp, origins, fromPrefix);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "baseline",
-        gap: 16,
-        padding: "14px 0",
-        borderTop: `1px solid ${colors.hairline}`
-      }}
-    >
-      <span style={{ ...labelStyle, color: colors.inkMuted }}>{label}</span>
-      {price ? (
-        <span style={{ ...monoStyle, fontSize: 20, whiteSpace: "nowrap", flexShrink: 0 }}>
-          {price}
-        </span>
-      ) : null}
+    <div className="c-price-row">
+      <span className="c-soft">{label}</span>
+      {price ? <span className="c-num">{price}</span> : null}
     </div>
   );
 }
@@ -102,81 +75,22 @@ export function OriginPriceList({
   if (available.length === 0) return null;
 
   return (
-    <section
-      aria-label={label}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        paddingTop: 14,
-        borderTop: `1px solid ${colors.hairline}`
-      }}
-    >
-      <h2 style={{ ...labelStyle, margin: 0, color: colors.inkMuted }}>{label}</h2>
-
+    <section aria-label={label} className="c-section">
+      <h2 className="c-h3">{label}</h2>
       {groupByTier(available).map((group, groupIndex) => (
-        <div key={group.tier ?? `tier-${groupIndex}`} style={{ paddingTop: 14 }}>
-          {group.tierLabel ? (
-            <h3
-              style={{
-                ...labelStyle,
-                margin: "0 0 2px",
-                // Rule 11: brown-700 is the only accent, and only on the
-                // premium tier heading. Never on a price or an origin name.
-                color: group.tier === "premium" ? colors.brown700 : colors.inkMuted
-              }}
-            >
-              {group.tierLabel}
-            </h3>
-          ) : null}
-
-          {group.origins.map((origin) => (
-            <div
-              key={origin.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                gap: 16,
-                padding: "12px 0",
-                borderBottom: `1px solid ${colors.hairline}`
-              }}
-            >
-              <span
-                style={{
-                  // min-width:0 lets a long origin name wrap inside the flex row
-                  // instead of pushing the price past the 320px viewport edge.
-                  minWidth: 0,
-                  flex: "1 1 auto",
-                  overflowWrap: "anywhere",
-                  fontFamily: "var(--font-display), serif",
-                  fontWeight: 400,
-                  fontSize: 18,
-                  lineHeight: "22px",
-                  color: colors.ink900
-                }}
-              >
-                {originName(origin)}
-                {origin.default === true ? (
-                  <span
-                    style={{
-                      ...labelStyle,
-                      display: "inline-block",
-                      marginLeft: 8,
-                      fontSize: 8,
-                      color: colors.inkMuted,
-                      verticalAlign: "middle"
-                    }}
-                  >
-                    {defaultMarker}
-                  </span>
-                ) : null}
-              </span>
-              <span style={{ ...monoStyle, fontSize: 13, whiteSpace: "nowrap", flexShrink: 0 }}>
-                {formatCLP(origin.price_clp as number)}
-              </span>
-            </div>
-          ))}
+        <div key={group.tier ?? `tier-${groupIndex}`}>
+          {group.tierLabel ? <h3 className="c-soft c-small" style={{ padding: "8px 0 6px" }}>{group.tierLabel}</h3> : null}
+          <ul className="c-list">
+            {group.origins.map((origin) => (
+              <li key={origin.id} className="c-item">
+                <span className="c-item__head">
+                  <span className="c-item__name">{originName(origin)}</span>
+                  <span className="c-num">{formatCLP(origin.price_clp as number)}</span>
+                </span>
+                {origin.default === true ? <span className="c-soft c-small">{defaultMarker}</span> : null}
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </section>

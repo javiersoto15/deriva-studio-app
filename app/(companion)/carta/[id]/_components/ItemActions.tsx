@@ -2,37 +2,55 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import { Eyebrow } from "../../../../../src/ui/Eyebrow";
-import { colors } from "../../../../../src/design/tokens";
+import { BackGlyph, HeartGlyph } from "../../../../../src/companion/ui/Glyphs";
+import { useActiveBackendLocale } from "../../../../../src/i18n/use-active-locale";
 import {
   useAddFavorite,
+  useCompanionMenu,
   useCurrentMember,
   useFavorites,
-  useRemoveFavorite
+  useRemoveFavorite,
+  type PublicMenuItem
 } from "../../../../../src/api/hooks";
 
-// Localized back-link to the carta. A client component (rather than translating
-// in the page's static header via getTranslations, which would read the cookie
-// and abort PPR for the shell) — useTranslations resolves from the companion
-// provider with no server cookie read.
 export function ItemBackLink() {
   const t = useTranslations("menu");
+  return <Link href="/carta" className="c-back"><BackGlyph />{t("back")}</Link>;
+}
+
+/** The photo and description live in the menu payload, already cached by Carta. */
+function useMenuItem(itemId: string): PublicMenuItem | undefined {
+  const menu = useCompanionMenu(useActiveBackendLocale());
+  return useMemo(() => {
+    for (const section of menu.data?.sections ?? []) {
+      const items = [...(section.items ?? []), ...(section.subgroups ?? []).flatMap((group) => group.items ?? [])];
+      const match = items.find((item) => item?.id === itemId);
+      if (match) return match;
+    }
+    return undefined;
+  }, [menu.data, itemId]);
+}
+
+export function ItemPhoto({ itemId }: { itemId: string }) {
+  const item = useMenuItem(itemId);
+  if (!item?.image_url) return null;
   return (
-    <Link
-      href="/carta"
-      style={{
-        fontFamily: "var(--font-display), serif",
-        fontStyle: "italic",
-        fontWeight: 300,
-        fontSize: 16,
-        color: colors.brown700,
-        textDecoration: "none"
-      }}
-    >
-      ← {t("back")}
-    </Link>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={item.image_url} alt="" className="c-photo c-photo--item c-swap" />
+  );
+}
+
+export function ItemDescription({ itemId }: { itemId: string }) {
+  const t = useTranslations("today");
+  const item = useMenuItem(itemId);
+  if (!item) return null;
+  return (
+    <>
+      {item.author ? <p className="c-soft" style={{ paddingTop: 6 }}>{t("author_by")} {item.author}</p> : null}
+      {item.description ? <p style={{ paddingTop: 10 }}>{item.description}</p> : null}
+    </>
   );
 }
 
@@ -62,45 +80,31 @@ export function ItemSaveButton({ itemId }: { itemId: string }) {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+    <div style={{ position: "relative" }}>
       <button
         type="button"
-        className="tap-target"
+        className="c-save"
         disabled={!ready}
         aria-pressed={saved}
         aria-busy={pending}
         onClick={() => void toggleFavorite()}
-        style={{
-          border: "none",
-          background: "transparent",
-          cursor: ready ? "pointer" : "default",
-          color: colors.brown700,
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 300,
-          fontSize: 16,
-          opacity: ready ? 1 : 0.65
-        }}
       >
-        {saved ? `♥ ${t("saved")}` : `♡ ${t("save")}`}
+        <HeartGlyph filled={saved} />
+        {t(saved ? "saved" : "save")}
       </button>
-      {failed ? (
-        <span role="alert" style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, color: colors.brown700 }}>
-          {t("save_error")}
-        </span>
-      ) : null}
+      {failed ? <p role="alert" className="c-error c-save__error">{t("save_error")}</p> : null}
     </div>
   );
 }
 
-// Client loading fallback for the item detail body — a Suspense fallback must
-// render synchronously, so it can't use the async getTranslations(); a client
-// component using the useTranslations() hook localizes the placeholder instead.
 export function ItemBodyFallback() {
   const t = useTranslations("menu");
   return (
-    <div style={{ flex: 1, paddingTop: 8 }}>
-      <Eyebrow>{t("item_loading")}</Eyebrow>
+    <div className="c-late" aria-busy="true" style={{ paddingTop: 12 }}>
+      <p className="sr-only" role="status">{t("item_loading")}</p>
+      <span className="c-skel c-photo c-photo--item" />
+      <span className="c-skel" style={{ width: "70%", height: 32, marginTop: 18 }} />
+      <span className="c-skel" style={{ width: "40%", height: 18, marginTop: 12 }} />
     </div>
   );
 }

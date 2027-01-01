@@ -1,15 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../../src/api/hooks";
 import { useAuth } from "../../../../src/auth/provider";
-import { colors } from "../../../../src/design/tokens";
-import { Button } from "../../../../src/ui/Button";
-import { Eyebrow } from "../../../../src/ui/Eyebrow";
+import { FormError, OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
 import { OtpGrid } from "../../../../src/ui/OtpGrid";
-import { StepProgress } from "../../../../src/ui/StepProgress";
 
 // After OTP verify, ask the backend whether this Firebase identity already has
 // a member profile. Firebase verifies identity only; the Deriva-owned mapping
@@ -44,7 +42,6 @@ async function probeExistingMember(): Promise<ProbeResult> {
   return Promise.race([probe, timeout]);
 }
 
-// SMS verify — matches Paper artboard 24I-0.
 const LENGTH = 6;
 
 export default function VerifyOtpPage() {
@@ -54,14 +51,6 @@ export default function VerifyOtpPage() {
   const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(""));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState(42);
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown]);
-
   const code = digits.join("");
   const ready = code.length === LENGTH;
 
@@ -95,85 +84,38 @@ export default function VerifyOtpPage() {
     router.push("/ingresar/email");
   }
 
-  const mm = Math.floor(countdown / 60);
-  const ss = String(countdown % 60).padStart(2, "0");
-
   return (
-    <main style={{ flex: 1, padding: "max(24px, calc(env(safe-area-inset-top) + 16px)) 24px max(32px, calc(env(safe-area-inset-bottom) + 24px))", display: "flex", flexDirection: "column", gap: 32 }}>
-      <StepProgress current={2} total={4} backHref="/ingresar" />
-
-      <Eyebrow>Verificación · SMS</Eyebrow>
-
-      <h1
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 300,
-          fontSize: 36,
-          lineHeight: "42px",
-          letterSpacing: "-0.01em",
-          color: colors.ink900
+    <OnboardingScreen
+      backHref="/ingresar"
+      step="Paso 2 de 4"
+      title="Escribe el código"
+      intro="Te lo enviamos por SMS al número que ingresaste. Tiene 6 dígitos."
+    >
+      <form
+        className="c-form"
+        style={{ flex: 1, paddingTop: 24 }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready && !submitting) void onConfirm();
         }}
       >
-        Confirma con el código
-      </h1>
-
-      <OtpGrid
-        value={digits}
-        onChange={onOtpChange}
-        length={LENGTH}
-        error={Boolean(error)}
-        ariaLabel="Código de 6 dígitos enviado por SMS"
-        describedById={error ? "otp-error" : undefined}
-      />
-
-      {error && (
-        <div
-          id="otp-error"
-          role="alert"
-          style={{
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 11,
-            color: colors.errorBrown
-          }}
-        >
-          {error}
+        <OtpGrid
+          value={digits}
+          onChange={onOtpChange}
+          length={LENGTH}
+          error={Boolean(error)}
+          disabled={submitting}
+          ariaLabel="Código de 6 dígitos enviado por SMS"
+          describedById={error ? "otp-error" : undefined}
+        />
+        {error ? <FormError id="otp-error">{error}</FormError> : null}
+        <Link href="/ingresar" className="c-link" style={{ alignSelf: "flex-start" }}>No me llegó, pedir otro</Link>
+        <div className="c-actions">
+          <button type="submit" className="c-btn" disabled={!ready || submitting}>
+            {submitting ? "Verificando…" : "Confirmar"}
+          </button>
         </div>
-      )}
-
-      <div
-        style={{
-          fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-          fontWeight: 600,
-          fontSize: 10,
-          letterSpacing: "0.22em",
-          textTransform: "uppercase",
-          color: colors.inkMuted
-        }}
-      >
-        Enviado al +56 9 •• •• 4421
-      </div>
-
-      <div
-        style={{
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: 12,
-          color: colors.inkMuted
-        }}
-      >
-        Reenviar en {mm}:{ss}
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <Button
-          variant="primary"
-          onClick={onConfirm}
-          disabled={!ready ? "recoverable" : submitting ? "state" : false}
-        >
-          {submitting ? "Verificando…" : "Confirmar"}
-        </Button>
-      </div>
-    </main>
+      </form>
+    </OnboardingScreen>
   );
 }

@@ -1,11 +1,10 @@
 "use client";
 
-import { FestiveStackedLogo } from "../../../../src/ui/FestiveStackedLogo";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { readDraft, writeDraft } from "../../../../src/lib/onboardingDraft";
-import { colors } from "../../../../src/design/tokens";
-import { ArrowRight, ctaStyle, errorStyle } from "../../../../src/ui/cta";
+import { FormError, OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
+import { Input } from "../../../../src/ui/Input";
 
 // Optional email-capture step in phone-first signup. Slots between
 // /ingresar/verificar (phone OTP success) and /ingresar/preferencias.
@@ -46,190 +45,33 @@ export default function IngresarEmailPage() {
   }
 
   return (
-    <main
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        padding:
-          "max(48px, calc(env(safe-area-inset-top) + 24px)) 28px max(32px, calc(env(safe-area-inset-bottom) + 24px))",
-        maxWidth: 480,
-        width: "100%",
-        marginInline: "auto"
-      }}
+    <OnboardingScreen
+      step="Opcional"
+      title="¿Sumas tu email?"
+      intro="Queda como contacto de tu cuenta. Te enviaremos un enlace para confirmarlo."
     >
-      <FestiveStackedLogo height={50} />
-
-      <div
-        style={{
-          marginTop: 28,
-          alignSelf: "flex-start",
-          transform: "rotate(-3deg)",
-          backgroundColor: colors.brown700,
-          padding: "8px 14px 9px",
-          boxShadow: "3px 4px 0 rgba(94, 35, 15, 0.18)",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8
-        }}
-      >
-        <span
-          aria-hidden
-          style={{ width: 6, height: 6, borderRadius: "50%", backgroundColor: colors.beige100 }}
+      <form onSubmit={onContinue} noValidate className="c-form" style={{ flex: 1, paddingTop: 24 }}>
+        <Input
+          label="Tu email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="nombre@correo.cl"
+          value={email}
+          error={Boolean(error)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (error) setError(null);
+          }}
         />
-        <span
-          style={{
-            fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-            fontWeight: 600,
-            fontSize: 11,
-            letterSpacing: "0.18em",
-            color: colors.beige100,
-            textTransform: "uppercase"
-          }}
-        >
-          Paso 2 · Tu email
-        </span>
-      </div>
-
-      <h1
-        style={{
-          margin: "32px 0 0",
-          fontFamily: "var(--font-display), serif",
-          letterSpacing: "-0.025em"
-        }}
-      >
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 300,
-            fontSize: 64,
-            lineHeight: "64px",
-            color: colors.brown900
-          }}
-        >
-          Suma tu
-        </span>
-        <span
-          style={{
-            display: "block",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: 64,
-            lineHeight: "68px",
-            color: colors.green
-          }}
-        >
-          email.
-        </span>
-      </h1>
-
-      <p
-        style={{
-          margin: "20px 0 0",
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 400,
-          fontSize: 19,
-          lineHeight: "28px",
-          color: colors.brown900,
-          maxWidth: 320
-        }}
-      >
-        Para mandarte tu carta, tus rondas y el comprobante por sorbo.{" "}
-        <span style={{ color: colors.inkMuted }}>Lo verificamos por email en un toque.</span>
-      </p>
-
-      <form
-        onSubmit={onContinue}
-        style={{ marginTop: 36, display: "flex", flexDirection: "column", gap: 14 }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 16, height: 1, backgroundColor: colors.brown700 }} />
-          <span
-            style={{
-              fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-              fontWeight: 600,
-              fontSize: 10,
-              letterSpacing: "0.22em",
-              color: colors.brown900,
-              textTransform: "uppercase"
-            }}
-          >
-            Tu email
-          </span>
+        {error ? <FormError>{error}</FormError> : null}
+        <div className="c-actions">
+          <button type="submit" className="c-btn" disabled={email.trim().length === 0}>Continuar</button>
+          <button type="button" className="c-btn c-btn--outline" onClick={onSkip}>Ahora no</button>
+          <p className="c-soft c-small" style={{ textAlign: "center" }}>Puedes sumarlo después en Cuenta.</p>
         </div>
-        <div style={{ paddingBottom: 12, borderBottom: `1px solid ${colors.brown700}` }}>
-          <input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="tu@email.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            aria-invalid={Boolean(error)}
-            style={{
-              width: "100%",
-              border: "none",
-              outline: "none",
-              background: "transparent",
-              fontFamily: "var(--font-display), serif",
-              fontStyle: "italic",
-              fontWeight: 400,
-              fontSize: 24,
-              color: colors.brown900
-            }}
-          />
-        </div>
-        {error && (
-          <div role="alert" style={errorStyle}>
-            {error}
-          </div>
-        )}
-        <button
-          type="submit"
-          disabled={!EMAIL_RE.test(email.trim())}
-          style={{ ...ctaStyle(EMAIL_RE.test(email.trim())), marginTop: 8 }}
-        >
-          <span>Continuar</span>
-          <ArrowRight />
-        </button>
       </form>
-
-      <div style={{ marginTop: "auto", paddingTop: 36, textAlign: "center" }}>
-        <button type="button" onClick={onSkip} style={skipButtonStyle}>
-          Saltar por ahora
-        </button>
-        <p style={skipExplainerStyle}>Puedes sumarlo después en Estudio.</p>
-      </div>
-    </main>
+    </OnboardingScreen>
   );
 }
-
-const skipButtonStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "none",
-  cursor: "pointer",
-  fontFamily: "var(--font-tracked), 'Poppins', sans-serif",
-  fontWeight: 600,
-  fontSize: 11,
-  letterSpacing: "0.22em",
-  textTransform: "uppercase",
-  color: colors.inkMuted,
-  textDecoration: "underline",
-  textUnderlineOffset: 3
-};
-
-const skipExplainerStyle: React.CSSProperties = {
-  marginTop: 6,
-  fontFamily: "var(--font-display), serif",
-  fontStyle: "italic",
-  fontSize: 13,
-  color: colors.inkMuted,
-  maxWidth: 280,
-  marginInline: "auto",
-  textAlign: "center"
-};

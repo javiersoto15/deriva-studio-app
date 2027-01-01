@@ -12,7 +12,6 @@ import { ReceiptClaimForm, type ReceiptClaimFormLabels } from "../../app/(compan
 import { ReviewSubmissionForm, type ReviewSubmissionLabels } from "../../app/(companion)/feedback/_components/ReviewSubmissionForm";
 import { collectAvailableAuthorCoffees, collectMenuPromotions, dailySelectionIndex } from "../../src/companion/menu-discovery";
 import { offerShape } from "../../src/api/offer-variants";
-import { colors } from "../../src/design/tokens";
 import type { Locale } from "../../src/i18n/locale";
 
 // Usage: npm run render:companion-fixtures -- <es|en|pt-BR> <menu-fixture.json> [output.html]
@@ -159,12 +158,11 @@ const fixtureBody = createElement(
 const screens = createElement(NextIntlClientProvider, { locale, messages, children: fixtureBody });
 const html = renderToStaticMarkup(screens);
 const css = `
-  :root { --font-display: 'Cormorant Garamond', Georgia, serif; --font-tracked: 'Poppins', Arial, sans-serif; --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace; }
+  ${readFileSync(`${process.cwd()}/src/design/companion.css`, "utf8")}
   * { box-sizing: border-box; }
-  body { margin: 0; background: ${colors.beige100}; color: ${colors.ink900}; font-family: var(--font-tracked); }
-  .fixture-shell { width: 100%; max-width: 760px; margin: 0 auto; min-height: 100vh; background: #fffdf9; }
-  .fixture-screen { min-height: 740px; padding: 24px 16px 40px; border-bottom: 8px solid ${colors.beige200}; }
-  .fixture-heading { margin: 0 0 16px; font: italic 300 34px/1.1 var(--font-display); color: ${colors.brown900}; }
+  body { margin: 0; background: #f6f0e6; }
+  .fixture-screen { min-height: 740px; max-width: 520px; margin: 0 auto; padding: 24px 20px 40px; border-bottom: 8px solid #e7d7bd; }
+  .fixture-heading { margin: 0 0 16px; font-size: 20px; }
 `;
-writeFileSync(outputPath, `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deriva companion fixture</title><style>${css}</style></head><body>${html}</body></html>`, "utf8");
+writeFileSync(outputPath, `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deriva companion fixture</title><style>${css}</style></head><body class="cmp">${html}</body></html>`, "utf8");
 process.stdout.write(`${outputPath}\n`);

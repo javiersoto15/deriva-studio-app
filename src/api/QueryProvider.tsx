@@ -104,8 +104,8 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
   if (status === 410) {
     push({
       variant: "warn",
-      line: "CÓDIGO VENCIDO",
-      italic: "Vuelve a abrirlo desde tu Cartera."
+      line: "Este código venció.",
+      italic: "Genera otro desde Puntos."
     });
     return;
   }
@@ -124,7 +124,7 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     const bodyMsg = extractMessage(error);
     push({
       variant: "warn",
-      line: "CONFLICTO",
+      line: "No pudimos guardar el cambio.",
       italic: bodyMsg ?? "Inténtalo otra vez."
     });
     return;
@@ -134,8 +134,8 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     // Network / offline / unknown
     push({
       variant: "warn",
-      line: "SIN CONEXIÓN",
-      italic: "Revisamos tu conexión."
+      line: "Sin conexión.",
+      italic: "Revisa tu internet."
     });
     return;
   }
@@ -143,7 +143,7 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
   // 404, 5xx and every other 4xx — the generic interruption surface.
   push({
     variant: "error",
-    line: "ALGO SE INTERRUMPIÓ",
+    line: "Algo falló de nuestro lado.",
     italic: "Inténtalo en un momento."
   });
 }

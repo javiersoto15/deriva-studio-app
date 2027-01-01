@@ -3,11 +3,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { parseIdentityConflict, useAddEmail, type IdentityConflict } from "../api/hooks";
 import { setEmailVerificationReturn } from "../lib/emailVerificationReturn";
-import { colors } from "../design/tokens";
-import { Button } from "./Button";
 import { Input } from "./Input";
 import { Sheet } from "./Sheet";
-import { ghostLinkStyle, PosterHead } from "./sheet-atoms";
 
 // Add or change the member's email. Wires POST /me/email and handles the
 // canonical 409 IdentityConflict body inline per the email_taken Paper mock
@@ -65,111 +62,41 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
     }
   }
 
-  // Conflict resolution surface — matches Paper artboard 47H-1.
   if (state.kind === "conflict") {
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="Conflicto al sumar email"
-        eyebrow="Email · Conflicto"
+        title="Este email ya tiene cuenta"
         footer={
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Button
-              variant="primary"
-              onClick={() => {
-                // TODO(auth): wire email-link sign-in when AuthProvider grows
-                // signInWithEmailLink. For now, surface the recommended action
-                // by closing the sheet so the user can use the email path on
-                // /ingresar (once it ships).
-                onClose();
-              }}
-            >
-              Iniciar sesión con email
-            </Button>
-            <button
-              type="button"
-              onClick={() => setState({ kind: "idle" })}
-              className="tap-target"
-              style={ghostLinkStyle}
-            >
-              Usar otro email
-            </button>
-          </div>
+          <>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Usar otro email</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Cerrar</button>
+          </>
         }
       >
-        <PosterHead lead="Este email" accent="ya tiene cuenta." />
-        <p
-          style={{
-            margin: "20px 0 0",
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontWeight: 400,
-            fontSize: 17,
-            lineHeight: "24px",
-            color: colors.ink900,
-            maxWidth: 300
-          }}
-        >
-          {state.body.message}{" "}
-          <span style={{ color: colors.inkMuted }}>O usa otro email aquí.</span>
-        </p>
-        <div style={{ marginTop: 28 }}>
-          <Input
-            label="Email en conflicto"
-            value={state.email}
-            readOnly
-            style={{
-              fontFamily: "var(--font-display), serif",
-              fontStyle: "italic",
-              fontSize: 20,
-              textDecoration: "line-through",
-              textDecorationColor: "rgba(94,35,15,0.4)",
-              color: colors.inkMuted
-            }}
-          />
-        </div>
+        <p className="c-soft">{state.body.message}</p>
+        <p style={{ fontWeight: 700 }}>{state.email}</p>
       </Sheet>
     );
   }
 
-  // Success state — verification link queued.
   if (state.kind === "queued") {
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="Email enviado"
-        eyebrow="Email · Pendiente de verificar"
-        footer={
-          <Button variant="primary" onClick={onClose}>
-            Listo
-          </Button>
-        }
+        title="Revisa tu correo"
+        footer={<button type="button" className="c-btn" onClick={onClose}>Listo</button>}
       >
-        <PosterHead lead="Revisa tu" accent="bandeja." />
-        <p
-          style={{
-            margin: "20px 0 0",
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontWeight: 400,
-            fontSize: 17,
-            lineHeight: "24px",
-            color: colors.ink900,
-            maxWidth: 320
-          }}
-        >
-          Te mandamos un enlace a <span style={{ color: colors.brown700 }}>{state.email}</span>.{" "}
-          <span style={{ color: colors.inkMuted }}>
-            Toca el enlace para confirmar; queda enlazado a tu cuenta.
-          </span>
+        <p className="c-soft">
+          Te enviamos un enlace a <strong style={{ color: "var(--c-ink)" }}>{state.email}</strong>. Ábrelo para confirmar tu email.
         </p>
+        <p className="c-soft">Si no lo ves, revisa la carpeta de spam.</p>
       </Sheet>
     );
   }
 
-  // Idle / submitting form.
   const validEmail = EMAIL_RE.test(email.trim());
   const submitting = state.kind === "submitting";
 
@@ -177,69 +104,25 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
     <Sheet
       open={open}
       onClose={onClose}
-      ariaLabel="Sumar tu email"
-      eyebrow="Sumar tu email"
+      title={initialEmail ? "Cambia tu email" : "Suma tu email"}
       footer={
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!validEmail ? "recoverable" : submitting ? "state" : false}
-            onClick={(e) => {
-              // Sheet form lives outside Button — forward the click into the
-              // form's submit path so disabled/recoverable styling stays in
-              // sync with the validation predicate.
-              const form = (e.currentTarget as HTMLButtonElement).closest("form");
-              form?.requestSubmit();
-            }}
-          >
-            {submitting ? "Enviando…" : "Mándame el enlace"}
-          </Button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tap-target"
-            style={ghostLinkStyle}
-          >
-            Ahora no
-          </button>
-        </div>
+        <button type="submit" form="email-sheet-form" className="c-btn" disabled={!validEmail || submitting}>
+          {submitting ? "Enviando…" : "Enviarme el enlace"}
+        </button>
       }
     >
-      <PosterHead lead="Tu email," accent="verificado." />
-      <p
-        style={{
-          margin: "20px 0 0",
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 400,
-          fontSize: 17,
-          lineHeight: "24px",
-          color: colors.ink900,
-          maxWidth: 300
-        }}
-      >
-        Te mandamos un enlace para confirmarlo.{" "}
-        <span style={{ color: colors.inkMuted }}>
-          Una vez verificado, llegan tus comprobantes y rondas.
-        </span>
-      </p>
-      <form onSubmit={onSubmit} style={{ marginTop: 28 }}>
+      <p className="c-soft">Te enviamos un enlace para confirmarlo.</p>
+      <form id="email-sheet-form" onSubmit={onSubmit}>
         <Input
           label="Tu email"
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="tu@email.com"
+          autoCapitalize="none"
+          placeholder="nombre@correo.cl"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(event) => setEmail(event.target.value)}
           disabled={submitting}
-          style={{
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontSize: 20,
-            color: colors.ink900
-          }}
         />
       </form>
     </Sheet>

@@ -5,7 +5,7 @@ import { QueryProvider } from "../../src/api/QueryProvider";
 import { CompanionLocaleProvider } from "../../src/i18n/CompanionLocaleProvider";
 import { AuthProvider } from "../../src/auth/provider";
 import { RequireAuth } from "../../src/auth/RequireAuth";
-import { colors } from "../../src/design/tokens";
+import { StartupGuard } from "../../src/companion/ui/StartupGuard";
 import { OfflineStrip } from "../../src/ui/OfflineStrip";
 import { PersistentTabBar } from "../../src/ui/PersistentTabBar";
 import { ServiceWorkerRegistrar } from "../../src/ui/ServiceWorkerRegistrar";
@@ -48,38 +48,20 @@ export default function CompanionLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <RequireAuth />
         </Suspense>
-        {/* Phase 2A.3 — Persistent offline strip (Recipe Rule 19). Rendered
-            above the skip-to-content link so it sits at the very top of the
-            companion body subtree. Self-mounts only when navigator.onLine flips. */}
-        <OfflineStrip />
-        <ServiceWorkerRegistrar />
-        {/* Skip-to-content — visually hidden until focused. Phase 1D D7. */}
-        <a href="#main-content" className="sr-only-focusable">
-          Saltar al contenido
-        </a>
-        <div
-          id="main-content"
-          className={`cmp ${bricolage.variable}`}
-          style={{
-            minHeight: "100dvh",
-            backgroundColor: colors.beige100,
-            color: colors.ink900,
-            display: "flex",
-            flexDirection: "column",
-            // Horizontal safe-area only — vertical insets are owned by each
-            // page's <main> so the page bg paints edge-to-edge into the notch
-            // and home-indicator zones (no body-bg leak as "shade stripes").
-            paddingLeft: "env(safe-area-inset-left)",
-            paddingRight: "env(safe-area-inset-right)"
-          }}
-        >
-          {children}
-          {/* Persistent tab bar — rendered at the layout level so it survives
-              client-side navigation between tabs (no unmount/remount flash).
-              Hides itself on routes that don't surface tabs (e.g. /codigo).
-              Wrapped in <Suspense> because it reads usePathname(), which is
-              dynamic; without the boundary, cacheComponents would mark the
-              entire layout as a Blocking Route and abort PPR. */}
+        <div className={`cmp ${bricolage.variable}`}>
+          <StartupGuard />
+          <OfflineStrip />
+          <ServiceWorkerRegistrar />
+          {/* Visually hidden until focused. */}
+          <a href="#main-content" className="sr-only-focusable">
+            Saltar al contenido
+          </a>
+          <div id="main-content" style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+            {children}
+          </div>
+          {/* At layout level so it survives navigation between tabs. It reads
+              usePathname(), which needs the Suspense boundary under
+              cacheComponents. */}
           <Suspense fallback={null}>
             <PersistentTabBar />
           </Suspense>

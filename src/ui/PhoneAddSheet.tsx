@@ -9,12 +9,10 @@ import {
   type LinkedProvider
 } from "../api/hooks";
 import { useAuth } from "../auth/provider";
-import { colors } from "../design/tokens";
-import { Button } from "./Button";
+import { formatLocalPhone } from "../lib/phone";
 import { Input } from "./Input";
 import { OtpGrid } from "./OtpGrid";
 import { Sheet } from "./Sheet";
-import { ghostLinkStyle, PosterHead } from "./sheet-atoms";
 
 // Add or change the member's phone. The new contract is two-step:
 //
@@ -140,232 +138,129 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
     }
   }
 
-  // ---- Conflict state (phone_taken / provider_taken / last_method).
   if (state.kind === "conflict") {
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="Conflicto al sumar teléfono"
-        eyebrow="Teléfono · Conflicto"
+        title="Este número ya tiene cuenta"
         footer={
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Button
-              variant="primary"
-              onClick={() => {
-                // TODO(auth): wire alternative-method sign-in once
-                // AuthProvider grows it. For now, close and let the user
-                // navigate to /ingresar.
-                onClose();
-              }}
-            >
-              Iniciar sesión con teléfono
-            </Button>
-            <button
-              type="button"
-              onClick={() => setState({ kind: "idle" })}
-              className="tap-target"
-              style={ghostLinkStyle}
-            >
-              Usar otro número
-            </button>
-          </div>
+          <>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Usar otro número</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Cerrar</button>
+          </>
         }
       >
-        <ConflictHead message={state.body.message} />
-        <div style={{ marginTop: 28 }}>
-          <Input
-            label="Número en conflicto"
-            value={formatPhonePretty(state.phone)}
-            readOnly
-            style={{
-              fontFamily: "var(--font-display), serif",
-              fontStyle: "italic",
-              fontSize: 20,
-              textDecoration: "line-through",
-              textDecorationColor: "rgba(94,35,15,0.4)",
-              color: colors.inkMuted
-            }}
-          />
-        </div>
+        <p className="c-soft">{state.body.message}</p>
+        <p className="c-num">{formatPhonePretty(state.phone)}</p>
       </Sheet>
     );
   }
 
-  // ---- Linked success — phone confirmed.
   if (state.kind === "linked") {
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="Teléfono verificado"
-        eyebrow="Teléfono · Verificado"
-        footer={
-          <Button variant="primary" onClick={onClose}>
-            Listo
-          </Button>
-        }
+        title="Teléfono confirmado"
+        footer={<button type="button" className="c-btn" onClick={onClose}>Listo</button>}
       >
-        <PosterHead lead="Listo." accent="Teléfono verificado." />
-        <p style={subheadStyle}>
-          {formatPhonePretty(state.provider.subject)}{" "}
-          <span style={{ color: colors.inkMuted }}>queda enlazado a tu cuenta.</span>
+        <p className="c-soft">
+          <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.provider.subject)}</span> quedó enlazado a tu cuenta.
         </p>
       </Sheet>
     );
   }
 
-  // ---- OTP grid (after Firebase code sent).
-  if (state.kind === "otp_input") {
+  if (state.kind === "otp_input" || state.kind === "confirming") {
+    const confirming = state.kind === "confirming";
+    const error = state.kind === "otp_input" ? state.error : null;
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="Confirma el código por SMS"
-        eyebrow="Teléfono · Confirma el código"
+        title="Escribe el código"
         footer={
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={otp.join("").length !== OTP_LENGTH ? "recoverable" : false}
-              onClick={(e) => {
-                const form = (e.currentTarget as HTMLButtonElement).closest("form");
-                form?.requestSubmit();
-              }}
-            >
-              Confirmar
-            </Button>
+          <>
             <button
-              type="button"
-              onClick={() => setState({ kind: "idle" })}
-              className="tap-target"
-              style={ghostLinkStyle}
+              type="submit"
+              form="phone-sheet-otp"
+              className="c-btn"
+              disabled={otp.join("").length !== OTP_LENGTH || confirming}
             >
+              {confirming ? "Confirmando…" : "Confirmar"}
+            </button>
+            <button type="button" className="c-btn c-btn--outline" disabled={confirming} onClick={() => setState({ kind: "idle" })}>
               Cambiar número
             </button>
-          </div>
+          </>
         }
       >
-        <PosterHead lead="Te llegó" accent="un código." />
-        <p style={subheadStyle}>
-          Enviado al <span style={{ color: colors.brown700 }}>{formatPhonePretty(state.phone)}</span>.{" "}
-          <span style={{ color: colors.inkMuted }}>Ingresa los 6 dígitos.</span>
+        <p className="c-soft">
+          Lo enviamos por SMS al <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.phone)}</span>.
         </p>
-        <form onSubmit={onSubmitOtp} style={{ marginTop: 28 }}>
-          <OtpGrid value={otp} onChange={setOtp} />
-          {state.error && (
-            <div role="alert" style={{ marginTop: 12, fontFamily: "var(--font-mono), monospace", fontSize: 11, color: colors.brown700 }}>
-              {state.error}
-            </div>
-          )}
+        <form id="phone-sheet-otp" onSubmit={onSubmitOtp} className="c-form">
+          <OtpGrid
+            value={otp}
+            onChange={(next) => {
+              setOtp(next);
+              if (state.kind === "otp_input" && state.error) setState({ ...state, error: null });
+            }}
+            error={Boolean(error)}
+            disabled={confirming}
+          />
+          {error ? <p role="alert" className="c-error">{error}</p> : null}
         </form>
       </Sheet>
     );
   }
 
-  // ---- Generic firebase error (recoverable) — show in idle frame.
   if (state.kind === "firebase_error") {
     return (
       <Sheet
         open={open}
         onClose={onClose}
-        ariaLabel="No pudimos sumar tu teléfono"
-        eyebrow="Teléfono · Algo se interrumpió"
+        title="No pudimos enviar el código"
         footer={
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Button variant="primary" onClick={() => setState({ kind: "idle" })}>
-              Inténtalo otra vez
-            </Button>
-            <button type="button" onClick={onClose} className="tap-target" style={ghostLinkStyle}>
-              Ahora no
-            </button>
-          </div>
+          <>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Intentar otra vez</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Ahora no</button>
+          </>
         }
       >
-        <PosterHead lead="Algo se" accent="interrumpió." />
-        <p style={subheadStyle}>
-          {state.message}{" "}
-          <span style={{ color: colors.inkMuted }}>Te mandamos un código de nuevo si lo pides.</span>
-        </p>
+        <p role="alert" className="c-soft">{state.message}</p>
       </Sheet>
     );
   }
 
-  // ---- Idle / preflighting form.
-  const valid = digits.length === 8;
-  const submitting = state.kind === "preflighting" || state.kind === "confirming";
+  const submitting = state.kind === "preflighting";
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      ariaLabel="Sumar tu teléfono"
-      eyebrow="Sumar tu teléfono"
+      title={initialPhone ? "Cambia tu teléfono" : "Suma tu teléfono"}
       footer={
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!valid ? "recoverable" : submitting ? "state" : false}
-            onClick={(e) => {
-              const form = (e.currentTarget as HTMLButtonElement).closest("form");
-              form?.requestSubmit();
-            }}
-          >
-            {submitting ? "Enviando…" : "Mándame el código"}
-          </Button>
-          <button type="button" onClick={onClose} className="tap-target" style={ghostLinkStyle}>
-            Ahora no
-          </button>
-        </div>
+        <button type="submit" form="phone-sheet-form" className="c-btn" disabled={digits.length !== 8 || submitting}>
+          {submitting ? "Enviando…" : "Enviarme el código"}
+        </button>
       }
     >
-      <PosterHead lead="Tu teléfono," accent="verificado." />
-      <p style={subheadStyle}>
-        Para que la barra te encuentre cuando llegues.{" "}
-        <span style={{ color: colors.inkMuted }}>Te mandamos un código por SMS.</span>
-      </p>
-      <form onSubmit={onSubmitPhone} style={{ marginTop: 28 }}>
+      <p className="c-soft">Con él te identificamos en la barra. Te enviamos un código por SMS.</p>
+      <form id="phone-sheet-form" onSubmit={onSubmitPhone}>
         <Input
-          label="Tu teléfono"
+          label="Número de teléfono"
+          mono
+          prefix="+56 9"
+          type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
-          placeholder="•••• ••••"
-          prefix="+56 9"
-          value={digits}
-          onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          placeholder="1234 5678"
+          value={formatLocalPhone(digits)}
+          onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 8))}
           disabled={submitting}
-          style={{
-            fontFamily: "var(--font-display), serif",
-            fontStyle: "italic",
-            fontSize: 20,
-            color: colors.ink900
-          }}
         />
       </form>
     </Sheet>
-  );
-}
-
-const subheadStyle: React.CSSProperties = {
-  margin: "20px 0 0",
-  fontFamily: "var(--font-display), serif",
-  fontStyle: "italic",
-  fontWeight: 400,
-  fontSize: 17,
-  lineHeight: "24px",
-  color: colors.ink900,
-  maxWidth: 320
-};
-
-function ConflictHead({ message }: { message: string }) {
-  return (
-    <>
-      <PosterHead lead="Este número" accent="ya tiene cuenta." />
-      <p style={subheadStyle}>
-        {message} <span style={{ color: colors.inkMuted }}>O usa otro número aquí.</span>
-      </p>
-    </>
   );
 }

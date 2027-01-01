@@ -1,13 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { colors } from "../../src/design/tokens";
-import { Button } from "../../src/ui/Button";
-import { Eyebrow } from "../../src/ui/Eyebrow";
 
-// Companion-level error boundary — catches anything thrown inside the
-// (companion) route group without nuking the root layout. Recipe Rule 20
-// (italic emotional anchor + Plex Mono retry caption) + Rule 8 eyebrow.
+// Catches anything thrown inside the app without losing the tab bar.
 export default function CompanionError({
   error,
   reset
@@ -15,56 +11,23 @@ export default function CompanionError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("status");
   useEffect(() => {
     console.error("[Deriva]", error);
   }, [error]);
 
   return (
-    <main
-      style={{
-        flex: 1,
-        padding: "48px 24px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 24,
-        minHeight: "100vh",
-        background: colors.beige100
-      }}
-    >
-      <Eyebrow>Error</Eyebrow>
-
-      <p
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-display), serif",
-          fontStyle: "italic",
-          fontWeight: 300,
-          fontSize: 36,
-          lineHeight: "42px",
-          letterSpacing: "-0.01em",
-          color: colors.ink900
-        }}
-      >
-        Algo se demoró más de lo que esperábamos.
-      </p>
-
-      <p
-        style={{
-          margin: 0,
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: 12,
-          lineHeight: "17px",
-          color: colors.inkMuted
-        }}
-      >
-        Inténtalo en un momento. Si persiste, recarga la página.
-      </p>
-
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <Button variant="primary" onClick={() => reset()}>
-          Volver a intentar
-        </Button>
-      </div>
-    </main>
+    <div className="c-ground">
+      <main className="c-screen c-screen--tabs">
+        <div className="c-state" role="alert">
+          <h1 className="c-h1">{t("error_title")}</h1>
+          <p className="c-soft">{t("error_body")}</p>
+        </div>
+        <div className="c-actions">
+          <button type="button" className="c-btn" onClick={() => reset()}>{t("retry")}</button>
+          <a href="/hoy" className="c-btn c-btn--outline">{t("go_today")}</a>
+        </div>
+      </main>
+    </div>
   );
 }

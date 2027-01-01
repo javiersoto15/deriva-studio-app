@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
-import { colors } from "../../../../src/design/tokens";
-import { Button } from "../../../../src/ui/Button";
+import { BackGlyph, ConfirmedGlyph } from "../../../../src/companion/ui/Glyphs";
 import { RatingScale } from "../../../../src/ui/RatingScale";
 
 export type ReviewSubmissionLabels = {
@@ -57,76 +56,77 @@ export function ReviewSubmissionForm({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <main style={{ flex: 1, padding: "calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 96px)", display: "flex", flexDirection: "column", gap: 24 }}>
-      {submitted ? (
-        <section aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <span style={eyebrowStyle}>{labels.submittedEyebrow}</span>
-          <h1 style={titleStyle}>{labels.submittedTitle}</h1>
-          <p style={bodyStyle}>{labels.pendingModeration}</p>
-          <Link href="/cartera" style={primaryLinkStyle}>{labels.backWallet}</Link>
-        </section>
-      ) : (
-        <>
-          <header style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-            <Link href="/actividad" style={headerLinkStyle}>{labels.backActivity}</Link>
-            <Link href="/cartera" style={headerLinkStyle}>{labels.skip}</Link>
-          </header>
-
-          <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={eyebrowStyle}>{labels.eyebrow}</span>
-            <h1 style={titleStyle}>{labels.title}</h1>
-            <p style={bodyStyle}>{labels.intro}</p>
+    <div className="c-ground">
+      <main className="c-screen c-screen--tabs">
+        {submitted ? (
+          <section aria-live="polite" className="c-state">
+            <p className="c-confirmed"><ConfirmedGlyph />{labels.submittedEyebrow}</p>
+            <h1 className="c-h1">{labels.submittedTitle}</h1>
+            <p className="c-soft">{labels.pendingModeration}</p>
+            <div className="c-actions"><Link href="/cartera" className="c-btn">{labels.backWallet}</Link></div>
           </section>
+        ) : (
+          <>
+            <header className="c-head">
+              <Link href="/actividad" className="c-back"><BackGlyph />{labels.backActivity}</Link>
+              <Link href="/cartera" className="c-link">{labels.skip}</Link>
+            </header>
 
-          <form onSubmit={onSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <label htmlFor="feedback-visit-date" style={eyebrowStyle}>{labels.visitDate}</label>
-              <input id="feedback-visit-date" type="date" required max={todayDate || undefined} value={visitDate} onChange={(event) => onVisitDateChange(event.target.value)} style={dateInputStyle} />
-            </div>
+            <h1 className="c-h1" style={{ paddingTop: 20 }}>{labels.title}</h1>
+            <p className="c-soft" style={{ paddingTop: 8 }}>{labels.intro}</p>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <span style={eyebrowStyle}>{labels.rating}</span>
-              <RatingScale value={rating} onChange={onRatingChange} ariaLabel={labels.ratingAria} optionLabels={labels.ratingOptionLabels} labels={[labels.ratingLow, labels.ratingHigh]} />
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <label htmlFor="feedback-body" style={eyebrowStyle}>{labels.bodyLabel}</label>
-              <textarea
-                id="feedback-body"
-                value={reviewBody}
-                onChange={(event) => onReviewBodyChange(event.target.value)}
-                placeholder={labels.bodyPlaceholder}
-                minLength={20}
-                maxLength={1200}
-                rows={5}
-                aria-describedby="feedback-body-hint feedback-body-count"
-                style={textareaStyle}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span id="feedback-body-hint" style={hintStyle}>{labels.bodyHint}</span>
-                <span id="feedback-body-count" aria-live="polite" style={countStyle}>{reviewBody.trim().length}/1200</span>
+            <form onSubmit={onSubmit} noValidate className="c-form" style={{ gap: 24, paddingTop: 24 }}>
+              <div className="c-field">
+                <span className="c-label">{labels.rating}</span>
+                <RatingScale
+                  value={rating}
+                  onChange={onRatingChange}
+                  ariaLabel={labels.ratingAria}
+                  optionLabels={labels.ratingOptionLabels}
+                  labels={[labels.ratingLow, labels.ratingHigh]}
+                />
               </div>
-            </div>
 
-            {errorText ? <p role="alert" style={errorStyle}>{errorText}</p> : null}
+              <div className="c-field">
+                <label htmlFor="feedback-body">{labels.bodyLabel}</label>
+                <textarea
+                  id="feedback-body"
+                  className="c-textarea"
+                  value={reviewBody}
+                  onChange={(event) => onReviewBodyChange(event.target.value)}
+                  placeholder={labels.bodyPlaceholder}
+                  minLength={20}
+                  maxLength={1200}
+                  rows={4}
+                  aria-describedby="feedback-body-hint feedback-body-count"
+                />
+                <div className="c-head c-soft c-small">
+                  <span id="feedback-body-hint">{labels.bodyHint}</span>
+                  <span id="feedback-body-count" className="c-num">{reviewBody.trim().length}/1200</span>
+                </div>
+              </div>
 
-            <Button type="submit" variant="primary" style={{ width: "100%" }} disabled={pending ? "state" : false}>
-              {pending ? labels.sending : labels.submit}
-            </Button>
-          </form>
-        </>
-      )}
-    </main>
+              <div className="c-field">
+                <label htmlFor="feedback-visit-date">{labels.visitDate}</label>
+                <div className="c-field__box">
+                  <input
+                    id="feedback-visit-date"
+                    className="c-field__input"
+                    type="date"
+                    required
+                    max={todayDate || undefined}
+                    value={visitDate}
+                    onChange={(event) => onVisitDateChange(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              {errorText ? <p role="alert" className="c-error">{errorText}</p> : null}
+              <button type="submit" className="c-btn" disabled={pending}>{pending ? labels.sending : labels.submit}</button>
+            </form>
+          </>
+        )}
+      </main>
+    </div>
   );
 }
-
-const headerLinkStyle: React.CSSProperties = { minHeight: 44, display: "inline-flex", alignItems: "center", fontFamily: "var(--font-display), serif", fontStyle: "italic", fontSize: 15, color: colors.brown700, textDecoration: "none" };
-const eyebrowStyle: React.CSSProperties = { fontFamily: "var(--font-tracked), sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: colors.inkMuted };
-const titleStyle: React.CSSProperties = { margin: 0, fontFamily: "var(--font-display), serif", fontStyle: "italic", fontWeight: 300, fontSize: 36, lineHeight: "42px", letterSpacing: "-0.01em", color: colors.ink900, overflowWrap: "anywhere" };
-const bodyStyle: React.CSSProperties = { margin: 0, fontFamily: "var(--font-tracked), sans-serif", fontSize: 14, lineHeight: "21px", color: colors.ink900 };
-const dateInputStyle: React.CSSProperties = { maxWidth: "100%", minHeight: 44, border: "none", borderBottom: `1px solid ${colors.hairline}`, borderRadius: 0, background: "transparent", color: colors.ink900, fontFamily: "var(--font-mono), monospace", fontSize: 14 };
-const textareaStyle: React.CSSProperties = { width: "100%", maxWidth: "100%", border: "none", borderBottom: `1px solid ${colors.hairline}`, borderRadius: 0, background: "transparent", color: colors.ink900, fontFamily: "var(--font-display), serif", fontSize: 17, lineHeight: "24px", padding: "8px 0", resize: "vertical", outlineOffset: 3 };
-const hintStyle: React.CSSProperties = { fontFamily: "var(--font-mono), monospace", fontSize: 10, lineHeight: "15px", color: colors.inkMuted };
-const countStyle: React.CSSProperties = { ...hintStyle, whiteSpace: "nowrap" };
-const errorStyle: React.CSSProperties = { margin: 0, fontFamily: "var(--font-tracked), sans-serif", fontSize: 13, lineHeight: "20px", color: colors.brown700 };
-const primaryLinkStyle: React.CSSProperties = { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 44, color: colors.brown700, fontFamily: "var(--font-tracked), sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", textDecoration: "none" };

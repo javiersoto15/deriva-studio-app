@@ -23,8 +23,10 @@
   "tabs": {
     "carta": "Menu",
     "codigo": "Code",
-    "cartera": "Wallet",
-    "estudio": "Studio"
+    "cartera": "Points",
+    "estudio": "Account",
+    "label": "Sections",
+    "hoy": "Today"
   },
   "menu": {
     "loading": "Loading menu",
@@ -52,14 +54,21 @@
     "offer_supplement": "Extra",
     "offer_controlled_selection": "The selection is made at the bar.",
     "saved": "Saved",
-    "save_error": "We could not update your saved items. Please try again."
+    "save_error": "We could not update your saved items. Please try again.",
+    "title": "Menu",
+    "favorites": "Favourites",
+    "soon": "Coming soon",
+    "empty": "The menu isn't published right now.",
+    "open_item": "See {name}",
+    "sections": "Menu sections",
+    "barista_note": "Barista's note"
   },
   "today": {
     "loading": "Loading today",
     "unavailable": "Unavailable",
     "unavailable_body": "We could not load the latest menu. Please try again.",
     "retry": "Try again",
-    "promotions": "Menu offers",
+    "promotions": "Offers",
     "promotions_empty": "There are no active offers right now.",
     "author_coffee": "Signature coffees",
     "author_empty": "No signature coffees are available right now.",
@@ -69,15 +78,21 @@
     "next_coffee": "Next coffee",
     "view_menu": "View in menu",
     "author_by": "By",
-    "author_coffee_item": "Signature coffee"
+    "author_coffee_item": "Signature coffee",
+    "hello": "Hi",
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "open_until": "Open until 21:00",
+    "closed_now": "Closed now"
   },
   "feedback": {
-    "back_activity": "← Activity",
+    "back_activity": "Activity",
     "skip": "Not now",
     "submitted_eyebrow": "Thank you for sharing",
     "submitted_title": "We received your feedback.",
     "pending_moderation": "We will review it before publishing.",
-    "back_wallet": "Back to your wallet",
+    "back_wallet": "Back to Points",
     "eyebrow": "Your visit",
     "title": "How was it?",
     "intro": "Your feedback helps us take care of every detail.",
@@ -99,7 +114,15 @@
     "submit": "Send feedback"
   },
   "activity": {
-    "share_review": "Share feedback"
+    "share_review": "Share feedback",
+    "title": "Activity",
+    "back": "Points",
+    "loading": "Loading your activity",
+    "empty_title": "Your visits and rewards will show up here.",
+    "empty_body": "Keep your receipt: its transaction code adds your points.",
+    "add_visit": "Add a visit",
+    "missing_visit": "Missing a visit?",
+    "pending": "Pending"
   },
   "redemption": {
     "title": "Redeem",
@@ -139,18 +162,18 @@
     "will_have": "You'll have left"
   },
   "receiptClaim": {
-    "wallet": "Wallet",
+    "wallet": "Points",
     "eyebrow": "Past visit",
-    "title": "Add a visit.",
-    "intro": "Enter the transaction code printed on your receipt. We will verify the purchase with SumUp and, if it meets the requirements, add your points automatically.",
+    "title": "Add a visit",
+    "intro": "Enter the transaction code from your receipt. If the purchase qualifies, you earn 1 point for every $100 CLP.",
     "code_label": "Transaction code",
-    "verification_note": "Only successful and recent transactions qualify. Tips and refunded amounts do not earn points.",
+    "verification_note": "You have 7 days from the purchase. Tips and refunded amounts don't count.",
     "verifying": "Verifying…",
     "submit": "Verify and add points",
     "verified_eyebrow": "Transaction verified",
     "verified_title": "Your visit is in your activity.",
     "verified_body": "SumUp confirmed the transaction and the points were added to your account.",
-    "view_activity": "View activity →",
+    "view_activity": "See activity",
     "another_code": "Verify another code",
     "error_empty": "Enter the transaction code.",
     "error_refund": "This purchase includes a refunded amount and cannot earn points for that amount.",
@@ -166,6 +189,72 @@
     "error_verifier": "We could not verify this transaction with SumUp. Please try again shortly.",
     "error_unavailable": "Verification is paused. Please try again later.",
     "error_generic": "We could not process this code. Please try again.",
-    "add_visit": "Add visit"
+    "add_visit": "Add visit",
+    "view_points": "See my points",
+    "new_balance": "You now have {points} points.",
+    "receipt": "Receipt {code}",
+    "example_title": "Where to find it on your receipt",
+    "example_row": "Transacción"
+  },
+  "status": {
+    "offline_strip": "You're offline. This is the last thing you loaded.",
+    "dismiss": "Dismiss",
+    "offline_title": "You're offline.",
+    "offline_body": "Check your connection and try again.",
+    "failed_title": "We couldn't load this.",
+    "failed_body": "The problem is on our side. Try again in a moment.",
+    "retry": "Try again",
+    "error_title": "Something broke while opening this screen.",
+    "error_body": "Try again in a moment.",
+    "go_today": "Go to Today",
+    "missing_title": "We couldn't find this page.",
+    "missing_body": "The link may have changed."
+  },
+  "points": {
+    "title": "Points",
+    "unit": "{count, plural, one {point} other {points}}",
+    "all_reached": "You can already redeem every reward.",
+    "distance": "{points, plural, one {1 point} other {{shown} points}} to your next reward",
+    "missing": "{points, plural, one {1 to go} other {{shown} to go}}",
+    "redeem": "Redeem",
+    "redeem_named": "Redeem {name}",
+    "add_visit": "Add a visit",
+    "activity": "See activity",
+    "rule": "You earn 1 point for every $100 CLP. You have 7 days from the purchase to enter your receipt.",
+    "how": "How it works",
+    "rewards": "Rewards",
+    "no_rewards": "No rewards are available right now.",
+    "loading": "Loading your points",
+    "see": "See my points",
+    "available": "{count, plural, one {You have 1 reward to redeem} other {You have {count} rewards to redeem}}"
+  },
+  "memberCode": {
+    "title": "Your code",
+    "intro": "Show it at the bar so we know it's you.",
+    "close": "Close",
+    "qr": "QR code for your account",
+    "dictate": "Or read out this number",
+    "renews": "Renews in",
+    "renew": "Renew code",
+    "loading": "Getting your code ready…",
+    "not_points": "This code identifies you. To earn points, enter the transaction code from your receipt.",
+    "add_visit": "Add a visit"
+  },
+  "favorites": {
+    "back": "Menu",
+    "title": "Your favourites",
+    "loading": "Loading your favourites",
+    "empty": "Nothing saved yet. Open something from the menu and tap Save.",
+    "open_menu": "Go to the menu",
+    "suggestions": "You might also like"
+  },
+  "origin": {
+    "country": "Country",
+    "region": "Region",
+    "producer": "Producer",
+    "variety": "Variety",
+    "process": "Process",
+    "method": "Method",
+    "barista_note": "Barista's note"
   }
 }

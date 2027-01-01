@@ -99,8 +99,8 @@ test("main item price comes from data.price_clp", () => {
       fromPrefix={messages["es-CL"].price_from}
     />
   );
-  assert.match(html, /Desde \$ 3\.990/);
-  assert.equal(itemPriceLabel(POUR_OVER_PRICE_CLP, origins, "Desde"), "Desde $ 3.990");
+  assert.match(html, /Desde \$3\.990/);
+  assert.equal(itemPriceLabel(POUR_OVER_PRICE_CLP, origins, "Desde"), "Desde $3.990");
 });
 
 // 2 — the render follows the backend fixture, so changing it changes the output.
@@ -113,7 +113,7 @@ test("changing the backend fixture price changes the rendered price", () => {
       fromPrefix={messages["es-CL"].price_from}
     />
   );
-  assert.match(html, /Desde \$ 4\.290/);
+  assert.match(html, /Desde \$4\.290/);
   assert.doesNotMatch(html, /3\.990/);
 });
 
@@ -121,7 +121,7 @@ test("changing the backend fixture price changes the rendered price", () => {
 test("each origin displays its own backend price", () => {
   const html = renderList();
   for (const origin of renderableOrigins(origins)) {
-    const formatted = `$ ${(origin.price_clp as number).toLocaleString("es-CL")}`;
+    const formatted = `$${(origin.price_clp as number).toLocaleString("es-CL")}`;
     assert.ok(html.includes(formatted), `expected ${origin.id} price ${formatted}`);
   }
   // Two different prices inside the same "Premium" tier would still both render.
@@ -130,8 +130,8 @@ test("each origin displays its own backend price", () => {
     { id: "b", name: "B", price_clp: 5490, tier: "premium", tier_label: "Premium", available: true }
   ];
   const mixedHtml = renderList({ origins: mixedTier });
-  assert.match(mixedHtml, /\$ 4\.890/);
-  assert.match(mixedHtml, /\$ 5\.490/);
+  assert.match(mixedHtml, /\$4\.890/);
+  assert.match(mixedHtml, /\$5\.490/);
 });
 
 // 4 — no production frontend file may carry the origin prices as literals.
@@ -243,7 +243,7 @@ test("missing origin options retain the ordinary item layout", () => {
       fromPrefix={messages["es-CL"].price_from}
     />
   );
-  assert.match(html, /\$ 3\.400/);
+  assert.match(html, /\$3\.400/);
   assert.doesNotMatch(html, /Desde/);
 
   // No backend price at all → no fabricated fallback.
@@ -265,7 +265,7 @@ test("Spanish, English and Portuguese starting-price labels work", () => {
     assert.equal(messages[locale as keyof typeof messages].price_from, prefix);
     assert.equal(
       itemPriceLabel(POUR_OVER_PRICE_CLP, origins, prefix),
-      `${prefix} $ 3.990`
+      `${prefix} $3.990`
     );
     // Origins section label + default marker are localized too.
     assert.ok(messages[locale as keyof typeof messages].origins);
@@ -288,13 +288,16 @@ test("long origin names do not break the mobile layout", () => {
   ];
   const html = renderList({ origins: long });
 
-  assert.match(html, /overflow-wrap:anywhere/);
-  assert.match(html, /min-width:0/);
-  assert.match(html, /white-space:nowrap/);
-  assert.match(html, /flex-shrink:0/);
-  assert.match(html, /justify-content:space-between/);
+  // The name and price share a row whose layout lives in companion.css.
+  assert.match(html, /class="c-item__head"><span class="c-item__name">Finca La Esperanza/);
+  const css = readFileSync("src/design/companion.css", "utf8");
+  const rule = (selector: string) => css.slice(css.indexOf(`\n${selector} {`)).split("}")[0];
+  assert.match(rule(".c-screen"), /overflow-wrap: anywhere/);
+  assert.match(rule(".c-item__head"), /justify-content: space-between/);
+  assert.match(rule(".c-item__head > :first-child"), /min-width: 0/);
+  assert.match(rule(".c-item__head .c-num"), /flex: none[^}]*white-space: nowrap/);
   // The price must not be inside the wrapping name span.
-  const priceIndex = html.indexOf("$ 4.890");
+  const priceIndex = html.indexOf("$4.890");
   const nameEnd = html.indexOf("</span>", html.indexOf("Finca La Esperanza"));
   assert.ok(nameEnd < priceIndex, "price lives in its own non-wrapping span");
 });
@@ -324,7 +327,7 @@ test("the live backend payload renders the full origin list", () => {
     />
   );
   // price_clp is 3990 in the fixture and 3990 is what renders — no derivation.
-  assert.ok(priceRow.includes(`$ ${live.price_clp.toLocaleString("es-CL")}`));
+  assert.ok(priceRow.includes(`$${live.price_clp.toLocaleString("es-CL")}`));
   assert.match(priceRow, /Desde/);
 
   const listHtml = renderList({ origins: options });
@@ -334,7 +337,7 @@ test("the live backend payload renders the full origin list", () => {
       `missing origin ${origin.id}`
     );
     assert.ok(
-      listHtml.includes(`$ ${(origin.price_clp as number).toLocaleString("es-CL")}`),
+      listHtml.includes(`$${(origin.price_clp as number).toLocaleString("es-CL")}`),
       `missing price for ${origin.id}`
     );
   }
