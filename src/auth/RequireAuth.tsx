@@ -12,7 +12,7 @@ import { useAuth } from "./provider";
 // flips to "anonymous".
 const PUBLIC_PREFIXES = ["/inicio", "/ingresar", "/verificar-email", "/offline"];
 
-function isPublicPath(pathname: string): boolean {
+export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );

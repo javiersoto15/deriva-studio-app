@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
+    if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_COMPANION_BUNDLED === "true") return;
     if (!("serviceWorker" in navigator)) return;
 
     const register = async () => {

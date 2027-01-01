@@ -1,5 +1,6 @@
 "use client";
 
+import { companionFetch } from "./companion-fetch";
 import { useEffect, useState } from "react";
 import { watchRedemption, type RedemptionStatus } from "../companion/redemption-status";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -117,17 +118,18 @@ export type ItemDetail = components["schemas"]["MenuItemView"];
 
 // ---- Helper for plain-fetch endpoints not yet migrated to openapi-fetch. ----
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
   const headers = new Headers(init?.headers);
   const authHeaders = await firebaseAuthHeaders();
   for (const [key, value] of Object.entries(authHeaders)) {
     headers.set(key, value);
   }
-  const res = await fetch(`${base}${path}`, { ...init, headers });
+  const res = await companionFetch(`${base}${path}`, { ...init, headers });
   if (!res.ok) {
     throw new Error(`${init?.method ?? "GET"} ${path} failed: ${res.status}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -542,7 +544,7 @@ export function useRedeemCampaignToken() {
     mutationFn: async (body) => {
       const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
       const authHeaders = await firebaseAuthHeaders();
-      const res = await fetch(`${base}/me/redeem-campaign-token`, {
+      const res = await companionFetch(`${base}/me/redeem-campaign-token`, {
         method: "POST",
         headers: { "content-type": "application/json", ...authHeaders },
         body: JSON.stringify(body)

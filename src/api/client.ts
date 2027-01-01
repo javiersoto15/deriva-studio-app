@@ -1,3 +1,4 @@
+import { companionFetch } from "./companion-fetch";
 import createClient, { type Middleware } from "openapi-fetch";
 import * as Sentry from "@sentry/nextjs";
 import { endSessionAndReturnToInicio } from "../auth/expire-session";
@@ -59,7 +60,7 @@ const authMiddleware: Middleware = {
   }
 };
 
-export const apiClient = createClient<paths>({ baseUrl });
+export const apiClient = createClient<paths>({ baseUrl, fetch: companionFetch });
 // Order matters: tracing first so the correlation ID is on every request even if
 // the auth step throws or short-circuits.
 apiClient.use(tracingMiddleware);

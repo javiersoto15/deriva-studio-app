@@ -1,29 +1,16 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-/**
- * Deriva Companion — native shell (Capacitor).
- *
- * Strategy: **livehost**. `server.url` points the WebView at the deployed
- * companion at https://app.derivastudio.cl, so the native shell inherits the
- * full Next.js 16 stack — middleware (host routing + CSP + path-aware 403),
- * Server Components, Cache Components, and host-aware manifest — instead of
- * trying to ship a static export that would lose all of those.
- *
- * Trade-off: livehost requires network for first paint and breaks pure-offline.
- * Serwist's precache handles the second-load shell; the /offline route covers
- * total disconnects.
- *
- * Bundle ID (`appId`) is permanent once the App Store / Play Store records
- * exist. Confirm before first `cap add ios` / `cap add android`.
- */
+// The opt-in bundled client runs locally. Retain the hosted shell for comparison
+// until both platforms have completed authenticated device acceptance.
+const bundled = process.env.COMPANION_BUNDLED === "1";
+
 const config: CapacitorConfig = {
   appId: "cl.derivastudio.companion",
   appName: "Deriva",
   // Capacitor copies webDir even with server.url. Never bundle the Next server.
-  webDir: "native-shell",
+  webDir: bundled ? "dist/companion" : "native-shell",
   server: {
-    url: "https://app.derivastudio.cl",
-    errorPath: "offline.html",
+    ...(bundled ? {} : { url: "https://app.derivastudio.cl", errorPath: "offline.html" }),
     // iOS WebView is HTTPS by default. Android needs explicit allowlist for the
     // production host (cleartext stays off; we never want HTTP).
     androidScheme: "https",
@@ -46,7 +33,7 @@ const config: CapacitorConfig = {
       // Show the launch storyboard until the WebView's first paint, then fade
       // out. We don't want to hold the splash long — livehost first-paint is
       // usually <1s on LTE.
-      launchShowDuration: 0,
+      launchShowDuration: 3000,
       launchAutoHide: true,
       backgroundColor: "#F4EDE6", // beige-100
       androidScaleType: "CENTER_CROP",

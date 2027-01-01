@@ -1,5 +1,7 @@
 "use client";
 
+import { companionFetch } from "../../../../src/api/companion-fetch";
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -94,7 +96,7 @@ export default function ConsentPage() {
       // and send everything in one envelope. Backend's Onboarding flow honors
       // profile.Name when set and persists profile.Preferences via insertMemberTx.
       const draft = readDraft();
-      const res = await fetch(`${base}/members`, {
+      const res = await companionFetch(`${base}/members`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
