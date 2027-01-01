@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { QueryProvider } from "../../src/api/QueryProvider";
 import { CompanionLocaleProvider } from "../../src/i18n/CompanionLocaleProvider";
@@ -10,6 +11,13 @@ import { PersistentTabBar } from "../../src/ui/PersistentTabBar";
 import { ServiceWorkerRegistrar } from "../../src/ui/ServiceWorkerRegistrar";
 import { Toaster } from "../../src/ui/Toaster";
 import "../../src/design/tokens.css";
+import "../../src/design/companion.css";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap"
+});
 
 // Phase 1E — companion routes are private (signed-in only) so search engines
 // must not index them. The host-aware robots.ts already disallows app.* hosts;
@@ -51,6 +59,7 @@ export default function CompanionLayout({ children }: { children: ReactNode }) {
         </a>
         <div
           id="main-content"
+          className={`cmp ${bricolage.variable}`}
           style={{
             minHeight: "100dvh",
             backgroundColor: colors.beige100,
