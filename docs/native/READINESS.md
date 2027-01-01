@@ -1,6 +1,6 @@
 # Companion mobile readiness • 31 December 2026
 
-Integration checked at web f28f722 and Go d4c1b9c. This is a source and
+Integration checked at web 368d75c and Go d4c1b9c. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -64,12 +64,23 @@ remain unverified.
 
 ## Evidence for this branch
 
-Typecheck, 470 tests and the Next production build passed. The unsigned
+Typecheck, 480 tests and the Next production build passed. The unsigned
 iPhone 17 simulator app and API 36 Android debug APK launched the redesigned
 welcome screen. Android also opened sign-in with Wi-Fi and data disabled.
-The packages matched the local JavaScript, CSS and HTML byte for byte.
+Legal links were visible offline on API 36. The phone keyboard left the input and send action visible. Back dismissed the keyboard, then returned to welcome. The packages matched the local JavaScript, CSS and HTML byte for byte.
 Neither packaged configuration had a hosted startup URL. No authenticated
 device purchase, provider challenge or actual debit was attempted.
+
+The manager console request client and form serializer ran against the Go
+API on loopback with local test identities and in-memory storage. All four
+reads returned 401 when signed out, 403 for staff and 200 for manager and
+owner. Reward creation with translations, price-only PATCH, deactivation,
+member deletion submission, queue readback and withdrawal passed. This
+exercise replaced Firebase identity only and did not exercise browser CORS.
+
+The eligibility view uses localized menu names. Bakery and event selectors
+lack matching sections, so the app directs members to ask at the counter.
+Confirm the intended catalog mapping before replacing that fallback.
 
 The StageShow walkthroughs have written steps and reduced-motion states.
 See [rehearsal notes](../../src/companion/stageshow/REHEARSAL.md) for
