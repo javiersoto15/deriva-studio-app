@@ -1,10 +1,11 @@
 // Draws the native launch artwork from the brand vectors, so both shells open on
-// the same dark ground and cream lockup as the first Companion screen.
+// the same dark ground and cream lockup as the first Companion screen. Also draws
+// the iPhone icons, for the app and the installed PWA, to match the other icons.
 // Run: npx tsx --tsconfig tsconfig.test.json scripts/native-launch.tsx
 import { writeFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
-import { ISOTIPO_PATHS } from "../src/brand/isotipo";
+import { ISOTIPO_PATHS, isotipoSvgMarkup } from "../src/brand/isotipo";
 import { SUBLINE, WORDMARK } from "../src/brand/wordmark";
 import { StackedLogo } from "../src/ui/StackedLogo";
 
@@ -56,5 +57,20 @@ function android() {
   ]));
 }
 
+/** Green on white with the mark at 72% of the height, like companion-192 and -512. iOS rounds the corners. */
+async function icon(size: number, file: string) {
+  const mark = Math.round(size * 0.752);
+  const svg = isotipoSvgMarkup({ color: "#00311F", festive: false });
+  const drawn = await sharp(Buffer.from(svg), { density: 300 }).resize(mark, mark).png().toBuffer();
+  // No alpha channel: App Store Connect rejects app icons that have one.
+  await sharp({ create: { width: size, height: size, channels: 3, background: "#FFFFFF" } })
+    .composite([{ input: drawn, gravity: "centre" }])
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toFile(file);
+}
+
 android();
 void ios();
+void icon(1024, "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png");
+void icon(180, "public/brand/companion-180.png");
