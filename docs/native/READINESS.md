@@ -1,6 +1,6 @@
 # Companion mobile readiness • 1 January 2027
 
-Integration includes the de3855b visual handoff and Go ef16a30. This is a source and
+Integration includes the f82255b visual handoff and Go ef16a30. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -81,6 +81,13 @@ Fresh iPhone 17 simulator and Android API 36 emulator launch captures
 showed the Deriva lockup and mark respectively. The Android offline notice
 kept light text on a dark background through the welcome screen. The older
 Android launch drawable was compiled but has no API 30 device check.
+
+Clean installations on the iPhone 17 simulator and Android API 36
+emulator showed the green Deriva mark on both home screens and launched
+to the welcome screen. Both packages include the 180 px touch icon.
+The Companion manifest advertises the maskable 512 px icon separately.
+The public and admin manifests keep their existing icon sets. A physical
+device PWA installation remains unverified.
 
 The manager console request client and form serializer ran against the Go
 API on loopback with local test identities and in-memory storage. All four

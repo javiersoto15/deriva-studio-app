@@ -28,8 +28,10 @@ Use `npx cap open ios` or `npx cap open android` for device testing.
 ## Launch artwork
 
 Regenerate the native launch images after approved brand vector changes with
-`npx tsx --tsconfig tsconfig.test.json scripts/native-launch.tsx`. The iOS
-storyboard and Android through API 30 use the stacked lockup. Android 12+
+`npx tsx --tsconfig tsconfig.test.json scripts/native-launch.tsx`. This also
+regenerates the opaque 1024 px iOS app icon and the 180 px Companion
+touch icon used by the PWA and bundled HTML. The iOS storyboard and
+Android through API 30 use the stacked lockup. Android 12+
 uses the mark within the system splash mask. Keep the native window, splash
 and pre-render HTML backgrounds aligned with the dark header (#2A1B13).
 Use a fresh simulator installation to avoid the iOS launch image cache.
