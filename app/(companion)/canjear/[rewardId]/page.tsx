@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useMyRewards, usePointsBalance, useRedemptionToken } from "../../../../src/api/hooks";
+import { RewardTermsChanged, type RewardDetailed, useMyRewards, usePointsBalance, useRedemptionToken } from "../../../../src/api/hooks";
 import { activeRedemption } from "../../../../src/companion/redemption";
 import { redemptionState } from "../../../../src/companion/redemption-state";
 import { RedemptionScreen } from "../../../../src/companion/redemption-ui/RedemptionScreen";
@@ -21,12 +21,15 @@ export default function CanjearPage() {
   const router = useRouter();
   const rewardId = useParams<{ rewardId: string }>()?.rewardId ?? "";
   const rewardsQuery = useMyRewards(useActiveBackendLocale());
-  const reward = rewardsQuery.data?.rewards.find((r) => r.id === rewardId);
+  const current = rewardsQuery.data?.rewards.find((r) => r.id === rewardId);
 
   // Stays on once the member starts: after the debit the reward turns
   // unaffordable, and the status must keep being read.
-  const [started, setStarted] = useState(false);
-  const tokenQuery = useRedemptionToken(rewardId, started);
+  const [snapshot, setSnapshot] = useState<RewardDetailed | null>(null);
+  const confirmed = snapshot?.id === rewardId ? snapshot : null;
+  const started = confirmed !== null;
+  const reward = confirmed ?? current;
+  const tokenQuery = useRedemptionToken(rewardId, confirmed);
   const token = tokenQuery.data;
   // The hook hides the code once it closes, so remember when it expired.
   const [expiresAt, setExpiresAt] = useState<string>();
@@ -49,7 +52,7 @@ export default function CanjearPage() {
     paused: started ? tokenQuery.isPaused : rewardsQuery.isPaused
   });
 
-  const leave = state.kind === "leave";
+  const leave = state.kind === "leave" || tokenQuery.error instanceof RewardTermsChanged;
   useEffect(() => {
     if (leave) router.replace("/cartera");
   }, [leave, router]);
@@ -82,7 +85,7 @@ export default function CanjearPage() {
           ? balance.data.available_points
           : null
       }
-      onStart={() => setStarted(true)}
+      onStart={() => { if (current?.available) setSnapshot(current); }}
       onRetry={retry}
     />
   );

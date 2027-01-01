@@ -4,6 +4,196 @@
  */
 
 export interface paths {
+    "/admin/account-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List pending requests oldest first for managers and owners */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending manual review */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: (components["schemas"]["AccountDeletionRequest"] & {
+                                member_id: string;
+                            })[];
+                            total: number;
+                            limit: number;
+                            offset: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Requests unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/account-deletion/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw my specific pending request */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Withdrawn */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Requests unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/account-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read my pending deletion request */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current request. Only GET can return a null request. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["AccountDeletionRequest"] | null;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Requests unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Request manual account deletion review (idempotent) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current request. Only GET can return a null request. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["AccountDeletionRequest"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Requests unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1111,7 +1301,7 @@ export interface paths {
         put?: never;
         /**
          * Issue a reward redemption token
-         * @description Claims an affordable item reward by returning an HMAC-signed 60-second reward token and an authoritative four-character short code for staff manual fallback. The reward is marked redeemed only after staff consumes the token through /staff/redemptions.
+         * @description Claims an active, affordable item reward by returning an HMAC-signed 60-second reward token and an authoritative four-character short code for staff manual fallback. The expected points cost, item quantity, eligible section and item IDs must match the current reward. The reward is marked redeemed only after staff consumes the token through /staff/redemptions.
          */
         post: {
             parameters: {
@@ -1122,7 +1312,20 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Section from the displayed reward. Omission means no section. */
+                        expected_eligible_section?: string;
+                        /** @description Ordered IDs from the displayed reward. Omission means an empty list. */
+                        expected_eligible_item_ids?: string[];
+                        /** @description Points cost the member confirmed. */
+                        expected_points_cost: number;
+                        /** @description Item quantity the member confirmed. */
+                        expected_item_quantity: number;
+                    };
+                };
+            };
             responses: {
                 /** @description Reward redemption token. */
                 200: {
@@ -1137,6 +1340,15 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Reward cost, quantity or eligibility changed. Refresh the reward and ask the member to confirm the current terms. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 500: components["responses"]["InternalServerError"];
             };
         };
@@ -5295,8 +5507,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Admin rewards list
-         * @description P1 contract placeholder; currently returns 501 Not Implemented.
+         * List loyalty rewards
+         * @description Managers and owners can read the complete catalog, including inactive rewards and stored translations.
          */
         get: {
             parameters: {
@@ -5307,15 +5519,24 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description Reward catalog, ordered by points cost and ID. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminRewardsResponse"];
+                    };
+                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                500: components["responses"]["InternalServerError"];
             };
         };
         put?: never;
         /**
-         * Create a reward
-         * @description P1 contract placeholder; currently returns 501 Not Implemented.
+         * Create an item reward
+         * @description Managers and owners create an audited reward with a server-generated ID.
          */
         post: {
             parameters: {
@@ -5326,13 +5547,23 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["RewardInput"];
+                    "application/json": components["schemas"]["RewardCreateInput"];
                 };
             };
             responses: {
+                /** @description Created reward. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReward"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                500: components["responses"]["InternalServerError"];
             };
         };
         delete?: never;
@@ -5352,8 +5583,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a reward
-         * @description P1 contract placeholder; currently returns 501 Not Implemented.
+         * Deactivate an item reward
+         * @description Managers and owners can deactivate a reward. Deactivation preserves the row and redemption history and immediately prevents issuance and redemption while inactive. Repeated deactivation succeeds.
          */
         delete: {
             parameters: {
@@ -5366,16 +5597,24 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description Reward is inactive. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
             };
         };
         options?: never;
         head?: never;
         /**
-         * Update a reward
-         * @description P1 contract placeholder; currently returns 501 Not Implemented.
+         * Update an item reward
+         * @description Managers and owners can change supplied fields. Omitted fields and translations are preserved. Live unconsumed tokens block changes to points cost, item quantity and eligibility.
          */
         patch: {
             parameters: {
@@ -5392,9 +5631,21 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Updated reward. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReward"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
             };
         };
         trace?: never;
@@ -5446,8 +5697,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Admin analytics
-         * @description P1 contract placeholder; currently returns 501 Not Implemented.
+         * Read the loyalty overview
+         * @description Manager and owner access. All-time loyalty aggregates.
          */
         get: {
             parameters: {
@@ -5458,9 +5709,25 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description Loyalty overview. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminLoyaltyOverview"];
+                    };
+                };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Loyalty admin reads are not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -5479,21 +5746,43 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Admin receipt claim queue
-         * @description P1 contract placeholder; currently returns 501 Not Implemented. Existing missing-points endpoints remain available for compatibility.
+         * List receipt claims
+         * @description Manager and owner access. Sorted by creation time descending, then by claim ID descending.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Omit to list claims in all states. */
+                    state?: "pending" | "approved" | "rejected";
+                    limit?: number;
+                    offset?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
+                /** @description Page of receipt claim records with private fields omitted. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminReceiptClaimPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Loyalty admin reads are not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -6445,6 +6734,126 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminLoyaltyOverview: {
+            /**
+             * Format: int64
+             * @description Total stored member records.
+             */
+            members: number;
+            claims: {
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                approved: number;
+                /** Format: int64 */
+                rejected: number;
+            };
+            points: {
+                /**
+                 * Format: int64
+                 * @description Positive ledger credits qualifying as lifetime earned points. Manual adjustments are excluded.
+                 */
+                earned: number;
+                /**
+                 * Format: int64
+                 * @description Absolute total of reward redemption debits.
+                 */
+                redeemed: number;
+                /**
+                 * Format: int64
+                 * @description Absolute total of refund reversal debits applied to the ledger.
+                 */
+                reversed: number;
+            };
+            redemptions: {
+                /**
+                 * Format: int64
+                 * @description Completed loyalty reward redemptions, including zero-cost rewards.
+                 */
+                total: number;
+                /**
+                 * Format: int64
+                 * @description Completed redemptions with a positive points cost.
+                 */
+                paid: number;
+                /** Format: int64 */
+                zero_cost: number;
+            };
+            refund_flags: {
+                /**
+                 * Format: int64
+                 * @description Claims with stored refund reconciliation status review_required.
+                 */
+                review_required: number;
+                /**
+                 * Format: int64
+                 * @description Sum of outstanding flagged points in stored refund reconciliation records.
+                 */
+                flagged_points: number;
+            };
+        };
+        AdminReceiptClaimRow: {
+            id: string;
+            /** @enum {string} */
+            state: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            purchase_at: string;
+            amount_clp: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string;
+        };
+        AdminReceiptClaimPage: {
+            items: components["schemas"]["AdminReceiptClaimRow"][];
+            limit: number;
+            offset: number;
+            /** @description Number of claims matching the state filter, before pagination. */
+            total: number;
+        };
+        AdminRewardsResponse: {
+            rewards: components["schemas"]["AdminReward"][];
+            total: number;
+        };
+        AdminReward: {
+            id: string;
+            name: string;
+            points_cost: number;
+            /** @enum {string} */
+            reward_type: "item";
+            item_quantity: number;
+            eligible_section: string;
+            eligible_item_ids: string[];
+            active: boolean;
+            translations: {
+                "es-CL"?: components["schemas"]["RewardTranslation"];
+                en?: components["schemas"]["RewardTranslation"];
+                "pt-BR"?: components["schemas"]["RewardTranslation"];
+            };
+        };
+        RewardCreateInput: components["schemas"]["RewardInput"] & {
+            name: string;
+            points_cost: number;
+        };
+        RewardTranslation: {
+            name: string;
+            available_label: string;
+            locked_label_template: string;
+            expiry_label: string;
+        };
+        RewardTranslationInput: {
+            /** @description Required when first adding an English or Brazilian Portuguese translation. */
+            name?: string;
+            available_label?: string;
+            /** @description Includes a single %d placeholder for the points cost. */
+            locked_label_template?: string;
+            expiry_label?: string;
+        };
+        AccountDeletionRequest: {
+            id: string;
+            /** Format: date-time */
+            requested_at: string;
+        };
         HealthResponse: {
             /** @example ok */
             status: string;
@@ -6800,6 +7209,7 @@ export interface components {
             reward_type: "item";
             /** @description Number of eligible items this reward covers. */
             item_quantity: number;
+            eligible_section?: string;
             eligible_item_ids?: string[];
             available: boolean;
         };
@@ -8043,14 +8453,28 @@ export interface components {
             total_clp?: number;
         };
         RewardInput: {
+            /** @description Chilean Spanish display name. If es-CL translation name is also supplied, that name takes precedence. */
             name?: string;
             points_cost?: number;
-            /** @enum {string} */
-            reward_type?: "item";
-            item_quantity?: number;
+            /**
+             * @default item
+             * @enum {string}
+             */
+            reward_type: "item";
+            /** @default 1 */
+            item_quantity: number;
+            /** @description Eligibility section identifier. Use an empty string to clear it. */
             eligible_section?: string;
+            /** @description Existing menu item IDs. Use an empty array to clear them. */
             eligible_item_ids?: string[];
-            active?: boolean;
+            /** @default true */
+            active: boolean;
+            /** @description Stored localized copy. Each supplied locale is merged by field. Missing customer translations fall back to Chilean Spanish. */
+            translations?: {
+                "es-CL"?: components["schemas"]["RewardTranslationInput"];
+                en?: components["schemas"]["RewardTranslationInput"];
+                "pt-BR"?: components["schemas"]["RewardTranslationInput"];
+            };
         };
         FeedbackRequest: {
             rating: number;
