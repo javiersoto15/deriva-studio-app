@@ -44,7 +44,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         { src: "/icon", sizes: "any", type: "image/svg+xml", purpose: "any" },
         { src: "/brand/companion-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "/brand/companion-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: "/apple-icon.png", sizes: "180x180", type: "image/png", purpose: "any" }
+        // The mark stays inside the maskable safe zone, so Android need not shrink it.
+        { src: "/brand/companion-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/brand/companion-180.png", sizes: "180x180", type: "image/png", purpose: "any" }
       ]
     };
   }

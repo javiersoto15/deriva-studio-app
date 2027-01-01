@@ -27,6 +27,7 @@ export const metadata: Metadata = {
     default: "Tu Deriva",
     template: "%s · Deriva"
   },
+  icons: { icon: { url: "/icon", type: "image/svg+xml" }, apple: "/brand/companion-180.png" },
   robots: {
     index: false,
     follow: false,
