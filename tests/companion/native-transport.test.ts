@@ -35,3 +35,23 @@ test("a 204 response never contains a body", async () => {
   }));
   assert.equal(response.body, null);
 });
+
+import { redemptionTerms } from "../../src/api/redemption-terms";
+
+test("the confirmed offer reaches native issuance unchanged, including eligibility", async () => {
+  const offer = { points_cost: 600, item_quantity: 1, eligible_section: "espresso", eligible_item_ids: ["americano"] };
+  const body = redemptionTerms(offer);
+  offer.eligible_item_ids.push("latte");
+  const req = new Request(base + "/me/rewards/coffee/redemption-token", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const response = await nativeJSON(req, base, async options => {
+    assert.deepEqual(options.data, {
+      expected_points_cost: 600, expected_item_quantity: 1,
+      expected_eligible_section: "espresso", expected_eligible_item_ids: ["americano"]
+    });
+    return { status: 409, headers: {}, data: { message: "Changed" }, url: options.url };
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(redemptionTerms({ points_cost: 150, item_quantity: 1 }).expected_eligible_item_ids, []);
+});

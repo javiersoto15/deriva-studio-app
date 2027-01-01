@@ -1,5 +1,6 @@
 "use client";
 
+import { redemptionTerms } from "./redemption-terms";
 import { companionFetch } from "./companion-fetch";
 import { useEffect, useState } from "react";
 import { watchRedemption, type RedemptionStatus } from "../companion/redemption-status";
@@ -192,16 +193,28 @@ export function useMemberQrToken() {
 // Backend: wired. Reward redemption token (60s TTL).
 // `refetch` re-issues a new token; canonical response is { token, expires_at,
 // short_code } per the updated openapi.yaml (migration 007).
-export function useRedemptionToken(rewardId: string, enabled = true) {
+export class RewardTermsChanged extends Error {}
+
+export function useRedemptionToken(rewardId: string, confirmed: RewardDetailed | null) {
+  const enabled = confirmed !== null;
   const client = useQueryClient();
   const [result, setResult] = useState<{ issued: number; status: RedemptionStatus }>();
   const issuance = useQuery({
-    queryKey: ["me", "redemption-token", rewardId],
+    queryKey: ["me", "redemption-token", rewardId, confirmed && redemptionTerms(confirmed)],
+    retry: false,
     queryFn: async () => {
-      const { data, error } = await apiClient.POST(
+      if (!confirmed) throw new Error("Reward confirmation required");
+      const { data, error, response } = await apiClient.POST(
         "/me/rewards/{reward_id}/redemption-token",
-        { params: { path: { reward_id: rewardId } } }
+        {
+          params: { path: { reward_id: rewardId } },
+          body: redemptionTerms(confirmed)
+        }
       );
+      if (response.status === 409) {
+        void client.invalidateQueries({ queryKey: ["me", "rewards"] });
+        throw new RewardTermsChanged();
+      }
       if (error) throw error;
       return data;
     },

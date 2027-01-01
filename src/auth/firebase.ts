@@ -1,5 +1,5 @@
 import { type FirebaseApp, getApp, getApps, initializeApp } from "firebase/app";
-import { type Auth, connectAuthEmulator, getAuth } from "firebase/auth";
+import { type Auth, browserLocalPersistence, connectAuthEmulator, getAuth, initializeAuth } from "firebase/auth";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -59,7 +59,12 @@ export function getFirebaseApp(): FirebaseApp {
 }
 
 export function getFirebaseAuth(): Auth {
-  const auth = getAuth(getFirebaseApp());
+  // Native providers handle sign-in. WKWebView's custom origin cannot
+  // initialize the browser popup/redirect helper used by getAuth.
+  const app = getFirebaseApp();
+  const auth = process.env.NEXT_PUBLIC_COMPANION_BUNDLED === "true"
+    ? initializeAuth(app, { persistence: browserLocalPersistence })
+    : getAuth(app);
   if (USE_EMULATOR && !emulatorConnected) {
     if (isProduction) {
       // Hard refuse: production must never talk to an emulator.

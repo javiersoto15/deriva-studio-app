@@ -20,6 +20,7 @@ import VerifyEmail from "../app/(companion)/verificar-email/page";
 import { TodayScreen } from "../src/companion/screens/TodayScreen";
 import { santiagoDay } from "../src/lib/santiago";
 import Menu from "../app/(companion)/carta/page";
+import HowPointsWork from "../app/(companion)/cartera/como-funciona/page";
 import Wallet from "../app/(companion)/cartera/page";
 import Code from "../app/(companion)/codigo/page";
 import Account from "../app/(companion)/estudio/page";
@@ -65,6 +66,7 @@ const routes: RouteObject[] = [{
     { path: "carta/:id", Component: Detail },
     { path: "carta/origen/:id", element: <Detail origin /> },
     { path: "cartera", Component: Wallet },
+    { path: "cartera/como-funciona", Component: HowPointsWork },
     { path: "canjear/:rewardId", Component: Redeem },
     { path: "codigo", Component: Code },
     { path: "estudio", Component: Account },
