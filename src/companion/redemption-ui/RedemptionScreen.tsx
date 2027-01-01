@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
 import type { RedemptionState } from "../redemption-state";
 import { formatPoints } from "../points";
+import type { Eligibility } from "../reward-eligibility";
 import { BackGlyph, CloseGlyph, ConfirmedGlyph } from "../ui/Glyphs";
 
 export const REDEMPTION_SECONDS = 60;
@@ -11,6 +12,8 @@ export const REDEMPTION_SECONDS = 60;
 export type RedemptionScreenProps = {
   state: RedemptionState;
   reward: { name: string; detail: string; quantity: number; cost: number } | null;
+  /** What the reward covers. "loading" while the menu names arrive, null when it sets no limit. */
+  eligibility?: Eligibility | "loading" | null;
   /** Spendable points before redeeming, null while unknown. */
   balance: number | null;
   /** Points left, only when read from the server after the redemption. */
@@ -20,7 +23,7 @@ export type RedemptionScreenProps = {
 };
 
 /** Presentation only: every state of /canjear, from before the code to after. */
-export function RedemptionScreen({ state, reward, balance, balanceAfter, onStart, onRetry }: RedemptionScreenProps) {
+export function RedemptionScreen({ state, reward, eligibility = null, balance, balanceAfter, onStart, onRetry }: RedemptionScreenProps) {
   const t = useTranslations("redemption");
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -78,6 +81,7 @@ export function RedemptionScreen({ state, reward, balance, balanceAfter, onStart
           <BackToPoints label={t("points")} />
           <div className="c-state" style={{ paddingTop: 24 }}>
             <h1 ref={heading} tabIndex={-1} data-focus-target className="c-h1">{reward.name}</h1>
+            {eligibility && <p>{eligibility === "loading" ? t("valid_loading") : validFor(eligibility, t)}</p>}
             {reward.detail && <p className="c-soft">{reward.detail}</p>}
             <dl className="c-facts" style={{ marginTop: 10 }}>
               <div>
@@ -169,6 +173,12 @@ export function RedemptionScreen({ state, reward, balance, balanceAfter, onStart
       </main>
     </div>
   );
+}
+
+/** "Válida para Espresso: Americano, Cappuccino." and, if a name is missing, where to ask. */
+function validFor({ section, items, complete }: Eligibility, t: ReturnType<typeof useTranslations<"redemption">>): string {
+  const names = [section, items.join(", ")].filter(Boolean).join(": ");
+  return [names && t("valid_for", { names }), !complete && t(names ? "valid_ask_more" : "valid_ask")].filter(Boolean).join(" ");
 }
 
 const MESSAGE: Partial<Record<RedemptionState["kind"], { title: string; body: string }>> = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { NextIntlClientProvider } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import enMessages from "./messages/en.json";
 import esMessages from "./messages/es.json";
@@ -31,12 +31,13 @@ function readCookieLocale(): Locale {
 // Client-side next-intl provider for the companion surface. Reading the cookie
 // on the client (instead of in the server layout) keeps the companion layout
 // PPR-prerenderable — a server cookie read there would abort PPR for the whole
-// subtree. The useState initializer runs on the client's first (hydration)
-// render with `document` available, so useLocale() returns the cookie locale
-// from the first client render. SSR uses the default; no chrome is translated
-// in the static shell, so there is no hydration mismatch.
+// subtree. Hydration uses the default, like the server HTML, and React then
+// switches to the cookie locale. The native client has no server HTML, so it
+// starts in the cookie locale.
+const noUpdates = () => () => {};
+
 export function CompanionLocaleProvider({ children }: { children: ReactNode }) {
-  const [locale] = useState<Locale>(readCookieLocale);
+  const locale = useSyncExternalStore(noUpdates, readCookieLocale, () => defaultLocale);
   return (
     <NextIntlClientProvider
       locale={locale}

@@ -2,9 +2,10 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { RewardTermsChanged, type RewardDetailed, useMyRewards, usePointsBalance, useRedemptionToken } from "../../../../src/api/hooks";
+import { RewardTermsChanged, type RewardDetailed, useCompanionMenu, useMyRewards, usePointsBalance, useRedemptionToken } from "../../../../src/api/hooks";
 import { activeRedemption } from "../../../../src/companion/redemption";
 import { redemptionState } from "../../../../src/companion/redemption-state";
+import { rewardEligibility } from "../../../../src/companion/reward-eligibility";
 import { RedemptionScreen } from "../../../../src/companion/redemption-ui/RedemptionScreen";
 import { useActiveBackendLocale } from "../../../../src/i18n/use-active-locale";
 
@@ -20,7 +21,10 @@ const CONFIRM_MS = 6_000;
 export default function CanjearPage() {
   const router = useRouter();
   const rewardId = useParams<{ rewardId: string }>()?.rewardId ?? "";
-  const rewardsQuery = useMyRewards(useActiveBackendLocale());
+  const locale = useActiveBackendLocale();
+  const rewardsQuery = useMyRewards(locale);
+  // Names only. The code never waits for the menu.
+  const menu = useCompanionMenu(locale);
   const current = rewardsQuery.data?.rewards.find((r) => r.id === rewardId);
 
   // Stays on once the member starts: after the debit the reward turns
@@ -78,6 +82,9 @@ export default function CanjearPage() {
               cost: reward.points_cost
             }
           : null
+      }
+      eligibility={
+        !reward ? null : menu.isLoading && rewardEligibility(reward, undefined) ? "loading" : rewardEligibility(reward, menu.data)
       }
       balance={balance.data?.available_points ?? null}
       balanceAfter={
