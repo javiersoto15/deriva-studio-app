@@ -6,7 +6,7 @@ export default function AdminHomePage() {
     <main style={{ padding: 24 }}>
       <Eyebrow>Admin · Consola</Eyebrow>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
-        Próximamente: socias, staff, menú, reportes.
+        Próximamente: staff, menú.
       </p>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
         <Link href="/stock">Abrir Stock de barra →</Link>
@@ -19,6 +19,9 @@ export default function AdminHomePage() {
       </p>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
         <Link href="/stock-salon">Abrir Stock Salón →</Link>
+      </p>
+      <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
+        <Link href="/miembros">Abrir Miembros →</Link>
       </p>
     </main>
   );
