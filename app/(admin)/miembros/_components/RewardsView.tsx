@@ -3,6 +3,13 @@ import { Loads } from "./MembersApp";
 import { AdminError, adminFetch, LOCALES, number, useAdmin, type AdminReward, type Locale, type RewardCopy } from "./data";
 import { draftErrors, draftOf, rewardBody, type RewardDraft } from "./rewardForm";
 
+// The question replaces the last control in the sheet, so bring it above the
+// fixed footer and keep the keyboard on it.
+const reveal = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+};
+
 const LANGUAGES: Record<Locale, string> = { "es-CL": "Español", en: "Inglés", "pt-BR": "Portugués" };
 
 export function RewardsView() {
@@ -152,7 +159,7 @@ function RewardEditor({ reward, onClose, onSaved }: { reward?: AdminReward; onCl
             ))}
           </details>
           {reward && (deleting ? (
-            <div className="stock-callout">
+            <div className="stock-callout" role="group" aria-label="Eliminar recompensa" tabIndex={-1} ref={reveal}>
               <strong>¿Eliminar esta recompensa?</strong>
               <span>No se puede deshacer. Para dejar de ofrecerla sin perderla, desactívala.</span>
               <span className="mb-pair">

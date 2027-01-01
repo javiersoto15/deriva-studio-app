@@ -75,6 +75,7 @@
 .mb-field p { margin: 0; color: var(--stock-muted); font-size: 13px; line-height: 1.45; }
 .mb-field[data-error] input { border: 2px solid var(--stock-brown); }
 .mb-field[data-error] p { color: var(--stock-brown); font-weight: 600; }
+.mb-sheet .stock-callout:focus { outline: none; }
 .mb-delete, .mb-group > .stock-text-button { align-self: flex-start; margin-left: -4px; }
 .mb-signin { max-width: 380px; margin: 40px auto 0; }
 .mb-signin h1 { margin: 0 0 8px; font: 500 34px/1.06 var(--font-display), Georgia, serif; }
