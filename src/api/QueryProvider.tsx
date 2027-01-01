@@ -65,7 +65,14 @@ function isOnOnboardingPath(): boolean {
   );
 }
 
-function handleGlobalError(error: unknown, silent?: boolean): void {
+// The backend's error bodies carry no status, so a missing status alone does
+// not mean the phone is offline. Only a failed fetch or the browser does.
+export function isConnectionError(error: unknown): boolean {
+  return error instanceof TypeError ||
+    (typeof navigator !== "undefined" && navigator.onLine === false);
+}
+
+function handleGlobalError(error: unknown, silent?: boolean, inline?: boolean): void {
   const status = extractStatus(error);
 
   // 401 always fires the session-end ramp, even on queries marked silent —
@@ -97,7 +104,9 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     return;
   }
 
-  if (silent) return;
+  // The redemption screen explains its own failures, and a toast there covers
+  // the reward name and the close button.
+  if (silent || inline) return;
 
   const { push } = useToast.getState();
 
@@ -130,8 +139,7 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     return;
   }
 
-  if (status === null) {
-    // Network / offline / unknown
+  if (status === null && isConnectionError(error)) {
     push({
       variant: "warn",
       line: "Sin conexión.",
@@ -140,7 +148,7 @@ function handleGlobalError(error: unknown, silent?: boolean): void {
     return;
   }
 
-  // 404, 5xx and every other 4xx — the generic interruption surface.
+  // 404, 5xx, every other 4xx and errors without a status — the generic interruption surface.
   push({
     variant: "error",
     line: "Algo falló de nuestro lado.",
@@ -155,7 +163,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         const silent = Boolean(
           (query.options.meta as { silent?: boolean } | undefined)?.silent
         );
-        handleGlobalError(error, silent);
+        handleGlobalError(error, silent, query.queryKey[1] === "redemption-token");
       }
     });
     const mutationCache = new MutationCache({

@@ -170,6 +170,7 @@ export function RedeemWalkthrough() {
   const t = useTranslations("howItWorks");
   const shared = {
     reward: { name: t("reward_coffee"), detail: "", quantity: 1, cost: COSTS.coffee },
+    eligibility: { section: "Espresso", items: ["Americano", "Cappuccino"], complete: true },
     balance: AFTER,
     balanceAfter: AFTER - COSTS.coffee,
     onStart: nothing,
