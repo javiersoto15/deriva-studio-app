@@ -1146,6 +1146,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/rewards/{reward_id}/redemption-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a reward redemption token's status
+         * @description Authenticated members can check a token issued to their own profile for the specified reward. A committed staff redemption returns redeemed, including after the token's expiration time.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reward_id: components["parameters"]["RewardID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The token returned by the reward redemption token endpoint. */
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Status of the issued reward redemption token. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "active" | "expired" | "redeemed";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The member profile is unbound or the token is unknown for this member and reward. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/favorites/{item_id}": {
         parameters: {
             query?: never;

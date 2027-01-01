@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es-CL">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deriva</title>
+<style>*{box-sizing:border-box}body{margin:0}</style>
+<main style="min-height:100vh;background-color:#F4EDE6;color:#1A1410;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center"><div style="max-width:420px;display:flex;flex-direction:column;gap:24px;align-items:center"><div style="display:flex;align-items:center;gap:12px;color:#5E5348"><span style="display:inline-block;width:24px;height:1px;background-color:#5E230F"></span><span style="font-family:var(--font-tracked), &#x27;Poppins&#x27;, sans-serif;font-weight:600;font-size:10px;letter-spacing:0.22em;text-transform:uppercase">Sin conexión</span></div><p style="font-family:var(--font-display), &#x27;Cormorant Garamond&#x27;, serif;font-weight:300;font-style:italic;font-size:32px;line-height:36px;letter-spacing:-0.01em;margin:0;color:#5E230F">Estamos esperando que vuelvas.</p><p style="font-family:var(--font-mono), &#x27;IBM Plex Mono&#x27;, monospace;font-weight:400;font-size:13px;line-height:20px;letter-spacing:0.04em;margin:0;color:#5E5348">Vuelve cuando tu conexión se restablezca.</p><button style="padding:16px 24px;border-radius:999px;font-family:var(--font-tracked), &#x27;Poppins&#x27;, sans-serif;font-weight:600;font-size:12px;letter-spacing:0.22em;text-transform:uppercase;cursor:pointer;transition:background-color 160ms ease, color 160ms ease, opacity 160ms ease;outline-offset:3px;background-color:transparent;color:#5E230F;border:1px solid #5E230F">Volver a intentar</button></div></main>
+<script>
+function retry() { location.replace("https://app.derivastudio.cl"); }
+document.querySelector("button").addEventListener("click", retry);
+window.addEventListener("online", retry, { once: true });
+</script>
+</html>

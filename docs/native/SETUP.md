@@ -26,8 +26,10 @@ isotipo. The script exports Android launcher resources and PWA PNGs.
 Use `npx cap open ios` or `npx cap open android` for device testing.
 
 Capacitor copies `native-shell/` into both bundles. Its inert entry point
-keeps Next.js server output out of the packages. It cannot start the app
-offline. Never point webDir at .next. See [mobile readiness](READINESS.md)
+keeps Next.js server output out of the packages. The bundled offline page is rendered from the existing Companion component.
+Regenerate it with `npx tsx --tsconfig tsconfig.test.json scripts/native-offline.tsx`
+before sync when that component or the host changes. It retries on reconnect
+and does not cache a member session or issue codes offline. Never point webDir at .next. See [mobile readiness](READINESS.md)
 before distribution. The [May handoff](NEXT-SESSION.md) is historical.
 
 ## Per-deploy sync

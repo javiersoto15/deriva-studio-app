@@ -23,6 +23,7 @@ const config: CapacitorConfig = {
   webDir: "native-shell",
   server: {
     url: "https://app.derivastudio.cl",
+    errorPath: "offline.html",
     // iOS WebView is HTTPS by default. Android needs explicit allowlist for the
     // production host (cleartext stays off; we never want HTTP).
     androidScheme: "https",

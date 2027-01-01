@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { watchRedemption, type RedemptionStatus } from "../companion/redemption-status";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { isPersistedPendingReview } from "../companion/review-submission";
@@ -189,8 +191,10 @@ export function useMemberQrToken() {
 // `refetch` re-issues a new token; canonical response is { token, expires_at,
 // short_code } per the updated openapi.yaml (migration 007).
 export function useRedemptionToken(rewardId: string, enabled = true) {
-  return useQuery({
-    queryKey: ["me", "rewards", rewardId, "redemption-token"],
+  const client = useQueryClient();
+  const [result, setResult] = useState<{ issued: number; status: RedemptionStatus }>();
+  const issuance = useQuery({
+    queryKey: ["me", "redemption-token", rewardId],
     queryFn: async () => {
       const { data, error } = await apiClient.POST(
         "/me/rewards/{reward_id}/redemption-token",
@@ -201,9 +205,34 @@ export function useRedemptionToken(rewardId: string, enabled = true) {
     },
     enabled: Boolean(rewardId) && enabled,
     staleTime: 60_000,
-    gcTime: 60_000,
+    gcTime: 0,
+    refetchOnReconnect: false,
     refetchOnWindowFocus: false
   });
+  const issued = issuance.dataUpdatedAt;
+  const code = issuance.data;
+  useEffect(() => {
+    if (!code || !enabled || issuance.isFetching) return;
+    return watchRedemption(code.expires_at, async (signal) => {
+      const { data, error } = await apiClient.POST(
+        "/me/rewards/{reward_id}/redemption-status",
+        { params: { path: { reward_id: rewardId } }, body: { token: code.token }, signal }
+      );
+      if (error || !data) throw new Error("Redemption status unavailable");
+      return data.status;
+    }, (status) => {
+      setResult({ issued, status });
+      if (status === "redeemed") {
+        for (const key of ["balance", "rewards", "activity", "profile"]) {
+          void client.invalidateQueries({ queryKey: ["me", key] });
+        }
+        void client.invalidateQueries({ queryKey: ["me"], exact: true });
+      }
+    });
+  }, [client, code, enabled, issuance.isFetching, issued, rewardId]);
+  const redemptionStatus = result?.issued === issued ? result.status : undefined;
+  const closed = redemptionStatus === "expired" || redemptionStatus === "redeemed";
+  return { ...issuance, data: closed ? undefined : code, redemptionStatus };
 }
 
 // Backend: wired.

@@ -16,8 +16,9 @@ remain unverified.
    spend once via staff scan or fallback, then refresh wallet and history.
    Verify account switching and offline startup never expose a previous
    member's balance or a stale code. A timer reaching zero cannot confirm
-   consumption. The app needs a server-confirmed redemption result and
-   immediate balance refresh. Check closed, expired and already-used states.
+   consumption. POST /me/rewards/{reward_id}/redemption-status now confirms a committed
+   redemption before the app refreshes the wallet, profile and history.
+   Ship the API first. Validate the new confirmation screen in Deriva Front. Check closed, expired and already-used states.
 3. **Native engineering** — treat the hosted Capacitor projects as development
    builds. [Capacitor configuration](https://capacitorjs.com/docs/config)
    reserves server.url for live reload. Keep the existing Next.js site as
@@ -63,11 +64,21 @@ remain unverified.
 
 ## Evidence for this branch
 
-Clean npm install from the repaired lock, typecheck, 451 frontend tests,
-production build, local Companion-host HTTP checks for manifest and PNG sizes,
-start page, offline page and service worker, both Capacitor syncs, and unsigned
-iOS simulator compilation passed. Go tests passed for sumup, loyalty, rewards,
-http and store. Staff redemption is exercised through HTTP tests. Android
-Gradle 8.14.3 rejected Java 27 and the local SDK inventory contained only
-command-line tools. No device sign-in, live charge, award, refund, production
-migration or release was attempted.
+The frontend passed typecheck, 455 tests and production build. Both
+Capacitor projects synced. The unsigned iOS build opened the existing hosted
+welcome page on an iPhone 17 simulator. JDK 21 and SDK 36 produced the
+Android debug APK. An API 36 emulator showed the hosted welcome page,
+the bundled offline page on disconnected cold launch, and automatic recovery
+after network restoration. These shells point at the deployed site, so the
+unreleased checkout still requires separate authenticated acceptance.
+
+Android Firebase Authentication failed to load without the package-specific
+google-services.json. Do not distribute this debug build. Verify both
+providers after registration. iOS emitted a Firebase Authentication runtime
+message during launch and sign-in remains unverified. The iPhone simulator also rendered the offline
+fallback when a separate test build targeted an unreachable loopback address. Neither store release is signed.
+
+The Go suite, vet, focused race checks and disposable Postgres checks passed.
+The SumUp receipt sample and bonus constraints are documented in the backend
+README under Product evidence. No customer awards, real refunds, production
+migration or deployment were performed.

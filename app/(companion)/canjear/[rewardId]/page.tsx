@@ -54,10 +54,10 @@ export default function CanjearPage() {
   // backend is authoritative, but the client should not mint a token for a
   // locked reward reached by a pasted URL.
   useEffect(() => {
-    if (rewards && (!reward || !reward.available)) {
+    if (tokenQuery.redemptionStatus === "redeemed" || (rewards && (!reward || !reward.available))) {
       router.replace("/cartera");
     }
-  }, [rewards, reward, router]);
+  }, [rewards, reward, router, tokenQuery.redemptionStatus]);
 
   // Derive caption from the cartera expiry label: reverse the two segments
   // and lowercase. "VENCE 25 JUN · DE BIENVENIDA" → "de bienvenida · vence 25 jun"
@@ -70,6 +70,8 @@ export default function CanjearPage() {
   // Split the name onto two lines roughly at the midpoint word boundary, to
   // match the editorial break on the artboard ("Cortado / de la casa").
   const [titleA, titleB] = useMemo(() => splitName(reward?.name ?? ""), [reward]);
+
+  if (tokenQuery.redemptionStatus === "redeemed") return null;
 
   return (
     <main
