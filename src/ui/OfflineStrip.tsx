@@ -2,8 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { StatusShade } from "../companion/ui/StatusShade";
 
-/** Stays up while the device is offline. */
+/** The top edge of the app: dark under the status bar, and a notice that stays up while offline. */
 export function OfflineStrip() {
   const t = useTranslations("status");
   const [online, setOnline] = useState(true);
@@ -18,10 +19,14 @@ export function OfflineStrip() {
     };
   }, []);
 
-  if (online) return null;
   return (
-    <div role="status" className="c-strip">
-      {t("offline_strip")}
-    </div>
+    <>
+      <StatusShade />
+      {online ? null : (
+        <div role="status" className="c-strip">
+          {t("offline_strip")}
+        </div>
+      )}
+    </>
   );
 }
