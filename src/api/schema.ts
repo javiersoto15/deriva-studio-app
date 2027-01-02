@@ -4,6 +4,561 @@
  */
 
 export interface paths {
+    "/admin/account-deletions/{request_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take ownership of a pending deletion request
+         * @description Manager and owner access. Only an unassigned request can be taken.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated queue entry. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["PendingAccountDeletion"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/account-deletions/{request_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release my current assignment
+         * @description Manager and owner access. Only the current assignee can release the matching assignment.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        assignment_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated queue entry. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["PendingAccountDeletion"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/account-deletions/{request_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record an externally completed deletion by attestation
+         * @description Manager and owner access. Only the current assignee can attest to the matching assignment. This records the attestation and closes the queue entry. External deletion must already be complete. A withdrawn request cannot be completed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        assignment_id: string;
+                        /** @enum {boolean} */
+                        attested: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description External completion attestation recorded. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current member's transactional push preference */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["PushPreferences"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        /**
+         * Change the current member's transactional push preference
+         * @description Disabling removes every push binding for this account. Enabling requires clients to register their installations again.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["PushPreferences"];
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push/devices/{installation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Canonical lowercase random UUIDv4 generated and kept locally by the client. */
+                installation_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bind or rotate a push destination for this member's installation
+         * @description Requires explicit opt-in. Live bindings cannot transfer to other accounts. Each account may have up to eight active installations.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Canonical lowercase random UUIDv4 generated and kept locally by the client. */
+                    installation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PushDeviceRegistration"];
+                };
+            };
+            responses: {
+                /** @description Installation registered. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        post?: never;
+        /** Revoke this member's installation binding before sign-out or account switch */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Canonical lowercase random UUIDv4 generated and kept locally by the client. */
+                    installation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Binding absent for this member. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalServerError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/orders/feedback-eligible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my purchases eligible for feedback
+         * @description Returns the authenticated member’s approved receipt claims without feedback, newest purchase first.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of results. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["FeedbackEligibleOrder"][];
+                            total: number;
+                            limit: number;
+                            offset: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/order-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List private order feedback
+         * @description Manager and owner access. Newest submission first.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of results. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["AdminOrderFeedback"][];
+                            total: number;
+                            limit: number;
+                            offset: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/refund-reconciliations/{claim_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a manager or owner decision on a flagged refund case
+         * @description Acknowledge a review with an explicit resolution, note, and the checked_at value from the case. This preserves flagged points and ledger history without changing the member balance. An identical replay by the resolving actor returns the recorded decision. A stale checked_at or conflicting decision returns 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claim_id: components["parameters"]["ClaimID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        resolution: "reviewed";
+                        /** @description Trimmed before validation and recording. Keep personal information out of the note. */
+                        note: string;
+                        /** Format: date-time */
+                        checked_at: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Durable review decision with reconciliation history. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundReconciliationResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The review is no longer open at the supplied checked_at. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                500: components["responses"]["InternalServerError"];
+                /** @description Refund reconciliation is not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/refund-reconciliations/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one bounded batch of scheduled refund checks
+         * @description Manager or owner only and disabled by default. The server reserves at most one batch per UTC hour, selects the least recently attempted eligible approved claims, and returns aggregate counts. Provider and checkpoint failures are reported in the successful HTTP response. Replays within the hour select no additional claims.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        limit: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Scheduled batch outcome. A reserved slot can represent a concurrent or interrupted caller. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundScheduleResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Scheduled refund reconciliation is disabled or not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/account-deletions": {
         parameters: {
             query?: never;
@@ -31,9 +586,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            items: (components["schemas"]["AccountDeletionRequest"] & {
-                                member_id: string;
-                            })[];
+                            items: components["schemas"]["PendingAccountDeletion"][];
                             total: number;
                             limit: number;
                             offset: number;
@@ -1146,7 +1699,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a SumUp transaction and award eligible points
-         * @description A member submits a SumUp transaction code or UUID in transaction_code. The backend retrieves the transaction from the configured merchant, verifies its status and CLP amount, then awards points once against the provider-returned transaction_code. Eligible spend excludes tip_amount from SumUp's tip-inclusive amount, known table-tip product line totals, and subtracts refunded_amount when supplied. Table-tip products use the reviewed Propina mesa prefix or exact Mesa 3 propina alias; their total_with_vat is used, falling back to total_price. An explicit refunded_amount of zero is known zero; an omitted field is unknown. Refund, chargeback, and non-collection events or statuses are rejected even when status is SUCCESSFUL. If refunded_amount is omitted, event details must be present; missing refund/event details are rejected rather than treated as zero. If the products breakdown is absent or cannot establish table-tip exclusion, verification is unavailable and no points are awarded.
+         * @description A member submits a SumUp transaction code or UUID in transaction_code. The backend retrieves the transaction from the configured merchant, verifies its status and CLP amount, then awards points once against the provider-returned transaction_code. Eligible spend excludes tip_amount from SumUp's tip-inclusive amount, known table-tip product line totals, and subtracts refunded_amount when supplied. Table-tip products use the reviewed Propina mesa prefix or exact Mesa 3 propina alias; their total_with_vat is used, falling back to total_price. An explicit refunded_amount of zero is known zero; an omitted field is unknown. Refund, chargeback, and non-collection events or statuses are rejected even when status is SUCCESSFUL. If refunded_amount is omitted, event details must be present; missing refund/event details are rejected rather than treated as zero. If the products breakdown is absent or cannot establish table-tip exclusion, verification is unavailable and no points are awarded. If optional product bonus rules are configured, uniquely matched reviewed products on a reconciled receipt without refunds may add capped bonus points to the same ledger entry.
          */
         post: {
             parameters: {
@@ -5660,8 +6213,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Submit post-visit feedback
-         * @description Canonical frontend route. P1 contract placeholder; currently returns 501 Not Implemented.
+         * Submit private feedback for a purchase
+         * @description The order ID is the authenticated member’s approved receipt claim ID. Each claim accepts one submission. Submissions do not award points or publish a review.
          */
         post: {
             parameters: {
@@ -5678,9 +6231,30 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Feedback submitted. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            feedback: components["schemas"]["OrderFeedback"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                501: components["responses"]["NotImplemented"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -6734,6 +7308,62 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PendingAccountDeletion: components["schemas"]["AccountDeletionRequest"] & {
+            member_id: string;
+            assigned_to?: string;
+            /** Format: date-time */
+            assigned_at?: string;
+            assignment_id?: string;
+        };
+        AdminOrderFeedback: components["schemas"]["OrderFeedback"] & {
+            member_id: string;
+            /** Format: date-time */
+            purchase_at: string;
+            amount_clp: number;
+        };
+        PushDeviceRegistration: {
+            /** @enum {string} */
+            platform: "ios" | "android";
+            /** @description Hexadecimal APNs token for iOS or opaque FCM registration token for Android. */
+            token: string;
+        } | {
+            /** @enum {string} */
+            platform: "web";
+            subscription: {
+                /** Format: uri */
+                endpoint: string;
+                keys: {
+                    p256dh: string;
+                    auth: string;
+                };
+            };
+        };
+        FeedbackEligibleOrder: {
+            /** @description Approved receipt claim ID */
+            order_id: string;
+            /** Format: date-time */
+            purchase_at: string;
+            amount_clp: number;
+        };
+        OrderFeedback: {
+            order_id: string;
+            rating: number;
+            comment: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RefundScheduleResult: {
+            /** Format: date-time */
+            slot: string;
+            already_reserved: boolean;
+            selected: number;
+            checked: number;
+            skipped: number;
+            failed: number;
+            checkpoint_failures: number;
+            review_required: number;
+            reversed_points: number;
+        };
         AdminLoyaltyOverview: {
             /**
              * Format: int64
@@ -8478,7 +9108,7 @@ export interface components {
         };
         FeedbackRequest: {
             rating: number;
-            note?: string;
+            comment?: string;
         };
         /** @enum {string} */
         ReviewSource: "public_web" | "companion";
@@ -8994,10 +9624,16 @@ export interface components {
             reversed_points: number;
             flagged_points: number;
             /** @enum {string} */
-            status: "pending" | "reconciled" | "review_required";
+            status: "pending" | "reconciled" | "review_required" | "resolved";
             review_reason?: string;
             /** Format: date-time */
             checked_at?: string;
+            /** @enum {string} */
+            resolution?: "reviewed";
+            resolution_note?: string;
+            /** Format: date-time */
+            resolved_at?: string;
+            resolved_by?: string;
         };
         SalonStockResult: {
             item: components["schemas"]["SalonStockItem"];
@@ -9011,6 +9647,19 @@ export interface components {
         };
     };
     responses: {
+        PushPreferences: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @default false */
+                    enabled: boolean;
+                    /** @default false */
+                    available: boolean;
+                };
+            };
+        };
         /** @description Invalid request. */
         BadRequest: {
             headers: {
