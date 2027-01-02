@@ -22,6 +22,9 @@ export function AccountDeletion() {
   const withdraw = useWithdrawAccountDeletion();
   const [open, setOpen] = useState(false);
   const pending = query.data?.request ?? null;
+  // Once the team starts removing data there is nothing left to withdraw.
+  const started = Boolean(pending?.processing_at);
+  const late = withdraw.error instanceof Error && /failed: 409/.test(withdraw.error.message);
 
   const close = () => {
     setOpen(false);
@@ -35,9 +38,9 @@ export function AccountDeletion() {
         <div aria-live="polite">
           {pending ? (
             <>
-              <strong>{t("requested")}</strong>
+              <strong>{t(started ? "processing" : "requested")}</strong>
               <span className="c-soft c-small">
-                {t("requested_body", {
+                {started ? t.rich("processing_body", { mail }) : t("requested_body", {
                   date: new Intl.DateTimeFormat(locale, { timeZone: "America/Santiago", day: "numeric", month: "long" }).format(new Date(pending.requested_at))
                 })}
               </span>
@@ -51,7 +54,7 @@ export function AccountDeletion() {
             </>
           )}
         </div>
-        {pending ? (
+        {started ? null : pending ? (
           <button type="button" className="c-link" aria-label={t("withdraw_named")} disabled={withdraw.isPending} onClick={() => withdraw.mutate(pending.id)}>
             {t(withdraw.isPending ? "withdrawing" : "withdraw")}
           </button>
@@ -63,8 +66,8 @@ export function AccountDeletion() {
           </button>
         )}
       </li>
-      {withdraw.isError && pending ? (
-        <li style={{ paddingBottom: 12 }}><FormError>{t("withdraw_failed")}</FormError></li>
+      {withdraw.isError && pending && !started ? (
+        <li style={{ paddingBottom: 12 }}><FormError>{late ? t.rich("withdraw_late", { mail }) : t("withdraw_failed")}</FormError></li>
       ) : null}
 
       <Sheet

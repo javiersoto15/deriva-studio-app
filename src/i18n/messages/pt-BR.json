@@ -450,9 +450,12 @@
     "send": "Enviar pedido",
     "keep": "Manter minha conta",
     "note_review": "Uma pessoa da equipe analisa seu pedido. A exclusão não é imediata.",
-    "note_withdraw": "Enquanto analisamos, você pode retirá-lo em Conta.",
+    "note_withdraw": "Você pode retirá-lo em Conta até começarmos a excluir seus dados.",
     "questions": "Se tiver dúvidas, escreva para <mail></mail>.",
-    "send_failed": "Não conseguimos enviar seu pedido. Tente de novo."
+    "send_failed": "Não conseguimos enviar seu pedido. Tente de novo.",
+    "processing": "Estamos excluindo sua conta",
+    "processing_body": "O processo já começou e não pode ser retirado. Se tiver dúvidas, escreva para <mail></mail>.",
+    "withdraw_late": "Não foi possível retirar: o pedido mudou ou a exclusão já começou. Se tiver dúvidas, escreva para <mail></mail>."
   },
   "contactSheets": {
     "email_taken": "Este email já tem conta",
