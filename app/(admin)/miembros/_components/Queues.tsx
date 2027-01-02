@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Loads } from "./MembersApp";
-import { money, number, useAdmin, when, type AdminClaim, type ClaimState, type DeletionRequest, type Loaded, type Page } from "./data";
+import { money, number, useAdmin, when, type AdminClaim, type ClaimState, type Loaded, type Page } from "./data";
 
-const LIMIT = 50;
+export const LIMIT = 50;
 const STATES: Record<ClaimState, string> = { pending: "Por revisar", approved: "Aprobada", rejected: "Rechazada" };
 const FILTERS: [ClaimState | "", string][] = [["", "Todas"], ["pending", "Por revisar"], ["approved", "Aprobadas"], ["rejected", "Rechazadas"]];
 
@@ -37,45 +37,25 @@ export function ClaimsView() {
   );
 }
 
-export function DeletionsView() {
-  const [offset, setOffset] = useState(0);
-  const requests = useAdmin<Page<DeletionRequest>>(`/admin/account-deletions?limit=${LIMIT}&offset=${offset}`);
-  return (
-    <>
-      <p className="mb-note">
-        Miembros que pidieron eliminar su cuenta. Revisa cada caso a mano: esta pantalla no elimina datos, y el miembro puede retirar su solicitud mientras está aquí.
-      </p>
-      <Loads from={requests}>
-        {(page) => (
-          <Rows page={page} from={requests} onOffset={setOffset} empty="No hay solicitudes pendientes." columns={["Miembro", "Pedida"]}>
-            {page.items.map((request) => (
-              <li key={request.id} className="mb-row mb-row--deletion">
-                <strong className="stock-mono">{request.member_id}</strong>
-                <span className="mb-soft"><i>Pedida </i>{when(request.requested_at)}</span>
-              </li>
-            ))}
-          </Rows>
-        )}
-      </Loads>
-    </>
-  );
-}
-
-function Rows<T>({ page, from, onOffset, empty, columns, children }: {
+/** A page of a queue: column names on wide screens, the range shown, and paging. */
+export function Rows<T>({ page, from, onOffset, empty, columns, row, children }: {
   page: Page<T>;
   from: Loaded<Page<T>>;
   onOffset: (offset: number) => void;
   empty: string;
-  columns: string[];
+  columns?: string[];
+  row?: string;
   children: ReactNode;
 }) {
   const last = page.offset + page.items.length;
   if (page.items.length === 0 && page.offset === 0) return <p className="mb-empty">{empty}</p>;
   return (
     <>
-      <div className={`mb-head mb-row ${columns.length > 2 ? "mb-row--claim" : "mb-row--deletion"}`} aria-hidden="true">
-        {columns.map((column) => <span key={column}>{column}</span>)}
-      </div>
+      {columns && (
+        <div className={`mb-head mb-row ${row ?? "mb-row--claim"}`} aria-hidden="true">
+          {columns.map((column) => <span key={column}>{column}</span>)}
+        </div>
+      )}
       <ul className="mb-list">{children}</ul>
       <div className="mb-pages">
         <span className="stock-mono" role="status">{page.items.length ? `${number(page.offset + 1)}–${number(last)}` : "0"} de {number(page.total)}</span>

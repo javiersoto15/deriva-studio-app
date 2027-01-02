@@ -1,7 +1,7 @@
 import { Loads } from "./MembersApp";
 import { number, useAdmin, type Analytics } from "./data";
 
-export function SummaryView({ onOpen }: { onOpen: (view: "claims") => void }) {
+export function SummaryView({ onOpen }: { onOpen: (view: "claims" | "refunds") => void }) {
   const analytics = useAdmin<Analytics>("/admin/analytics");
   return (
     <Loads from={analytics}>
@@ -15,6 +15,7 @@ export function SummaryView({ onOpen }: { onOpen: (view: "claims") => void }) {
                   : `${number(data.refund_flags.review_required)} devoluciones por revisar`}
               </strong>
               <span>{number(data.refund_flags.flagged_points)} puntos ya usados no se pudieron revertir por completo.</span>
+              <button type="button" className="stock-text-button" onClick={() => onOpen("refunds")}>Ver devoluciones</button>
             </div>
           )}
           <div className="mb-groups">

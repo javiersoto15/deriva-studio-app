@@ -971,3 +971,34 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
   /* A stopped spinner reads as frozen; the sentence beside it carries the state. */
   .c-spinner { display: none; }
 }
+
+/* ==========================================================================
+   FEEDBACK — purchase or visit. Owned by app/(companion)/feedback.
+   The chooser is an Object (.c-list) of native radios; everything else reuses
+   the shared form, fact and confirmed styles above.
+   ========================================================================== */
+.c-pick { display: flex; flex-direction: column; min-width: 0; margin: 0 0 28px; padding: 0; border: 0; }
+.c-pick legend { padding: 0; margin-bottom: 10px; }
+.c-pick__row { position: relative; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 0; cursor: pointer; }
+.c-pick__row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.c-pick__dot { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--c-outline); border-radius: 50%; background: var(--c-paper); }
+.c-pick__dot::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c-room); transform: scale(0); transition: transform 160ms var(--c-ease); }
+.c-pick__row input:checked + .c-pick__dot { border-color: var(--c-ink); }
+.c-pick__row input:checked + .c-pick__dot::after { transform: scale(1); }
+.c-pick__row:has(input:focus-visible) { outline: 2px solid var(--c-roast); outline-offset: 2px; border-radius: 10px; }
+.c-pick__text { flex: 1; min-width: 0; }
+.c-pick__text strong { display: block; font-weight: 700; line-height: 21px; }
+.c-pick__text .c-small { display: block; }
+.c-pick__row .c-num { flex: none; }
+.c-pick__more { align-self: flex-start; margin-top: 4px; }
+.c-pick__optional { flex: none; font-weight: 400; }
+.c-pick__notice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 24px !important; }
+.c-pick__wait { display: flex; flex-direction: column; gap: 16px; }
+.c-pick__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-pick__said { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: var(--c-well); }
+.c-pick__said p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+.c-pick__where { margin-top: 14px; }
+#order-feedback-count { flex: none; white-space: nowrap; }
+#order-feedback-note { min-width: 0; }
+#order-feedback-count[data-over] { color: var(--c-error); font-weight: 700; }
+.c-room--confirmed h1:focus { outline: none; }

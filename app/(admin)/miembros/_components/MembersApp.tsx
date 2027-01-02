@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { StaffSignInForm, useStaffSession } from "../../_components/staff-session";
 import type { Loaded } from "./data";
-import { ClaimsView, DeletionsView } from "./Queues";
+import { DeletionsView } from "./DeletionsView";
+import { FeedbackView } from "./FeedbackView";
+import { ClaimsView } from "./Queues";
+import { RefundsView } from "./RefundsView";
 import { RewardsView } from "./RewardsView";
 import { SummaryView } from "./SummaryView";
 
-const VIEWS = { summary: "Resumen", rewards: "Recompensas", claims: "Boletas", deletions: "Bajas" } as const;
-type View = keyof typeof VIEWS;
+const VIEWS = { summary: "Resumen", rewards: "Recompensas", claims: "Boletas", refunds: "Devoluciones", deletions: "Bajas", feedback: "Opiniones" } as const;
+export type View = keyof typeof VIEWS;
 
 export function MembersApp() {
   const staff = useStaffSession("No pudimos iniciar la sesión.");
@@ -44,7 +47,9 @@ export function MembersApp() {
             {view === "summary" && <SummaryView onOpen={setView} />}
             {view === "rewards" && <RewardsView />}
             {view === "claims" && <ClaimsView />}
+            {view === "refunds" && <RefundsView />}
             {view === "deletions" && <DeletionsView />}
+            {view === "feedback" && <FeedbackView />}
           </>
         )}
       </main>

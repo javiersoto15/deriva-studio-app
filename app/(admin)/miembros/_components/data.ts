@@ -11,7 +11,17 @@ export type AdminClaim = Schemas["AdminReceiptClaimRow"];
 export type ClaimState = AdminClaim["state"];
 type Json<P extends "/admin/account-deletions" | "/admin/analytics"> =
   paths[P]["get"]["responses"][200]["content"]["application/json"];
+/**
+ * A deletion request, plus who took it. The steps are take, begin, delete the
+ * data elsewhere, then complete. Once `processing_at` is set the member can no
+ * longer withdraw and the assignee can no longer release. `assigned_to` is an
+ * internal staff id and is never shown.
+ */
 export type DeletionRequest = Json<"/admin/account-deletions">["items"][number];
+/** "resolved" means a person reviewed the case; it never moved points. `resolved_by` is an internal staff id, never shown. */
+export type Reconciliation = Schemas["RefundReconciliation"];
+export type RefundCase = Schemas["RefundReconciliationCandidate"];
+export type OrderFeedback = Schemas["AdminOrderFeedback"];
 export type Analytics = Json<"/admin/analytics">;
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number };
 
