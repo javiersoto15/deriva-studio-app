@@ -450,9 +450,12 @@
     "send": "Enviar solicitud",
     "keep": "Mantener mi cuenta",
     "note_review": "Una persona del equipo revisa tu solicitud. La eliminación no es inmediata.",
-    "note_withdraw": "Mientras la revisamos, puedes retirarla desde Cuenta.",
+    "note_withdraw": "Puedes retirarla desde Cuenta hasta que empecemos a eliminar tus datos.",
     "questions": "Si tienes dudas, escríbenos a <mail></mail>.",
-    "send_failed": "No pudimos enviar tu solicitud. Inténtalo otra vez."
+    "send_failed": "No pudimos enviar tu solicitud. Inténtalo otra vez.",
+    "processing": "Estamos eliminando tu cuenta",
+    "processing_body": "El proceso ya empezó y no se puede retirar. Si tienes dudas, escríbenos a <mail></mail>.",
+    "withdraw_late": "No se pudo retirar: la solicitud cambió o la eliminación ya empezó. Si tienes dudas, escríbenos a <mail></mail>."
   },
   "contactSheets": {
     "email_taken": "Este email ya tiene cuenta",

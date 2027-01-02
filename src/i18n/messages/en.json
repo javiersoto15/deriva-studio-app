@@ -450,9 +450,12 @@
     "send": "Send request",
     "keep": "Keep my account",
     "note_review": "Someone on the team reviews your request. Deletion is not immediate.",
-    "note_withdraw": "While we review it, you can withdraw it from Account.",
+    "note_withdraw": "You can withdraw it from Account until we start deleting your data.",
     "questions": "If you have questions, write to us at <mail></mail>.",
-    "send_failed": "We couldn't send your request. Try again."
+    "send_failed": "We couldn't send your request. Try again.",
+    "processing": "We're deleting your account",
+    "processing_body": "This has started and can't be withdrawn. If you have questions, write to us at <mail></mail>.",
+    "withdraw_late": "It couldn't be withdrawn: the request changed or the deletion has already started. If you have questions, write to us at <mail></mail>."
   },
   "contactSheets": {
     "email_taken": "This email already has an account",
