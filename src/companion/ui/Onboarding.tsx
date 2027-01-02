@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BackGlyph } from "./Glyphs";
 import { Paper, Room } from "./Planes";
@@ -17,6 +18,7 @@ export function OnboardingScreen({
   intro?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations("common");
   return (
     <div className="c-ground">
       <main className="c-screen">
@@ -24,7 +26,7 @@ export function OnboardingScreen({
           photo="bar"
           nav={
             <>
-              {backHref ? <Link href={backHref} className="c-back"><BackGlyph />Atrás</Link> : <span />}
+              {backHref ? <Link href={backHref} className="c-back"><BackGlyph />{t("back")}</Link> : <span />}
               {step ? <span className="c-kicker">{step}</span> : null}
             </>
           }

@@ -35,19 +35,6 @@ function extractStatus(error: unknown): number | null {
   return null;
 }
 
-function extractMessage(error: unknown): string | null {
-  if (!error || typeof error !== "object") return null;
-  const anyErr = error as { message?: unknown; body?: { message?: unknown } };
-  if (anyErr.body && typeof anyErr.body === "object") {
-    const bodyMsg = (anyErr.body as { message?: unknown }).message;
-    if (typeof bodyMsg === "string" && bodyMsg.trim().length > 0) return bodyMsg;
-  }
-  if (typeof anyErr.message === "string" && anyErr.message.trim().length > 0) {
-    return anyErr.message;
-  }
-  return null;
-}
-
 // Global error → toast mapping per Phase 1B spec.
 // Mutations/queries that surface their own inline error UX can opt out via
 // `meta: { silent: true }`.
@@ -111,11 +98,7 @@ function handleGlobalError(error: unknown, silent?: boolean, inline?: boolean): 
   const { push } = useToast.getState();
 
   if (status === 410) {
-    push({
-      variant: "warn",
-      line: "Este código venció.",
-      italic: "Genera otro desde Puntos."
-    });
+    push({ variant: "warn", message: "code_expired" });
     return;
   }
 
@@ -130,30 +113,17 @@ function handleGlobalError(error: unknown, silent?: boolean, inline?: boolean): 
     ) {
       return;
     }
-    const bodyMsg = extractMessage(error);
-    push({
-      variant: "warn",
-      line: "No pudimos guardar el cambio.",
-      italic: bodyMsg ?? "Inténtalo otra vez."
-    });
+    push({ variant: "warn", message: "not_saved" });
     return;
   }
 
   if (status === null && isConnectionError(error)) {
-    push({
-      variant: "warn",
-      line: "Sin conexión.",
-      italic: "Revisa tu internet."
-    });
+    push({ variant: "warn", message: "offline" });
     return;
   }
 
   // 404, 5xx, every other 4xx and errors without a status — the generic interruption surface.
-  push({
-    variant: "error",
-    line: "Algo falló de nuestro lado.",
-    italic: "Inténtalo en un momento."
-  });
+  push({ variant: "error", message: "server" });
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

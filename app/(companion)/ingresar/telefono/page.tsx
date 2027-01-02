@@ -1,9 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useAuth } from "../../../../src/auth/provider";
 import { FormError, OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
+import { useAuthMessage } from "../../../../src/i18n/auth-message";
 import { formatLocalPhone } from "../../../../src/lib/phone";
 import { Input } from "../../../../src/ui/Input";
 import { OtpGrid } from "../../../../src/ui/OtpGrid";
@@ -30,6 +32,9 @@ type Stage =
   | { kind: "confirming" };
 
 export default function TelefonoCapturePage() {
+  const t = useTranslations("signIn");
+  const common = useTranslations("common");
+  const authMessage = useAuthMessage();
   const router = useRouter();
   const { linkPhone, verifyLinkOtp } = useAuth();
   const [digits, setDigits] = useState("");
@@ -46,7 +51,7 @@ export default function TelefonoCapturePage() {
     const result = await linkPhone(phone);
     if (!result.ok) {
       setStage({ kind: "phone_input" });
-      setPhoneError(result.message);
+      setPhoneError(authMessage(result.code, "send_failed"));
       return;
     }
     setOtp(Array(OTP_LENGTH).fill(""));
@@ -61,7 +66,7 @@ export default function TelefonoCapturePage() {
     setStage({ kind: "confirming" });
     const result = await verifyLinkOtp(code);
     if (!result.ok) {
-      setStage({ ...stage, error: result.message });
+      setStage({ ...stage, error: authMessage(result.code, "invalid_code") });
       return;
     }
     // Firebase token now carries verified phone_number. Continue to the
@@ -75,13 +80,13 @@ export default function TelefonoCapturePage() {
   if (!onOtpStage) {
     return (
       <OnboardingScreen
-        step="Paso 2 de 4"
-        title="Suma tu teléfono"
-        intro="Con él te identificamos en la barra. Te enviamos un código por SMS para confirmarlo."
+        step={t("step", { step: 2, total: 4 })}
+        title={t("phone_title")}
+        intro={t("phone_intro")}
       >
         <form onSubmit={onSubmitPhone} className="c-form">
           <Input
-            label="Número de teléfono"
+            label={common("phone_label")}
             mono
             prefix="+56 9"
             type="tel"
@@ -98,7 +103,7 @@ export default function TelefonoCapturePage() {
           {phoneError ? <FormError>{phoneError}</FormError> : null}
           <div className="c-actions">
             <button type="submit" className="c-btn" disabled={digits.length !== 8 || stage.kind === "sending"}>
-              {stage.kind === "sending" ? "Enviando…" : "Enviarme el código"}
+              {common(stage.kind === "sending" ? "sending" : "send_code")}
             </button>
           </div>
         </form>
@@ -110,9 +115,9 @@ export default function TelefonoCapturePage() {
   const confirming = stage.kind === "confirming";
   return (
     <OnboardingScreen
-      step="Paso 2 de 4"
-      title="Escribe el código"
-      intro={<>Lo enviamos por SMS al <span className="c-num">+56 9 {formatLocalPhone(digits)}</span>.</>}
+      step={t("step", { step: 2, total: 4 })}
+      title={common("code_title")}
+      intro={common.rich("code_sent_to", { phone: () => <span className="c-num">+56 9 {formatLocalPhone(digits)}</span> })}
     >
       <form onSubmit={onSubmitOtp} className="c-form">
         <OtpGrid
@@ -124,7 +129,7 @@ export default function TelefonoCapturePage() {
           length={OTP_LENGTH}
           error={Boolean(otpError)}
           disabled={confirming}
-          ariaLabel="Código de 6 dígitos enviado por SMS"
+          ariaLabel={common("code_group_sms", { count: OTP_LENGTH })}
           describedById={otpError ? "otp-error" : undefined}
         />
         {otpError ? <FormError id="otp-error">{otpError}</FormError> : null}
@@ -137,11 +142,11 @@ export default function TelefonoCapturePage() {
             setOtp(Array(OTP_LENGTH).fill(""));
           }}
         >
-          Cambiar número o pedir otro código
+          {t("phone_change")}
         </button>
         <div className="c-actions">
           <button type="submit" className="c-btn" disabled={otp.join("").length !== OTP_LENGTH || confirming}>
-            {confirming ? "Confirmando…" : "Confirmar"}
+            {common(confirming ? "confirming" : "confirm")}
           </button>
         </div>
       </form>

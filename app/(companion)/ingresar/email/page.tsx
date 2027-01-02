@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { readDraft, writeDraft } from "../../../../src/lib/onboardingDraft";
@@ -22,6 +23,8 @@ import { Input } from "../../../../src/ui/Input";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function IngresarEmailPage() {
+  const t = useTranslations("signIn");
+  const common = useTranslations("common");
   const router = useRouter();
   const [email, setEmail] = useState(readDraft().email ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export default function IngresarEmailPage() {
     event.preventDefault();
     const value = email.trim();
     if (!EMAIL_RE.test(value)) {
-      setError("Revisa que el email esté bien escrito.");
+      setError(t("email_invalid"));
       return;
     }
     writeDraft({ email: value });
@@ -46,18 +49,18 @@ export default function IngresarEmailPage() {
 
   return (
     <OnboardingScreen
-      step="Opcional"
-      title="¿Sumas tu email?"
-      intro="Queda como contacto de tu cuenta. Te enviaremos un enlace para confirmarlo."
+      step={t("optional")}
+      title={t("email_title")}
+      intro={t("email_intro")}
     >
       <form onSubmit={onContinue} noValidate className="c-form">
         <Input
-          label="Tu email"
+          label={common("email_label")}
           type="email"
           inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
-          placeholder="nombre@correo.cl"
+          placeholder={common("email_placeholder")}
           value={email}
           error={Boolean(error)}
           onChange={(event) => {
@@ -67,9 +70,9 @@ export default function IngresarEmailPage() {
         />
         {error ? <FormError>{error}</FormError> : null}
         <div className="c-actions">
-          <button type="submit" className="c-btn" disabled={email.trim().length === 0}>Continuar</button>
-          <button type="button" className="c-btn c-btn--outline" onClick={onSkip}>Ahora no</button>
-          <p className="c-soft c-small" style={{ textAlign: "center" }}>Puedes sumarlo después en Cuenta.</p>
+          <button type="submit" className="c-btn" disabled={email.trim().length === 0}>{common("continue")}</button>
+          <button type="button" className="c-btn c-btn--outline" onClick={onSkip}>{common("not_now")}</button>
+          <p className="c-soft c-small" style={{ textAlign: "center" }}>{t("email_later")}</p>
         </div>
       </form>
     </OnboardingScreen>

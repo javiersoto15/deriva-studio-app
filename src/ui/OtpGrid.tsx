@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ChangeEvent, type KeyboardEvent, useRef } from "react";
 
 export type OtpGridProps = {
@@ -14,6 +15,7 @@ export type OtpGridProps = {
 
 /** One box per digit. Accepts a code typed, pasted or filled from the SMS. */
 export function OtpGrid({ value, onChange, length = 6, disabled, error, ariaLabel, describedById }: OtpGridProps) {
+  const t = useTranslations("common");
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   function onDigit(i: number, e: ChangeEvent<HTMLInputElement>) {
@@ -37,7 +39,7 @@ export function OtpGrid({ value, onChange, length = 6, disabled, error, ariaLabe
   return (
     <div
       role="group"
-      aria-label={ariaLabel ?? `Código de ${length} dígitos`}
+      aria-label={ariaLabel ?? t("code_group", { count: length })}
       aria-describedby={describedById}
       className="c-otp"
       data-error={error || undefined}
@@ -56,7 +58,7 @@ export function OtpGrid({ value, onChange, length = 6, disabled, error, ariaLabe
           onFocus={(e) => e.currentTarget.select()}
           disabled={disabled}
           aria-invalid={error || undefined}
-          aria-label={`Dígito ${i + 1} de ${length}`}
+          aria-label={t("code_digit", { index: i + 1, count: length })}
         />
       ))}
     </div>

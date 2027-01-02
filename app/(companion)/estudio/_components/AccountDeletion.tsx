@@ -1,19 +1,22 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAccountDeletion, useRequestAccountDeletion, useWithdrawAccountDeletion } from "../../../../src/api/account-deletion";
 import { FormError } from "../../../../src/companion/ui/Onboarding";
+import { useActiveBackendLocale } from "../../../../src/i18n/use-active-locale";
 import { Sheet } from "../../../../src/ui/Sheet";
 
-const requestedOn = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "long" });
-
-const contact = <a href="mailto:hola@derivastudio.cl" className="c-inline-link">hola@derivastudio.cl</a>;
+const mail = () => <a href="mailto:hola@derivastudio.cl" className="c-inline-link">hola@derivastudio.cl</a>;
 
 /**
  * Asks the team to delete the account. A person reviews each request, so
  * nothing here says the account is, or will soon be, deleted.
  */
 export function AccountDeletion() {
+  const t = useTranslations("deletion");
+  const common = useTranslations("common");
+  const locale = useActiveBackendLocale();
   const query = useAccountDeletion();
   const request = useRequestAccountDeletion();
   const withdraw = useWithdrawAccountDeletion();
@@ -32,55 +35,57 @@ export function AccountDeletion() {
         <div aria-live="polite">
           {pending ? (
             <>
-              <strong>Pediste eliminar tu cuenta</strong>
+              <strong>{t("requested")}</strong>
               <span className="c-soft c-small">
-                El {requestedOn.format(new Date(pending.requested_at))}. El equipo la está revisando.
+                {t("requested_body", {
+                  date: new Intl.DateTimeFormat(locale, { timeZone: "America/Santiago", day: "numeric", month: "long" }).format(new Date(pending.requested_at))
+                })}
               </span>
             </>
           ) : (
             <>
-              <strong>Eliminar cuenta</strong>
+              <strong>{t("row")}</strong>
               <span className="c-soft c-small">
-                {query.isError ? <>No pudimos cargar esta opción. Escríbenos a {contact}.</> : "El equipo revisa cada solicitud."}
+                {query.isError ? t.rich("load_failed", { mail }) : t("row_body")}
               </span>
             </>
           )}
         </div>
         {pending ? (
-          <button type="button" className="c-link" aria-label="Retirar la solicitud de eliminación" disabled={withdraw.isPending} onClick={() => withdraw.mutate(pending.id)}>
-            {withdraw.isPending ? "Retirando…" : "Retirar"}
+          <button type="button" className="c-link" aria-label={t("withdraw_named")} disabled={withdraw.isPending} onClick={() => withdraw.mutate(pending.id)}>
+            {t(withdraw.isPending ? "withdrawing" : "withdraw")}
           </button>
         ) : query.isError ? (
-          <button type="button" className="c-link" disabled={query.isFetching} onClick={() => void query.refetch()}>Reintentar</button>
+          <button type="button" className="c-link" disabled={query.isFetching} onClick={() => void query.refetch()}>{t("retry")}</button>
         ) : (
-          <button type="button" className="c-link" aria-label="Solicitar la eliminación de tu cuenta" disabled={!query.data} onClick={() => setOpen(true)}>
-            Solicitar
+          <button type="button" className="c-link" aria-label={t("request_named")} disabled={!query.data} onClick={() => setOpen(true)}>
+            {t("request")}
           </button>
         )}
       </li>
       {withdraw.isError && pending ? (
-        <li style={{ paddingBottom: 12 }}><FormError>No pudimos retirar la solicitud. Inténtalo otra vez.</FormError></li>
+        <li style={{ paddingBottom: 12 }}><FormError>{t("withdraw_failed")}</FormError></li>
       ) : null}
 
       <Sheet
         open={open}
         onClose={close}
-        title="¿Solicitar la eliminación de tu cuenta?"
+        title={t("title")}
         footer={
           <>
             <button type="button" className="c-btn" disabled={request.isPending} onClick={send}>
-              {request.isPending ? "Enviando…" : "Enviar solicitud"}
+              {request.isPending ? common("sending") : t("send")}
             </button>
-            <button type="button" className="c-btn c-btn--outline" onClick={close}>Mantener mi cuenta</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={close}>{t("keep")}</button>
           </>
         }
       >
         <ul className="c-list">
-          <li className="c-row"><div>Una persona del equipo revisa tu solicitud. La eliminación no es inmediata.</div></li>
-          <li className="c-row"><div>Mientras la revisamos, puedes retirarla desde Cuenta.</div></li>
+          <li className="c-row"><div>{t("note_review")}</div></li>
+          <li className="c-row"><div>{t("note_withdraw")}</div></li>
         </ul>
-        <p className="c-soft">Si tienes dudas, escríbenos a {contact}.</p>
-        {request.isError ? <FormError>No pudimos enviar tu solicitud. Inténtalo otra vez.</FormError> : null}
+        <p className="c-soft">{t.rich("questions", { mail })}</p>
+        {request.isError ? <FormError>{t("send_failed")}</FormError> : null}
       </Sheet>
     </>
   );

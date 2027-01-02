@@ -12,6 +12,7 @@ import { useToast, type Toast } from "../lib/useToast";
  */
 function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
   const t = useTranslations("status");
+  const copy = useTranslations("toast");
   const alert = toast.variant === "warn" || toast.variant === "error";
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, toast.durationMs ?? 4000);
@@ -21,8 +22,8 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
   return (
     <div className="c-toast" role={alert ? "alert" : "status"}>
       <div>
-        <b>{toast.line}</b>
-        {toast.italic}
+        <b>{copy(toast.message)}</b>
+        {copy(`${toast.message}_body`)}
       </div>
       <button type="button" onClick={onDismiss} aria-label={t("dismiss")}>
         <CloseGlyph />

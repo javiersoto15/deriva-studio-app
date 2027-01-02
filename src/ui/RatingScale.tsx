@@ -7,7 +7,7 @@ export type RatingScaleProps = {
   onChange: (next: number) => void;
   labels?: [string, string]; // left/right anchor
   optionLabels: [string, string, string, string, string];
-  ariaLabel?: string;
+  ariaLabel: string;
 };
 
 export function getNextRatingFromKey(current: number, key: string): number | null {
@@ -18,7 +18,7 @@ export function getNextRatingFromKey(current: number, key: string): number | nul
   return null;
 }
 
-export function RatingScale({ value, onChange, labels, optionLabels, ariaLabel = "Valoración de 1 a 5" }: RatingScaleProps) {
+export function RatingScale({ value, onChange, labels, optionLabels, ariaLabel }: RatingScaleProps) {
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   return (

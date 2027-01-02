@@ -36,7 +36,8 @@ function clearToken(): void {
 
 export default function ConsentPage() {
   const router = useRouter();
-  const t = useTranslations("signup");
+  const t = useTranslations("signIn");
+  const signup = useTranslations("signup");
   const queryClient = useQueryClient();
   const { getIdToken } = useAuth();
   const redeemCampaignToken = useRedeemCampaignToken();
@@ -167,7 +168,7 @@ export default function ConsentPage() {
 
     if (!outcome.ok) {
       console.error("[Deriva] consentimiento submit", outcome.error);
-      setError(t("member_create_failed"));
+      setError(signup("member_create_failed"));
     }
     setSubmitting(false);
   }
@@ -175,25 +176,25 @@ export default function ConsentPage() {
   return (
     <OnboardingScreen
       backHref="/ingresar/preferencias"
-      step="Paso 4 de 4"
-      title="Antes de empezar"
-      intro="Tú decides qué recibir. Los avisos sobre tu cuenta y tus puntos llegan siempre."
+      step={t("step", { step: 4, total: 4 })}
+      title={t("consent_title")}
+      intro={t("consent_intro")}
     >
       <ToggleRow
-        label="Rondas y eventos"
-        description="Cuéntenme de nuevas rondas y eventos."
+        label={t("news")}
+        description={t("news_body")}
         checked={marketing}
         onChange={setMarketing}
       />
       <div className="c-actions">
         {error ? <FormError>{error}</FormError> : null}
         <button type="button" className="c-btn" onClick={createAccount} disabled={submitting}>
-          {submitting ? "Creando tu cuenta…" : "Crear cuenta"}
+          {t(submitting ? "creating" : "create")}
         </button>
         <p className="c-soft c-small">
-          Al crear tu cuenta aceptas los{" "}
-          <a href="https://derivastudio.cl/privacidad" className="c-inline-link">términos y la política de privacidad</a>.
-          Responsable de datos: Nucleo Studio Group SpA.
+          {t.rich("terms_create", {
+            link: (chunks) => <a href="https://derivastudio.cl/privacidad" className="c-inline-link">{chunks}</a>
+          })}
         </p>
       </div>
     </OnboardingScreen>
