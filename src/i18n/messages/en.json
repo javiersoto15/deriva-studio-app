@@ -487,10 +487,16 @@
     "success_body": "It's now linked to your account.",
     "expired": "This link no longer works.",
     "expired_body": "It expired or was already used. You can ask for another from Account.",
-    "already_verified": "Your email was already confirmed.",
-    "already_verified_body": "It's connected to your account. You don't need to do anything else.",
     "to_account": "Go to Account",
-    "to_start": "Back to start"
+    "to_start": "Back to start",
+    "other_device": "Open the link where you asked for it.",
+    "other_device_body": "This link only works on the device and browser where you asked for it. Here you can sign in with your phone.",
+    "offline": "We couldn't check your link.",
+    "offline_body": "You seem to be offline. Check your connection and try again.",
+    "failed": "We couldn't use your link.",
+    "failed_body": "We don't know if your email was confirmed. Try again or check it in Account.",
+    "retry": "Try again",
+    "sign_in": "Sign in with phone"
   },
   "toast": {
     "expired": "Your session expired.",

@@ -487,10 +487,16 @@
     "success_body": "Já está vinculado à sua conta.",
     "expired": "Este link não funciona mais.",
     "expired_body": "Expirou ou já foi usado. Você pode pedir outro em Conta.",
-    "already_verified": "Seu email já estava confirmado.",
-    "already_verified_body": "Está conectado à sua conta. Você não precisa fazer mais nada.",
     "to_account": "Ir para Conta",
-    "to_start": "Voltar ao início"
+    "to_start": "Voltar ao início",
+    "other_device": "Abra o link onde você o pediu.",
+    "other_device_body": "Este link só funciona no dispositivo e navegador onde você o pediu. Aqui você pode entrar com seu telefone.",
+    "offline": "Não conseguimos verificar seu link.",
+    "offline_body": "Parece que você está sem conexão. Verifique sua internet e tente de novo.",
+    "failed": "Não conseguimos usar seu link.",
+    "failed_body": "Não sabemos se seu email foi confirmado. Tente de novo ou confira em Conta.",
+    "retry": "Tentar de novo",
+    "sign_in": "Entrar com telefone"
   },
   "toast": {
     "expired": "Sua sessão expirou.",
