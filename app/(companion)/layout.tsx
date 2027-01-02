@@ -5,6 +5,7 @@ import { QueryProvider } from "../../src/api/QueryProvider";
 import { CompanionLocaleProvider } from "../../src/i18n/CompanionLocaleProvider";
 import { AuthProvider } from "../../src/auth/provider";
 import { RequireAuth } from "../../src/auth/RequireAuth";
+import { SkipLink } from "../../src/companion/ui/SkipLink";
 import { StartupGuard } from "../../src/companion/ui/StartupGuard";
 import { OfflineStrip } from "../../src/ui/OfflineStrip";
 import { PersistentTabBar } from "../../src/ui/PersistentTabBar";
@@ -53,10 +54,7 @@ export default function CompanionLayout({ children }: { children: ReactNode }) {
           <StartupGuard />
           <OfflineStrip />
           <ServiceWorkerRegistrar />
-          {/* Visually hidden until focused. */}
-          <a href="#main-content" className="sr-only-focusable">
-            Saltar al contenido
-          </a>
+          <SkipLink />
           <div id="main-content" style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
             {children}
           </div>

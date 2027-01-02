@@ -2,12 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../src/api/hooks";
+import { appleAvailable } from "../../../src/auth/apple";
 import { useAuth } from "../../../src/auth/provider";
 import { FormError } from "../../../src/companion/ui/Onboarding";
 import { Paper, Room } from "../../../src/companion/ui/Planes";
+import { signInCancelled, useAuthMessage } from "../../../src/i18n/auth-message";
 import { formatLocalPhone } from "../../../src/lib/phone";
 import { Input } from "../../../src/ui/Input";
 
@@ -48,6 +51,9 @@ async function probeMember(): Promise<ProbeResult> {
 }
 
 export default function IngresarPage() {
+  const t = useTranslations("signIn");
+  const common = useTranslations("common");
+  const authMessage = useAuthMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { signInWithPhone, signInWithGoogle, signInWithApple } = useAuth();
@@ -63,7 +69,7 @@ export default function IngresarPage() {
     const result = await signInWithPhone(`+569${digits}`);
     setSubmitting(null);
     if (!result.ok) {
-      setError(result.message || "No pudimos enviar el código. Revisa tu número.");
+      setError(authMessage(result.code, "send_failed"));
       return;
     }
     router.push("/ingresar/verificar");
@@ -76,9 +82,7 @@ export default function IngresarPage() {
       provider === "google.com" ? await signInWithGoogle() : await signInWithApple();
     if (!result.ok) {
       setSubmitting(null);
-      if (result.code !== "auth/popup-closed-by-user" && result.code !== "auth/cancelled-popup-request") {
-        setError(result.message);
-      }
+      if (!signInCancelled(result)) setError(authMessage(result.code));
       return;
     }
     const probe = await probeMember();
@@ -95,6 +99,7 @@ export default function IngresarPage() {
 
   const phoneReady = digits.length === 8;
   const busy = submitting !== null;
+  const apple = appleAvailable();
 
   return (
     <div className="c-ground">
@@ -103,16 +108,16 @@ export default function IngresarPage() {
           <CampaignTokenCapture />
         </Suspense>
         <Room photo="bar" nav={<span className="c-logo"><FestiveStackedLogo height={72} onDark /></span>}>
-          <h1 className="c-h1">Ingresa con tu teléfono</h1>
+          <h1 className="c-h1">{t("title")}</h1>
         </Room>
         <Paper>
         <p className="c-soft">
-          Te enviamos un código por SMS. Si es tu primera vez, creamos tu cuenta.
+          {t("intro")}
         </p>
 
         <form onSubmit={onPhoneSubmit} className="c-form" style={{ paddingTop: 20 }}>
           <Input
-            label="Número de teléfono"
+            label={common("phone_label")}
             mono
             prefix="+56 9"
             type="tel"
@@ -127,27 +132,28 @@ export default function IngresarPage() {
           />
           {error ? <FormError>{error}</FormError> : null}
           <button type="submit" className="c-btn" disabled={!phoneReady || busy}>
-            {submitting === "phone" ? "Enviando…" : "Enviarme el código"}
+            {common(submitting === "phone" ? "sending" : "send_code")}
           </button>
         </form>
 
         <div className="c-form" style={{ paddingTop: 28, gap: 10 }}>
-          <p className="c-soft c-small">O usa una cuenta que ya tengas</p>
+          <p className="c-soft c-small">{t("or_account")}</p>
           <button type="button" className="c-btn c-btn--outline" disabled={busy} onClick={() => onSso("google.com")}>
             <GoogleMark />
-            <span>{submitting === "google.com" ? "Conectando…" : "Continuar con Google"}</span>
+            <span>{submitting === "google.com" ? t("connecting") : t("continue_with", { provider: "Google" })}</span>
           </button>
-          <button type="button" className="c-btn c-btn--outline" disabled>
+          <button type="button" className="c-btn c-btn--outline" disabled={busy || !apple} onClick={() => onSso("apple.com")}>
             <AppleMark />
-            <span>Apple, próximamente</span>
+            <span>{!apple ? t("apple_soon") : submitting === "apple.com" ? t("connecting") : t("continue_with", { provider: "Apple" })}</span>
           </button>
         </div>
 
         <div className="c-actions c-small c-soft">
-          <p>¿Te llegó nuestro correo de apertura? Abre su enlace en este teléfono para activar tu cuenta.</p>
+          <p>{t("opening_email")}</p>
           <p>
-            Al continuar aceptas los{" "}
-            <a href="https://derivastudio.cl/privacidad" className="c-inline-link">términos y la política de privacidad</a>.
+            {t.rich("terms_continue", {
+              link: (chunks) => <a href="https://derivastudio.cl/privacidad" className="c-inline-link">{chunks}</a>
+            })}
           </p>
         </div>
         </Paper>

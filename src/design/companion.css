@@ -719,6 +719,8 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 .c-row > div { min-width: 0; }
 .c-row strong { display: block; font-weight: 700; line-height: 21px; }
 .c-row .c-link { flex: none; }
+.c-row .c-link,
+.c-head > .c-link { min-width: 44px; justify-content: flex-end; text-align: right; }
 .c-status { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---------- forms ---------- */
@@ -780,6 +782,8 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
   text-align: left;
   cursor: pointer;
 }
+/* Inside a list the list is already the card. */
+.c-list .c-toggle { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .c-toggle strong { display: block; font-size: 16px; line-height: 21px; font-weight: 700; }
 .c-toggle__track { flex: none; width: 52px; height: 32px; padding: 3px; border-radius: 99px; background: rgba(36, 23, 16, 0.32); transition: background-color 180ms ease; }
 .c-toggle__track > span { display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 180ms var(--c-ease); }

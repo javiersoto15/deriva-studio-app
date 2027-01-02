@@ -1,6 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { CloseGlyph } from "../companion/ui/Glyphs";
 
 export type SheetProps = {
@@ -18,6 +20,7 @@ const FOCUSABLE = 'input:not([disabled]), textarea, button:not([disabled]), a[hr
 export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const t = useTranslations("common");
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -54,7 +57,9 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
 
   if (!open) return null;
 
-  return (
+  // Beside the screen, not inside it: the screen sits below the tab bar, which
+  // would cover the last button.
+  return createPortal(
     <div role="presentation" className="c-sheet-backdrop" onClick={onClose}>
       <div
         ref={sheetRef}
@@ -66,11 +71,12 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
       >
         <div className="c-sheet__head">
           <h2 id={titleId} className="c-h2" tabIndex={-1} data-focus-target>{title}</h2>
-          <button type="button" className="c-close" aria-label="Cerrar" onClick={onClose}><CloseGlyph /></button>
+          <button type="button" className="c-close" aria-label={t("close")} onClick={onClose}><CloseGlyph /></button>
         </div>
         <div className="c-sheet__body">{children}</div>
         {footer ? <div className="c-sheet__foot">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.querySelector(".cmp") ?? document.body
   );
 }

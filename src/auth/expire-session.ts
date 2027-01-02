@@ -42,11 +42,7 @@ export async function endSessionAndReturnToInicio(
     // for this resource — most likely because the Deriva user_profile
     // doesn't exist or was revoked. Distinct copy so the user knows it
     // isn't a "your code expired" problem.
-    const copy =
-      reason === "forbidden"
-        ? { line: "SIN ACCESO", italic: "Vuelve a entrar para continuar." }
-        : { line: "SESIÓN EXPIRADA", italic: "Vuelve a entrar con tu número." };
-    useToast.getState().push({ variant: "warn", ...copy });
+    useToast.getState().push({ variant: "warn", message: reason === "forbidden" ? "forbidden" : "expired" });
     useToast.getState().setPendingRedirect("/inicio");
   } finally {
     // Release the in-flight latch after the redirect has a chance to fire

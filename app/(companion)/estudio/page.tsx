@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,27 +13,27 @@ import {
   useUnlinkProvider,
   type LinkedProvider
 } from "../../../src/api/hooks";
+import { appleAvailable } from "../../../src/auth/apple";
 import { useAuth } from "../../../src/auth/provider";
 import type { SsoProvider } from "../../../src/auth/provider";
+import { preferenceLabel } from "../../../src/companion/preferences";
+import { LanguageChoice } from "../../../src/companion/ui/LanguageChoice";
 import { LoadProblem } from "../../../src/companion/ui/LoadProblem";
 import { FormError } from "../../../src/companion/ui/Onboarding";
 import { Paper, Room } from "../../../src/companion/ui/Planes";
+import { PushSetting } from "../../../src/companion/ui/PushSetting";
+import { signInCancelled, useAuthMessage } from "../../../src/i18n/auth-message";
+import { useActiveBackendLocale } from "../../../src/i18n/use-active-locale";
 import { EmailAddSheet } from "../../../src/ui/EmailAddSheet";
 import { Input } from "../../../src/ui/Input";
 import { PhoneAddSheet } from "../../../src/ui/PhoneAddSheet";
 import { AccountDeletion } from "./_components/AccountDeletion";
 
-// Provider → human label + brand mark. Keep in sync with the LinkedProvider
-// enum in openapi.yaml. We intentionally do not display the raw firebase_uid;
+// Brand names. The other LinkedProvider values are translated. We intentionally do not display the raw firebase_uid;
 // `subject` is the user-visible credential (normalized phone, email, or
 // provider sub) sourced from auth_identities, not from Firebase.
-const PROVIDER_LABELS: Record<LinkedProvider["provider"], string> = {
-  phone: "Teléfono",
-  "email-link": "Email",
-  password: "Contraseña",
-  "google.com": "Google",
-  "apple.com": "Apple"
-};
+const SSO_LABELS: Record<SsoProvider, string> = { "google.com": "Google", "apple.com": "Apple" };
+const METHOD_KEYS = { phone: "phone", "email-link": "email", password: "password" } as const;
 
 function maskEmail(value: string): string {
   const [head, tail] = value.split("@");
@@ -47,13 +48,11 @@ function shortenUserId(value: string): string {
   return value.length <= 12 ? value : `${value.slice(0, 7)}…${value.slice(-4)}`;
 }
 
-const memberSince = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", month: "long", year: "numeric" });
-
-function formatSince(value: string | undefined): string | null {
+function formatSince(value: string | undefined, locale: string): string | null {
   if (!value) return null;
   // A bare date would otherwise be read as UTC midnight, the day before in Santiago.
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value);
-  return Number.isNaN(date.getTime()) ? null : memberSince.format(date);
+  return Number.isNaN(date.getTime()) ? null : new Intl.DateTimeFormat(locale, { timeZone: "America/Santiago", month: "long", year: "numeric" }).format(date);
 }
 
 function Row({ title, detail, action }: { title: ReactNode; detail?: ReactNode; action?: ReactNode }) {
@@ -69,15 +68,22 @@ function Row({ title, detail, action }: { title: ReactNode; detail?: ReactNode; 
 }
 
 function Contact({ value, confirmed }: { value: string; confirmed: boolean }) {
+  const t = useTranslations("account");
   return (
     <>
       <span style={{ display: "block" }}>{value}</span>
-      <span className="c-status"><span className="c-dot" data-on={confirmed} aria-hidden="true" />{confirmed ? "Confirmado" : "Sin confirmar"}</span>
+      <span className="c-status"><span className="c-dot" data-on={confirmed} aria-hidden="true" />{t(confirmed ? "confirmed" : "unconfirmed")}</span>
     </>
   );
 }
 
 export default function EstudioPage() {
+  const t = useTranslations("account");
+  const common = useTranslations("common");
+  const conflictCopy = useTranslations("conflicts");
+  const preferences = useTranslations("preferences");
+  const authMessage = useAuthMessage();
+  const locale = useActiveBackendLocale();
   const profileQuery = useMemberProfile();
   const profile = profileQuery.data;
   const { data: identity } = useIdentity();
@@ -139,7 +145,9 @@ export default function EstudioPage() {
 
   // SSO providers the user can connect from this surface. Phone/email are
   // added via their dedicated sheets; password is intentionally absent.
-  const SSO_OPTIONS: SsoProvider[] = ["google.com"];
+  const SSO_OPTIONS: SsoProvider[] = appleAvailable() ? ["google.com", "apple.com"] : ["google.com"];
+  const providerLabel = (provider: LinkedProvider["provider"]) =>
+    provider === "google.com" || provider === "apple.com" ? SSO_LABELS[provider] : t(METHOD_KEYS[provider]);
   const connectedProviders = new Set(linkedProviders.map((p) => p.provider));
   const ssoAvailable = SSO_OPTIONS.filter((p) => !connectedProviders.has(p));
 
@@ -151,9 +159,7 @@ export default function EstudioPage() {
       if (!linkResult.ok) {
         // Firebase popup failure (cancelled, blocked, etc.). No backend
         // mutation attempted yet.
-        if (linkResult.code !== "auth/popup-closed-by-user" && linkResult.code !== "auth/cancelled-popup-request") {
-          setMethodError(linkResult.message);
-        }
+        if (!signInCancelled(linkResult)) setMethodError(authMessage(linkResult.code));
         return;
       }
       // Firebase link succeeded; mirror it server-side.
@@ -164,10 +170,10 @@ export default function EstudioPage() {
         if (conflict?.code === "provider_taken") {
           // Backend rejected — undo Firebase link to keep state consistent.
           await auth.unlinkFirebaseProvider(provider);
-          setMethodError(conflict.message);
+          setMethodError(conflictCopy(conflict.code));
           return;
         }
-        setMethodError("No pudimos guardar la conexión. Inténtalo otra vez.");
+        setMethodError(t("connect_failed"));
       }
     } finally {
       setMethodBusy(null);
@@ -176,7 +182,7 @@ export default function EstudioPage() {
 
   async function onDisconnect(provider: LinkedProvider["provider"]) {
     if (onlyMethod) {
-      setMethodError("Este es tu único método de ingreso. Suma otro y vuelve.");
+      setMethodError(conflictCopy("last_method_cant_remove"));
       return;
     }
     setMethodBusy(provider);
@@ -187,10 +193,10 @@ export default function EstudioPage() {
       } catch (err) {
         const conflict = parseIdentityConflict(err);
         if (conflict?.code === "last_method_cant_remove") {
-          setMethodError(conflict.message);
+          setMethodError(conflictCopy(conflict.code));
           return;
         }
-        setMethodError("No pudimos desconectar. Inténtalo otra vez.");
+        setMethodError(t("disconnect_failed"));
         return;
       }
       // Backend cleared; clean up Firebase. Failure here is non-fatal —
@@ -226,11 +232,11 @@ export default function EstudioPage() {
     router.push("/inicio");
   }
 
-  const since = formatSince(profile?.member_since);
+  const since = formatSince(profile?.member_since, locale);
   const remembered = [
-    { label: "Ritual", value: profile?.ritual },
-    { label: "Bebida favorita", value: profile?.favorite_drink },
-    { label: "Cumpleaños", value: profile?.birthday }
+    { label: t("ritual"), value: profile?.ritual },
+    { label: t("favorite_drink"), value: profile?.favorite_drink && preferenceLabel(profile.favorite_drink, preferences) },
+    { label: t("birthday"), value: profile?.birthday }
   ].filter((fact) => fact.value && fact.value !== "—");
 
   return (
@@ -239,7 +245,7 @@ export default function EstudioPage() {
         {!profile ? (
           profileQuery.isError || profileQuery.isPaused ? (
             <>
-              <Room className="c-room--plain"><h1 className="c-h1">Cuenta</h1></Room>
+              <Room className="c-room--plain"><h1 className="c-h1">{t("title")}</h1></Room>
               <Paper><LoadProblem paused={profileQuery.isPaused} onRetry={() => void profileQuery.refetch()} /></Paper>
             </>
           ) : (
@@ -247,7 +253,7 @@ export default function EstudioPage() {
               <Room className="c-room--plain"><span className="c-skel c-late" style={{ width: "60%", height: 38 }} /></Room>
               <Paper>
                 <div className="c-late c-stack" aria-busy="true">
-                  <p className="sr-only" role="status">Cargando tu cuenta</p>
+                  <p className="sr-only" role="status">{t("loading")}</p>
                   {[136, 200, 200].map((height, row) => <span key={row} className="c-skel" style={{ height, borderRadius: 20 }} />)}
                 </div>
               </Paper>
@@ -256,10 +262,10 @@ export default function EstudioPage() {
         ) : (
           <>
             <Room className="c-room--plain">
-              {since ? <p className="c-kicker">En Deriva desde {since}</p> : null}
+              {since ? <p className="c-kicker">{t("since", { date: since })}</p> : null}
               <div className="c-head">
-                <h1 className="c-h1">{editing ? "Cuenta" : profile.display_name || "Tu cuenta"}</h1>
-                {editing ? null : <button type="button" className="c-link" aria-label="Editar nombre" onClick={startEditName}>Editar</button>}
+                <h1 className="c-h1">{editing ? t("title") : profile.display_name || t("untitled")}</h1>
+                {editing ? null : <button type="button" className="c-link" aria-label={t("edit_name")} onClick={startEditName}>{t("edit")}</button>}
               </div>
             </Room>
             <Paper>
@@ -273,40 +279,40 @@ export default function EstudioPage() {
                 }}
               >
                 <Input
-                  label="Tu nombre"
+                  label={common("name_label")}
                   value={nameDraft}
                   onChange={(event) => setNameDraft(event.target.value)}
                   autoComplete="given-name"
                   autoFocus
                 />
-                {nameFailed ? <FormError>No pudimos guardar tu nombre. Inténtalo otra vez.</FormError> : null}
+                {nameFailed ? <FormError>{t("name_failed")}</FormError> : null}
                 <div className="c-pair">
                   <button type="submit" className="c-btn" disabled={savingName || nameDraft.trim().length === 0}>
-                    {savingName ? "Guardando…" : "Guardar"}
+                    {t(savingName ? "saving" : "save")}
                   </button>
-                  <button type="button" className="c-btn c-btn--outline" onClick={() => setEditing(false)}>Cancelar</button>
+                  <button type="button" className="c-btn c-btn--outline" onClick={() => setEditing(false)}>{common("cancel")}</button>
                 </div>
               </form>
             ) : null}
 
             <section className="c-section" aria-labelledby="contacts-title">
-              <h2 id="contacts-title" className="c-kicker">Contacto</h2>
+              <h2 id="contacts-title" className="c-kicker">{t("contact")}</h2>
               <ul className="c-list">
                 <Row
-                  title="Teléfono"
-                  detail={profile.phone ? <Contact value={maskPhone(profile.phone)} confirmed={phoneVerified} /> : "Sin teléfono"}
+                  title={t("phone")}
+                  detail={profile.phone ? <Contact value={maskPhone(profile.phone)} confirmed={phoneVerified} /> : t("no_phone")}
                   action={
-                    <button type="button" className="c-link" aria-label={profile.phone ? "Cambiar teléfono" : "Sumar teléfono"} onClick={() => setOpenSheet("phone")}>
-                      {profile.phone ? "Cambiar" : "Sumar"}
+                    <button type="button" className="c-link" aria-label={t(profile.phone ? "change_phone" : "add_phone")} onClick={() => setOpenSheet("phone")}>
+                      {t(profile.phone ? "change" : "add")}
                     </button>
                   }
                 />
                 <Row
-                  title="Email"
-                  detail={profile.email ? <Contact value={maskEmail(profile.email)} confirmed={emailVerified} /> : "Sin email"}
+                  title={t("email")}
+                  detail={profile.email ? <Contact value={maskEmail(profile.email)} confirmed={emailVerified} /> : t("no_email")}
                   action={
-                    <button type="button" className="c-link" aria-label={profile.email ? "Cambiar email" : "Sumar email"} onClick={() => setOpenSheet("email")}>
-                      {profile.email ? "Cambiar" : "Sumar"}
+                    <button type="button" className="c-link" aria-label={t(profile.email ? "change_email" : "add_email")} onClick={() => setOpenSheet("email")}>
+                      {t(profile.email ? "change" : "add")}
                     </button>
                   }
                 />
@@ -314,25 +320,25 @@ export default function EstudioPage() {
             </section>
 
             <section className="c-section" aria-labelledby="methods-title">
-              <h2 id="methods-title" className="c-kicker">Cómo ingresas</h2>
+              <h2 id="methods-title" className="c-kicker">{t("methods")}</h2>
               <ul className="c-list">
                 {linkedProviders.map((provider) => (
                   <Row
                     key={`${provider.provider}:${provider.subject}`}
-                    title={PROVIDER_LABELS[provider.provider]}
-                    detail={provider.provider === "phone" ? maskPhone(provider.subject) : provider.subject.includes("@") ? maskEmail(provider.subject) : "Conectado"}
+                    title={providerLabel(provider.provider)}
+                    detail={provider.provider === "phone" ? maskPhone(provider.subject) : provider.subject.includes("@") ? maskEmail(provider.subject) : t("connected")}
                     action={
                       onlyMethod ? (
-                        <span className="c-soft c-small">Único método</span>
+                        <span className="c-soft c-small">{t("only_method")}</span>
                       ) : (
                         <button
                           type="button"
                           className="c-link"
-                          aria-label={`Desconectar ${PROVIDER_LABELS[provider.provider]}`}
+                          aria-label={t("disconnect_named", { provider: providerLabel(provider.provider) })}
                           disabled={methodBusy !== null}
                           onClick={() => void onDisconnect(provider.provider)}
                         >
-                          {methodBusy === provider.provider ? "Quitando…" : "Desconectar"}
+                          {t(methodBusy === provider.provider ? "disconnecting" : "disconnect")}
                         </button>
                       )
                     }
@@ -341,30 +347,30 @@ export default function EstudioPage() {
                 {ssoAvailable.map((provider) => (
                   <Row
                     key={`add:${provider}`}
-                    title={PROVIDER_LABELS[provider]}
-                    detail="Sin conectar"
+                    title={SSO_LABELS[provider]}
+                    detail={t("not_connected")}
                     action={
                       <button
                         type="button"
                         className="c-link"
-                        aria-label={`Conectar ${PROVIDER_LABELS[provider]}`}
+                        aria-label={t("connect_named", { provider: SSO_LABELS[provider] })}
                         disabled={methodBusy !== null}
                         onClick={() => void onConnectSso(provider)}
                       >
-                        {methodBusy === provider ? "Conectando…" : "Conectar"}
+                        {t(methodBusy === provider ? "connecting" : "connect")}
                       </button>
                     }
                   />
                 ))}
                 {/* Same wording as /ingresar until Apple sign-in is available. */}
-                {connectedProviders.has("apple.com") ? null : <Row title="Apple" detail="Próximamente" />}
+                {appleAvailable() || connectedProviders.has("apple.com") ? null : <Row title="Apple" detail={t("soon")} />}
               </ul>
               {methodError ? <div style={{ paddingTop: 12 }}><FormError>{methodError}</FormError></div> : null}
             </section>
 
             {remembered.length > 0 ? (
               <section className="c-section" aria-labelledby="remembered-title">
-                <h2 id="remembered-title" className="c-kicker">Lo que recordamos de ti</h2>
+                <h2 id="remembered-title" className="c-kicker">{t("remembered")}</h2>
                 <dl className="c-facts">
                   {remembered.map((fact) => (
                     <div key={fact.label}><dt className="c-soft">{fact.label}</dt><dd style={{ flex: "0 1 auto" }}>{fact.value}</dd></div>
@@ -373,17 +379,30 @@ export default function EstudioPage() {
               </section>
             ) : null}
 
+            <section className="c-section" aria-labelledby="settings-title">
+              <h2 id="settings-title" className="c-kicker">{t("settings")}</h2>
+              <ul className="c-list">
+                <li className="c-row">
+                  <div className="c-stack" style={{ gap: 10 }}>
+                    <strong>{common("language")}</strong>
+                    <LanguageChoice />
+                  </div>
+                </li>
+                <PushSetting />
+              </ul>
+            </section>
+
             <section className="c-section" aria-labelledby="more-title">
-              <h2 id="more-title" className="c-kicker">Ayuda y privacidad</h2>
+              <h2 id="more-title" className="c-kicker">{t("help")}</h2>
               <ul className="c-list">
                 <Row
-                  title="Datos y privacidad"
-                  action={<a href="https://derivastudio.cl/privacidad" className="c-link">Ver política</a>}
+                  title={t("privacy")}
+                  action={<a href="https://derivastudio.cl/privacidad" className="c-link">{t("privacy_link")}</a>}
                 />
                 {/* The Deriva-owned us_ id, for support only. The Firebase UID is never shown. */}
                 {identity?.user_id ? (
                   <Row
-                    title="Código de soporte"
+                    title={t("support_code")}
                     detail={<span className="c-num">{shortenUserId(identity.user_id)}</span>}
                     action={
                       <button
@@ -394,7 +413,7 @@ export default function EstudioPage() {
                           setCopied(true);
                         }}
                       >
-                        <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+                        <span aria-live="polite">{t(copied ? "copied" : "copy")}</span>
                       </button>
                     }
                   />
@@ -405,7 +424,7 @@ export default function EstudioPage() {
 
             <div className="c-actions">
               <button type="button" className="c-btn c-btn--outline" onClick={onSignOut}>
-                <span aria-live="polite">{confirmingSignOut ? "Toca otra vez para cerrar sesión" : "Cerrar sesión"}</span>
+                <span aria-live="polite">{t(confirmingSignOut ? "sign_out_confirm" : "sign_out")}</span>
               </button>
             </div>
             </Paper>

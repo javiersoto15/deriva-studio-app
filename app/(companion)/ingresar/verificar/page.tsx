@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiClient, type MemberSelfProfile } from "../../../../src/api/hooks";
 import { useAuth } from "../../../../src/auth/provider";
 import { FormError, OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
+import { useAuthMessage } from "../../../../src/i18n/auth-message";
 import { OtpGrid } from "../../../../src/ui/OtpGrid";
 
 // After OTP verify, ask the backend whether this Firebase identity already has
@@ -45,6 +47,9 @@ async function probeExistingMember(): Promise<ProbeResult> {
 const LENGTH = 6;
 
 export default function VerifyOtpPage() {
+  const t = useTranslations("signIn");
+  const common = useTranslations("common");
+  const authMessage = useAuthMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { verifyOtp } = useAuth();
@@ -66,7 +71,7 @@ export default function VerifyOtpPage() {
     if (!result.ok) {
       setSubmitting(false);
       // No silent navigation — surface failure inline beneath the code grid.
-      setError(result.message || "El código no es válido o expiró. Pídenos otro.");
+      setError(authMessage(result.code, "invalid_code"));
       return;
     }
     // Phone re-registration branch: if this Firebase identity already maps
@@ -87,9 +92,9 @@ export default function VerifyOtpPage() {
   return (
     <OnboardingScreen
       backHref="/ingresar"
-      step="Paso 2 de 4"
-      title="Escribe el código"
-      intro="Te lo enviamos por SMS al número que ingresaste. Tiene 6 dígitos."
+      step={t("step", { step: 2, total: 4 })}
+      title={common("code_title")}
+      intro={t("code_intro")}
     >
       <form
         className="c-form"
@@ -104,14 +109,14 @@ export default function VerifyOtpPage() {
           length={LENGTH}
           error={Boolean(error)}
           disabled={submitting}
-          ariaLabel="Código de 6 dígitos enviado por SMS"
+          ariaLabel={common("code_group_sms", { count: LENGTH })}
           describedById={error ? "otp-error" : undefined}
         />
         {error ? <FormError id="otp-error">{error}</FormError> : null}
-        <Link href="/ingresar" className="c-link" style={{ alignSelf: "flex-start" }}>No me llegó, pedir otro</Link>
+        <Link href="/ingresar" className="c-link" style={{ alignSelf: "flex-start" }}>{t("code_resend")}</Link>
         <div className="c-actions">
           <button type="submit" className="c-btn" disabled={!ready || submitting}>
-            {submitting ? "Verificando…" : "Confirmar"}
+            {submitting ? t("code_verifying") : common("confirm")}
           </button>
         </div>
       </form>

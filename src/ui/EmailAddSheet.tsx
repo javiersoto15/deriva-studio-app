@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 import { parseIdentityConflict, useAddEmail, type IdentityConflict } from "../api/hooks";
 import { setEmailVerificationReturn } from "../lib/emailVerificationReturn";
@@ -29,6 +30,9 @@ type SheetState =
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProps) {
+  const t = useTranslations("contactSheets");
+  const common = useTranslations("common");
+  const conflictCopy = useTranslations("conflicts");
   const addEmail = useAddEmail();
   const [email, setEmail] = useState(initialEmail ?? "");
   const [state, setState] = useState<SheetState>({ kind: "idle" });
@@ -67,15 +71,15 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="Este email ya tiene cuenta"
+        title={t("email_taken")}
         footer={
           <>
-            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Usar otro email</button>
-            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Cerrar</button>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>{t("email_other")}</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>{common("close")}</button>
           </>
         }
       >
-        <p className="c-soft">{state.body.message}</p>
+        <p className="c-soft">{conflictCopy(state.body.code)}</p>
         <p style={{ fontWeight: 700 }}>{state.email}</p>
       </Sheet>
     );
@@ -86,13 +90,16 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="Revisa tu correo"
-        footer={<button type="button" className="c-btn" onClick={onClose}>Listo</button>}
+        title={t("email_check")}
+        footer={<button type="button" className="c-btn" onClick={onClose}>{common("done")}</button>}
       >
         <p className="c-soft">
-          Te enviamos un enlace a <strong style={{ color: "var(--c-ink)" }}>{state.email}</strong>. Ábrelo para confirmar tu email.
+          {t.rich("email_sent", {
+            email: state.email,
+            strong: (chunks) => <strong style={{ color: "var(--c-ink)" }}>{chunks}</strong>
+          })}
         </p>
-        <p className="c-soft">Si no lo ves, revisa la carpeta de spam.</p>
+        <p className="c-soft">{t("email_spam")}</p>
       </Sheet>
     );
   }
@@ -104,22 +111,22 @@ export function EmailAddSheet({ open, onClose, initialEmail }: EmailAddSheetProp
     <Sheet
       open={open}
       onClose={onClose}
-      title={initialEmail ? "Cambia tu email" : "Suma tu email"}
+      title={t(initialEmail ? "email_change" : "email_add")}
       footer={
         <button type="submit" form="email-sheet-form" className="c-btn" disabled={!validEmail || submitting}>
-          {submitting ? "Enviando…" : "Enviarme el enlace"}
+          {submitting ? common("sending") : t("email_send")}
         </button>
       }
     >
-      <p className="c-soft">Te enviamos un enlace para confirmarlo.</p>
+      <p className="c-soft">{t("email_intro")}</p>
       <form id="email-sheet-form" onSubmit={onSubmit}>
         <Input
-          label="Tu email"
+          label={common("email_label")}
           type="email"
           inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
-          placeholder="nombre@correo.cl"
+          placeholder={common("email_placeholder")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={submitting}

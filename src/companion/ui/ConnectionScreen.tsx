@@ -8,7 +8,7 @@ const sans = "var(--font-bricolage, system-ui), system-ui, sans-serif";
  * also rendered to native-shell/offline.html and shown before scripts load,
  * where no stylesheet, font or photo is available.
  */
-export function ConnectionScreen({ title, body, action }: { title: string; body: string; action: ReactNode }) {
+export function ConnectionScreen({ title, body, address, action }: { title: ReactNode; body: ReactNode; address: ReactNode; action: ReactNode }) {
   const column = { width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box" } as const;
   return (
     <div
@@ -33,7 +33,7 @@ export function ConnectionScreen({ title, body, action }: { title: string; body:
         <div style={{ ...column, padding: "24px 20px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
           <p style={{ margin: "0 0 12px", fontSize: 16, lineHeight: "24px" }}>{body}</p>
           <p style={{ margin: "0 0 20px", fontSize: 15, lineHeight: "21px", color: "#5C4A3D" }}>
-            Estamos en Magnere 1570, Local 105, Providencia.
+            {address}
           </p>
           {action}
         </div>

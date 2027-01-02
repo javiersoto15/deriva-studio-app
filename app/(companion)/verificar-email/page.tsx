@@ -1,6 +1,7 @@
 "use client";
 
 import { FestiveStackedLogo } from "../../../src/ui/FestiveStackedLogo";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -106,29 +107,17 @@ export default function VerificarEmailPage() {
   );
 }
 
-const COPY: Record<Stage["kind"], { title: string; body: string }> = {
-  checking: { title: "Confirmando tu email…", body: "Estamos revisando tu enlace." },
-  success: { title: "Tu email está confirmado.", body: "Ya quedó enlazado a tu cuenta." },
-  expired: {
-    title: "Este enlace ya no sirve.",
-    body: "Venció o ya se había usado. Puedes pedir otro desde Cuenta."
-  },
-  already_verified: {
-    title: "Tu email ya estaba confirmado.",
-    body: "Está conectado a tu cuenta. No tienes que hacer nada más."
-  }
-};
-
 function Surface({ stage, onContinue }: { stage: Stage; onContinue: () => void }) {
-  const { title, body } = COPY[stage.kind];
+  const t = useTranslations("verifyEmail");
+  const common = useTranslations("common");
   return (
     <div className="c-ground">
       <main className="c-screen">
         <Room photo={stage.kind === "expired" ? "bar" : undefined} tone={stage.kind === "success" ? "confirmed" : undefined} nav={<span className="c-logo"><FestiveStackedLogo height={72} onDark /></span>}>
           <div aria-live="polite" key={stage.kind} className="c-state c-swap">
             {stage.kind === "success" ? <ConfirmedGlyph /> : null}
-            <h1 className="c-h1">{title}</h1>
-            <p className="c-soft">{body}</p>
+            <h1 className="c-h1">{t(stage.kind)}</h1>
+            <p className="c-soft">{t(`${stage.kind}_body`)}</p>
           </div>
         </Room>
         {stage.kind === "checking" ? null : (
@@ -136,11 +125,11 @@ function Surface({ stage, onContinue }: { stage: Stage; onContinue: () => void }
         <div className="c-actions" style={{ paddingTop: 0 }}>
           {stage.kind === "expired" ? (
             <>
-              <Link href="/estudio" className="c-btn">Ir a Cuenta</Link>
-              <Link href="/inicio" className="c-btn c-btn--outline">Volver al inicio</Link>
+              <Link href="/estudio" className="c-btn">{t("to_account")}</Link>
+              <Link href="/inicio" className="c-btn c-btn--outline">{t("to_start")}</Link>
             </>
           ) : (
-            <button type="button" className="c-btn" onClick={onContinue}>Continuar</button>
+            <button type="button" className="c-btn" onClick={onContinue}>{common("continue")}</button>
           )}
         </div>
         </Paper>

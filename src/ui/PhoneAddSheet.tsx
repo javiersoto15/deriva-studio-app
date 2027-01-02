@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   parseIdentityConflict,
@@ -9,6 +10,7 @@ import {
   type LinkedProvider
 } from "../api/hooks";
 import { useAuth } from "../auth/provider";
+import { useAuthMessage } from "../i18n/auth-message";
 import { formatLocalPhone } from "../lib/phone";
 import { Input } from "./Input";
 import { OtpGrid } from "./OtpGrid";
@@ -64,6 +66,10 @@ function formatPhonePretty(e164: string): string {
 const OTP_LENGTH = 6;
 
 export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProps) {
+  const t = useTranslations("contactSheets");
+  const common = useTranslations("common");
+  const conflictCopy = useTranslations("conflicts");
+  const authMessage = useAuthMessage();
   const auth = useAuth();
   const addPhone = useAddPhone();
   const confirmPhone = useConfirmPhone();
@@ -94,13 +100,13 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
         setState({ kind: "conflict", body: conflict, phone });
         return;
       }
-      setState({ kind: "firebase_error", phone, message: "No pudimos verificar tu número. Inténtalo en un momento." });
+      setState({ kind: "firebase_error", phone, message: t("phone_check_failed") });
       return;
     }
     // Preflight OK → drive Firebase phone link on the current user.
     const result = await auth.linkPhone(phone);
     if (!result.ok) {
-      setState({ kind: "firebase_error", phone, message: result.message });
+      setState({ kind: "firebase_error", phone, message: authMessage(result.code) });
       return;
     }
     setOtp(Array(OTP_LENGTH).fill(""));
@@ -115,7 +121,7 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
     if (code.length !== OTP_LENGTH) return;
     const verifyResult = await auth.verifyLinkOtp(code);
     if (!verifyResult.ok) {
-      setState({ ...state, error: verifyResult.message });
+      setState({ ...state, error: authMessage(verifyResult.code) });
       return;
     }
     setState({ kind: "confirming", phone: state.phone });
@@ -133,7 +139,7 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
       setState({
         kind: "otp_input",
         phone: state.phone,
-        error: "No pudimos vincular el teléfono. Pide otro código."
+        error: t("phone_link_failed")
       });
     }
   }
@@ -143,15 +149,15 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="Este número ya tiene cuenta"
+        title={t("phone_taken")}
         footer={
           <>
-            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Usar otro número</button>
-            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Cerrar</button>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>{t("phone_other")}</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>{common("close")}</button>
           </>
         }
       >
-        <p className="c-soft">{state.body.message}</p>
+        <p className="c-soft">{conflictCopy(state.body.code)}</p>
         <p className="c-num">{formatPhonePretty(state.phone)}</p>
       </Sheet>
     );
@@ -162,11 +168,13 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="Teléfono confirmado"
-        footer={<button type="button" className="c-btn" onClick={onClose}>Listo</button>}
+        title={t("phone_done")}
+        footer={<button type="button" className="c-btn" onClick={onClose}>{common("done")}</button>}
       >
         <p className="c-soft">
-          <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.provider.subject)}</span> quedó enlazado a tu cuenta.
+          {t.rich("phone_done_body", {
+            phone: () => <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.provider.subject)}</span>
+          })}
         </p>
       </Sheet>
     );
@@ -179,7 +187,7 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="Escribe el código"
+        title={common("code_title")}
         footer={
           <>
             <button
@@ -188,16 +196,18 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
               className="c-btn"
               disabled={otp.join("").length !== OTP_LENGTH || confirming}
             >
-              {confirming ? "Confirmando…" : "Confirmar"}
+              {common(confirming ? "confirming" : "confirm")}
             </button>
             <button type="button" className="c-btn c-btn--outline" disabled={confirming} onClick={() => setState({ kind: "idle" })}>
-              Cambiar número
+              {t("phone_change_number")}
             </button>
           </>
         }
       >
         <p className="c-soft">
-          Lo enviamos por SMS al <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.phone)}</span>.
+          {common.rich("code_sent_to", {
+            phone: () => <span className="c-num" style={{ color: "var(--c-ink)" }}>{formatPhonePretty(state.phone)}</span>
+          })}
         </p>
         <form id="phone-sheet-otp" onSubmit={onSubmitOtp} className="c-form">
           <OtpGrid
@@ -220,11 +230,11 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
       <Sheet
         open={open}
         onClose={onClose}
-        title="No pudimos enviar el código"
+        title={t("phone_failed")}
         footer={
           <>
-            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>Intentar otra vez</button>
-            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>Ahora no</button>
+            <button type="button" className="c-btn" onClick={() => setState({ kind: "idle" })}>{t("phone_retry")}</button>
+            <button type="button" className="c-btn c-btn--outline" onClick={onClose}>{common("not_now")}</button>
           </>
         }
       >
@@ -239,17 +249,17 @@ export function PhoneAddSheet({ open, onClose, initialPhone }: PhoneAddSheetProp
     <Sheet
       open={open}
       onClose={onClose}
-      title={initialPhone ? "Cambia tu teléfono" : "Suma tu teléfono"}
+      title={t(initialPhone ? "phone_change" : "phone_add")}
       footer={
         <button type="submit" form="phone-sheet-form" className="c-btn" disabled={digits.length !== 8 || submitting}>
-          {submitting ? "Enviando…" : "Enviarme el código"}
+          {common(submitting ? "sending" : "send_code")}
         </button>
       }
     >
-      <p className="c-soft">Con él te identificamos en la barra. Te enviamos un código por SMS.</p>
+      <p className="c-soft">{t("phone_intro")}</p>
       <form id="phone-sheet-form" onSubmit={onSubmitPhone}>
         <Input
-          label="Número de teléfono"
+          label={common("phone_label")}
           mono
           prefix="+56 9"
           type="tel"

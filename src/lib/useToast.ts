@@ -9,11 +9,14 @@ import { create } from "zustand";
 
 export type ToastVariant = "success" | "info" | "warn" | "error" | "micro";
 
+export type ToastMessage = "expired" | "forbidden" | "code_expired" | "not_saved" | "offline" | "server";
+
 export type Toast = {
   id: string;
   variant: ToastVariant;
-  line: string;            // What happened
-  italic?: string;         // What to do next
+  // What happened and what to do next, in the "toast" messages as `key` and
+  // `key_body`. Errors are caught outside React, where there is no language.
+  message: ToastMessage;
   durationMs?: number;     // Default 4000 for success/info/micro; 6000 for warn/error
 };
 
@@ -30,8 +33,8 @@ type ToastStore = {
 
 const COOLDOWN_MS = 15_000;
 
-function signature(t: { variant: ToastVariant; line: string; italic?: string }): string {
-  return `${t.variant}::${t.line}::${t.italic ?? ""}`;
+function signature(t: { variant: ToastVariant; message: ToastMessage }): string {
+  return `${t.variant}::${t.message}`;
 }
 
 function defaultDuration(variant: ToastVariant): number {

@@ -1,15 +1,16 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { readDraft, writeDraft } from "../../../../src/lib/onboardingDraft";
+import { DRINKS, MILKS, preferenceLabel } from "../../../../src/companion/preferences";
 import { OnboardingScreen } from "../../../../src/companion/ui/Onboarding";
 import { Input } from "../../../../src/ui/Input";
 
-const DRINKS = ["Cortado", "Flat white", "Americano", "Filtrado V60", "Latte", "Mate"];
-const MILKS = ["Entera", "Avena", "Almendra", "Sin leche"];
-
 export default function PreferencesPage() {
+  const t = useTranslations("signIn");
+  const common = useTranslations("common");
   const router = useRouter();
   const [name, setName] = useState("");
   const [drink, setDrink] = useState<string>();
@@ -36,9 +37,9 @@ export default function PreferencesPage() {
   return (
     <OnboardingScreen
       backHref="/ingresar/verificar"
-      step="Paso 3 de 4"
-      title="¿Cómo te llamamos?"
-      intro="Con tu nombre basta. Lo demás es opcional y nos ayuda a recordar cómo tomas tu café."
+      step={t("step", { step: 3, total: 4 })}
+      title={t("name_title")}
+      intro={t("name_intro")}
     >
       <form
         className="c-form"
@@ -49,26 +50,26 @@ export default function PreferencesPage() {
         }}
       >
         <Input
-          label="Tu nombre"
+          label={common("name_label")}
           value={name}
           onChange={(event) => setName(event.target.value)}
           autoComplete="given-name"
         />
-        <Choice id="label-drink" label="Bebida favorita" options={DRINKS} value={drink} onChange={setDrink} />
-        <Choice id="label-milk" label="Leche" options={MILKS} value={milk} onChange={setMilk} />
+        <Choice id="label-drink" label={t("drink")} options={DRINKS} value={drink} onChange={setDrink} />
+        <Choice id="label-milk" label={t("milk")} options={MILKS} value={milk} onChange={setMilk} />
         <div className="c-field">
-          <label htmlFor="pref-note">Algo que debamos saber</label>
+          <label htmlFor="pref-note">{t("note")}</label>
           <textarea
             id="pref-note"
             className="c-textarea"
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="Por ejemplo: sin azúcar"
+            placeholder={t("note_placeholder")}
             rows={2}
           />
         </div>
         <div className="c-actions" style={{ paddingTop: 0 }}>
-          <button type="submit" className="c-btn" disabled={name.trim().length === 0}>Continuar</button>
+          <button type="submit" className="c-btn" disabled={name.trim().length === 0}>{common("continue")}</button>
         </div>
       </form>
     </OnboardingScreen>
@@ -89,6 +90,7 @@ function Choice({
   value: string | undefined;
   onChange: (next: string | undefined) => void;
 }) {
+  const t = useTranslations("preferences");
   return (
     <div className="c-field">
       <span id={id} className="c-label">{label}</span>
@@ -101,7 +103,7 @@ function Choice({
             aria-pressed={option === value}
             onClick={() => onChange(option === value ? undefined : option)}
           >
-            {option}
+            {preferenceLabel(option, t)}
           </button>
         ))}
       </div>
