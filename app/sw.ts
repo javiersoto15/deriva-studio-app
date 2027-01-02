@@ -24,7 +24,7 @@ import {
   Serwist,
   StaleWhileRevalidate
 } from "serwist";
-import { isFreshMenuRequest, isStockNetworkOnlyRequest, isUberEatsOAuthNetworkOnlyRequest } from "../src/sw/routing";
+import { isMemberAction, isFreshMenuRequest, isStockNetworkOnlyRequest, isUberEatsOAuthNetworkOnlyRequest } from "../src/sw/routing";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -39,7 +39,7 @@ const runtimeCaching: RuntimeCaching[] = [
   {
     matcher: ({ url, sameOrigin }) =>
       sameOrigin &&
-      (url.pathname === "/verificar-email" || url.searchParams.has("oobCode") ||
+      (isMemberAction(url) ||
         url.pathname.startsWith("/me/") ||
         url.pathname.startsWith("/api/me/") ||
         url.pathname.startsWith("/api/staff/") ||

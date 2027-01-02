@@ -62,8 +62,9 @@ remain unverified.
   identity and data removal procedures before publishing the feature.
   Only staff order attachment remains unavailable. Private order feedback uses
   approved receipt IDs from GET /me/orders/feedback-eligible. Each purchase
-  accepts one submission. Operators can take, release and attest to completion
-  of an external deletion. The queue never deletes an identity itself.
+  accepts one submission. Operators must take the request and begin processing before external removal.
+  A member can withdraw until begin succeeds. An owner can recover a stalled
+  assignment after coordinating the handoff. Attest only after verified removal. The queue never deletes an identity itself.
   Place reviews use /me/reviews. Receipts remain the earning path.
 
 ## Evidence for this branch
@@ -113,6 +114,14 @@ google-services.json. Do not distribute this debug build. Verify both
 providers after registration. iOS emitted a Firebase Authentication runtime
 message during launch and sign-in remains unverified. The iPhone simulator also rendered the offline
 fallback when a separate test build targeted an unreachable loopback address. Neither store release is signed.
+
+The bundled iPhone simulator retained English after reinstalling the clean
+bundle over a simulator-only language selection fixture. Android retained
+Portuguese after an offline cold start via an explicit sign-in intent. A warm
+wallet intent while signed out returned to welcome. Both association routes
+returned JSON with HTTP 200 from a local production build using the app host.
+The unconfigured Android response was an empty list. Device OS association
+and provider delivery are still pending. Firebase setup remains deferred.
 
 The Go suite, vet, focused race checks and disposable Postgres checks passed.
 The SumUp receipt sample and bonus constraints are documented in the backend

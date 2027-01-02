@@ -469,9 +469,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyActionCode = useCallback(async (code: string): Promise<AuthResult> => {
     try {
       await fbApplyActionCode(getFirebaseAuth(), code);
-      // Force a fresh ID token so the next /me / /me/identity request
-      // reflects email_verified status if the backend reconciles it.
-      await getFirebaseAuth().currentUser?.getIdToken(true);
+      // The one-time code was consumed. A subsequent connection failure
+      // must not ask the user to apply it a second time.
+      await getFirebaseAuth().currentUser?.getIdToken(true).catch(() => undefined);
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);

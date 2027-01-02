@@ -7,7 +7,7 @@ const mode = (query: string) => emailLinkMode(new URLSearchParams(query));
 test("only sign-in and verification links with a code are run", () => {
   assert.equal(mode("mode=signIn&oobCode=a"), "signIn");
   assert.equal(mode("mode=verifyEmail&oobCode=a"), "verifyEmail");
-  for (const query of ["mode=resetPassword&oobCode=a", "mode=recoverEmail&oobCode=a", "oobCode=a", "mode=signIn", ""]) {
+  for (const query of ["mode=signIn&mode=verifyEmail&oobCode=a", "mode=verifyEmail&oobCode=a&oobCode=b", "mode=resetPassword&oobCode=a", "mode=recoverEmail&oobCode=a", "oobCode=a", "mode=signIn", ""]) {
     assert.equal(mode(query), null, query);
   }
 });

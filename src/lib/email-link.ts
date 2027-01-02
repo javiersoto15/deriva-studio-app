@@ -3,6 +3,7 @@ export type EmailLinkProblem = "expired" | "other_device" | "offline" | "failed"
 
 /** The two links the app handles. Anything else, such as a password reset, is not ours to run. */
 export function emailLinkMode(params: URLSearchParams): EmailLinkMode | null {
+  if (params.getAll("mode").length !== 1 || params.getAll("oobCode").length !== 1) return null;
   const mode = params.get("mode");
   return params.get("oobCode") && (mode === "signIn" || mode === "verifyEmail") ? mode : null;
 }

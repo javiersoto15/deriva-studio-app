@@ -4,6 +4,68 @@
  */
 
 export interface paths {
+    "/admin/account-deletions/{request_id}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recover an assignment from another operator
+         * @description Owner only. Confirm handoff with the prior operator first. Rotates assignment_id and preserves processing_at.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        assignment_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated queue entry. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["PendingAccountDeletion"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/account-deletions/{request_id}/begin": {
         parameters: {
             query?: never;
@@ -2140,7 +2202,7 @@ export interface paths {
         put?: never;
         /**
          * Create a member profile
-         * @description Staff/admin manual member creation, or customer self-onboarding when the bearer token is a verified Firebase identity without an existing Deriva user_profile. Firebase still verifies identity only; this endpoint creates the Deriva-owned auth_identity, member, and us_ domain user_profile binding. Unverified email/phone in the request body are silently dropped for self-onboarding; only provider-verified email or phone claims from the bearer token are persisted and timestamped.
+         * @description When DERIVA_REQUIRE_SIGNUP_TERMS is enabled, a new self-signup requires consent_timestamps.terms_accepted_at and the server records its own acceptance time. Existing members can still replay. Staff/admin manual member creation, or customer self-onboarding when the bearer token is a verified Firebase identity without an existing Deriva user_profile. Firebase still verifies identity only; this endpoint creates the Deriva-owned auth_identity, member, and us_ domain user_profile binding. Unverified email/phone in the request body are silently dropped for self-onboarding; only provider-verified email or phone claims from the bearer token are persisted and timestamped.
          */
         post: {
             parameters: {
@@ -7373,6 +7435,9 @@ export interface components {
     schemas: {
         PendingAccountDeletion: components["schemas"]["AccountDeletionRequest"] & {
             member_id: string;
+            assigned_to_me: boolean;
+            can_recover: boolean;
+            assigned_to_name?: string;
             assigned_to?: string;
             /** Format: date-time */
             assigned_at?: string;

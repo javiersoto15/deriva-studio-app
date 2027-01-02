@@ -40,3 +40,10 @@ export function isFreshMenuRequest(pathname: string, method: string): boolean {
 export function isUberEatsOAuthNetworkOnlyRequest(pathname: string): boolean {
   return pathname === "/api/uber-eats/oauth/start" || pathname === "/api/uber-eats/oauth/callback";
 }
+
+// Browser cache keys include query strings. Keep action codes and receipt
+// identifiers out of the service worker's navigation cache.
+export function isMemberAction(url: URL): boolean {
+  return matchesPrefix(url.pathname, "/verificar-email") || url.searchParams.has("oobCode") ||
+    url.pathname.startsWith("/feedback/") || (url.pathname === "/feedback" && url.searchParams.has("order"));
+}
