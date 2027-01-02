@@ -4,6 +4,68 @@
  */
 
 export interface paths {
+    "/admin/account-deletions/{request_id}/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin external deletion processing
+         * @description Manager and owner access. Only the current assignee can begin the matching assignment. A successful response permits external work to start and disables withdrawal and release. A replay on the same assignment returns the original processing timestamp.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    request_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        assignment_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated queue entry. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            request: components["schemas"]["PendingAccountDeletion"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/account-deletions/{request_id}/take": {
         parameters: {
             query?: never;
@@ -71,7 +133,7 @@ export interface paths {
         put?: never;
         /**
          * Release my current assignment
-         * @description Manager and owner access. Only the current assignee can release the matching assignment.
+         * @description Manager and owner access. Only the current assignee can release the matching assignment before processing begins.
          */
         post: {
             parameters: {
@@ -133,7 +195,7 @@ export interface paths {
         put?: never;
         /**
          * Record an externally completed deletion by attestation
-         * @description Manager and owner access. Only the current assignee can attest to the matching assignment. This records the attestation and closes the queue entry. External deletion must already be complete. A withdrawn request cannot be completed.
+         * @description Manager and owner access. Only the current assignee can attest to the matching assignment after beginning processing. This records the attestation and closes the queue entry. External deletion must already be complete. A withdrawn request cannot be completed.
          */
         post: {
             parameters: {
@@ -625,7 +687,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Withdraw my specific pending request */
+        /** Withdraw my specific request before processing begins */
         delete: {
             parameters: {
                 query?: never;
@@ -648,6 +710,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
                 500: components["responses"]["InternalServerError"];
                 /** @description Requests unavailable */
                 503: {
@@ -670,7 +733,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read my pending deletion request */
+        /** Read my open deletion request */
         get: {
             parameters: {
                 query?: never;
@@ -7483,6 +7546,11 @@ export interface components {
             id: string;
             /** Format: date-time */
             requested_at: string;
+            /**
+             * Format: date-time
+             * @description Present once external deletion processing begins and withdrawal is closed.
+             */
+            processing_at?: string;
         };
         HealthResponse: {
             /** @example ok */

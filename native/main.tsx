@@ -98,6 +98,11 @@ const routes: RouteObject[] = [{
 
 // WKWebView starts on a custom scheme without a normal HTTPS history.
 // Android keeps browser history so the system Back gesture works.
+// Resolve the Android entry before rendering. A late index redirect can
+// otherwise replace the URL just received from a cold-start intent.
+if (location.protocol !== "capacitor:" && ["/", "/index.html"].includes(location.pathname)) {
+  history.replaceState(history.state, "", "/inicio");
+}
 const router = location.protocol === "capacitor:"
   ? createMemoryRouter(routes, { initialEntries: ["/inicio"] })
   : createBrowserRouter(routes);
