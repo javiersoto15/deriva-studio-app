@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { cp, mkdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // Only the Firebase client fields may cross the native bundle boundary.
 const env = process.env.COMPANION_PUBLIC_ENV
@@ -26,6 +26,8 @@ if (env.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== "deriva-studio-production") {
 for (const name of ["NEXT_PUBLIC_APPLE_SIGN_IN", "NEXT_PUBLIC_NATIVE_PUSH"]) {
   define["process.env." + name] = JSON.stringify(process.env[name] === "true" ? "true" : "false");
 }
+define["process.env.NEXT_PUBLIC_ANDROID_PUSH_CONFIGURED"] =
+  JSON.stringify(existsSync("android/app/google-services.json") ? "true" : "false");
 const outdir = "dist/companion";
 await rm(outdir, { recursive: true, force: true });
 await mkdir(outdir, { recursive: true });

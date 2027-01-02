@@ -59,7 +59,9 @@ function VerifyEmailInner() {
 
     async function run() {
       if (mode === "signIn") {
-        const result = await completeEmailLink(window.location.href);
+        const result = await completeEmailLink(process.env.NEXT_PUBLIC_COMPANION_BUNDLED === "true"
+          ? "https://app.derivastudio.cl/verificar-email?" + params.toString()
+          : window.location.href);
         if (cancelled) return;
         if (result.ok) {
           setStage({ kind: "success", mode: "signIn" });

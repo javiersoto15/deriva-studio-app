@@ -109,19 +109,24 @@ only for hosted comparisons. The PWA continues to use Next.js. See
    e. Rebuild. The OAuth iOS client ID auto-provisions when you add the iOS
       app — no extra step in Firebase Console Google provider settings.
 
-   **Apple SSO** is intentionally still on the web-popup path. To swap, add
-   Sign in with Apple capability + Services ID + entitlement file. Defer
-   until there's demand.
+   **Apple SSO** uses a native credential on iOS and a popup on the web.
+   Set NEXT_PUBLIC_APPLE_SIGN_IN=true for build and sync only after provider
+   registration and signing capabilities are ready. Leave disabled for QA
+   without provider configuration. Android keeps its existing sign-in methods.
 2. **Backend CORS** — verify the actual origin in a signed test build.
    Hosted and bundled origins differ. Revalidate each API and sign-in redirect
    before any production change. Apply the current machine cloud policy.
-3. **Deep links** — serve `apple-app-site-association` (no extension,
-   `application/json`) from `derivastudio.cl/.well-known/` and
-   `assetlinks.json` likewise. Both need the real Team ID + SHA-256 cert
-   fingerprint generated above.
-4. **Push notifications** — `@capacitor/push-notifications` + an FCM project
-   (separate from the Auth project). Defer until there's an actual push use
-   case (order ready? Apertura day?).
+3. **Deep links** — the app.derivastudio.cl host serves both association
+   routes under /.well-known/. Verify the Apple team prefix and configure
+   COMPANION_ANDROID_CERT_SHA256 with comma-separated, colon-delimited release
+   SHA-256 fingerprints. Missing or invalid configuration produces an empty
+   Android association. Check signed OS routing after hosting both documents.
+4. **Push notifications** — opt-in claim updates require the backend gateway
+   described in the API repo's docs/push-delivery.md. Web builds require
+   NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY. Native builds require NEXT_PUBLIC_NATIVE_PUSH=true
+   and provisioned APNs or FCM. Android bundling also checks for the app's
+   google-services.json. Keep all switches off until provisioned. Verify logout,
+   permission withdrawal and device rotation using test identities before rollout.
 5. **Safe-area sweep** — confirm the redesigned routes with the keyboard
    open and large text on both platforms, including the legal links below
    the sign-in form. Validate scroll access on small screens.

@@ -39,7 +39,8 @@ const runtimeCaching: RuntimeCaching[] = [
   {
     matcher: ({ url, sameOrigin }) =>
       sameOrigin &&
-      (url.pathname.startsWith("/me/") ||
+      (url.pathname === "/verificar-email" || url.searchParams.has("oobCode") ||
+        url.pathname.startsWith("/me/") ||
         url.pathname.startsWith("/api/me/") ||
         url.pathname.startsWith("/api/staff/") ||
         url.pathname.startsWith("/api/admin/")),
@@ -126,3 +127,18 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// The gateway can signal a receipt update, never supply a navigation target
+// or customer details for the lock screen.
+self.addEventListener("push", (event) => {
+  event.waitUntil(self.registration.showNotification("Deriva", {
+    body: "Hay novedades en tu actividad.",
+    icon: "/brand/companion-192.png",
+    tag: "deriva-activity"
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  if (event.notification.tag !== "deriva-activity") return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/actividad"));
+});

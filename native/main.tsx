@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createMemoryRouter, type RouteObject, Navigate, Outlet, RouterProvider, useLocation, useRouteError } from "react-router";
+import { createBrowserRouter, createMemoryRouter, redirect, type RouteObject, Navigate, Outlet, RouterProvider, useLocation, useRouteError } from "react-router";
 import { useEffect } from "react";
+import { PushNotifications } from "@capacitor/push-notifications";
+import { companionPath, feedbackPath } from "../src/lib/companion-links";
 import { App } from "@capacitor/app";
 import { useAuth } from "../src/auth/provider";
 import { isPublicPath } from "../src/auth/RequireAuth";
@@ -34,11 +36,25 @@ import "../app/globals.css";
 import "./fonts.css";
 
 function Content() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { status } = useAuth();
   useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    if (!pending || status === "loading") return;
+    if (pending.expires < Date.now()) {
+      pending = undefined;
+      return;
+    }
+    if (status === "anonymous" && !isPublicPath(pathname)) return;
+    // Wait for onboarding to finish before resuming a protected link.
+    if (status === "authenticated" && !isPublicPath(pathname)) {
+      const path = pending.path;
+      pending = undefined;
+      if (path !== pathname + search) void router.navigate(path, { replace: true });
+    }
+  }, [status, pathname, search]);
   if (!isPublicPath(pathname) && status !== "authenticated") return <Loading />;
-  return <Outlet key={pathname} />;
+  return <Outlet key={pathname + search} />;
 }
 
 function RouteFailure() {
@@ -72,7 +88,7 @@ const routes: RouteObject[] = [{
     { path: "estudio", Component: Account },
     { path: "favoritos", Component: Favorites },
     { path: "feedback", Component: Feedback },
-    { path: "feedback/:orderId", element: <Navigate to="/feedback" replace /> },
+    { path: "feedback/:orderId", loader: ({ params }) => redirect(feedbackPath(params.orderId ?? null)) },
     { path: "actividad", Component: Activity },
     { path: "sumar-visita", Component: Earn },
     { path: "sumar-visita/estado", element: <Navigate to="/cartera" replace /> },
@@ -85,6 +101,30 @@ const routes: RouteObject[] = [{
 const router = location.protocol === "capacitor:"
   ? createMemoryRouter(routes, { initialEntries: ["/inicio"] })
   : createBrowserRouter(routes);
+
+let pending: { path: string; expires: number } | undefined;
+
+function openMemberLink(url: string) {
+  const path = companionPath(url);
+  if (!path) return;
+  pending = isPublicPath(path.split("?")[0]) ? undefined : { path, expires: Date.now() + 10 * 60_000 };
+  void router.navigate(path, { replace: true });
+}
+
+// Register first so a warm link wins over a delayed launch URL.
+let opened = false;
+void App.addListener("appUrlOpen", ({ url }) => {
+  opened = true;
+  openMemberLink(url);
+}).then(async () => {
+  const launch = await App.getLaunchUrl();
+  if (!opened && launch?.url) openMemberLink(launch.url);
+});
+if (process.env.NEXT_PUBLIC_NATIVE_PUSH === "true") {
+  void PushNotifications.addListener("pushNotificationActionPerformed", () => {
+    openMemberLink("https://app.derivastudio.cl/actividad");
+  });
+}
 
 void App.addListener("backButton", ({ canGoBack }) => {
   if (canGoBack) history.back();

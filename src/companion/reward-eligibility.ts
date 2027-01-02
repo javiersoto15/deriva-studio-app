@@ -1,6 +1,16 @@
 import type { PublicMenuView, RewardDetailed } from "../api/hooks";
 
-type Selectors = Pick<RewardDetailed, "eligible_section" | "eligible_item_ids">;
+type Selectors = Pick<RewardDetailed, "eligible_section" | "eligible_item_ids"> &
+  Partial<Pick<RewardDetailed, "id" | "locale">>;
+
+// These two seeded scopes describe benefits, not a list of products.
+// Keep the backend selector unchanged. A different reward using the same
+// section must not inherit these terms.
+const benefitScopes = {
+  "es-CL": { bakery: "Pastelería o panadería", event: "Cata de origen" },
+  en: { bakery: "Pastry or bakery", event: "Origin tasting" },
+  "pt-BR": { bakery: "Confeitaria ou padaria", event: "Degustação de origem" }
+};
 export type Eligibility = {
   /** Localized menu names: the section, then its products. */
   section: string | null;
@@ -21,6 +31,12 @@ const key = (id: string) => {
 export function rewardEligibility(reward: Selectors, menu: PublicMenuView | undefined): Eligibility | null {
   const wanted = reward.eligible_item_ids ?? [];
   if (!reward.eligible_section && wanted.length === 0) return null;
+
+  if (wanted.length === 0) {
+    const scope = reward.id === "free_pastry" && reward.eligible_section === "bakery" ? "bakery"
+      : reward.id === "origin_tasting_access" && reward.eligible_section === "event" ? "event" : null;
+    if (scope) return { section: (benefitScopes[reward.locale ?? "es-CL"] ?? benefitScopes["es-CL"])[scope], items: [], complete: true };
+  }
 
   const sections = new Map<string, string>();
   const products = new Map<string, string>();

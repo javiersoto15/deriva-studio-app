@@ -9,6 +9,8 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -22,6 +24,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.derivastudio.cl" />
+                <data android:path="/inicio" />
+                <data android:path="/ingresar" />
+                <data android:path="/verificar-email" />
+                <data android:path="/hoy" />
+                <data android:path="/carta" />
+                <data android:path="/cartera" />
+                <data android:path="/cartera/como-funciona" />
+                <data android:path="/codigo" />
+                <data android:path="/estudio" />
+                <data android:path="/favoritos" />
+                <data android:path="/feedback" />
+                <data android:path="/actividad" />
+                <data android:path="/sumar-visita" />
+                <data android:pathPrefix="/carta/" />
+                <data android:pathPrefix="/feedback/" />
+                <data android:pathPrefix="/canjear/" />
+            </intent-filter>
         </activity>
 
         <provider

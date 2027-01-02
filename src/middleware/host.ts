@@ -144,6 +144,9 @@ export function routeByHost(request: NextRequest): NextResponse {
 
   // app.derivastudio.cl — companion surface.
   if (host.startsWith("app.")) {
+    if (pathname === "/.well-known/apple-app-site-association" || pathname === "/.well-known/assetlinks.json") {
+      return NextResponse.next();
+    }
     if (isSharedInfra(pathname)) {
       return NextResponse.next();
     }

@@ -11,12 +11,17 @@ const native = Capacitor.isNativePlatform();
 export class PermissionDenied extends Error {}
 
 export function pushSupported() {
+  if (Capacitor.getPlatform() === "android" && process.env.NEXT_PUBLIC_ANDROID_PUSH_CONFIGURED !== "true") return false;
   if (native) return process.env.NEXT_PUBLIC_NATIVE_PUSH === "true" && Capacitor.isPluginAvailable("PushNotifications");
   return Boolean(vapid && typeof window !== "undefined" && window.isSecureContext &&
     "Notification" in window && "PushManager" in window && "serviceWorker" in navigator);
 }
 
 function binding() {
+  try { return readBinding(); } catch { return null; }
+}
+
+function readBinding() {
   const value = localStorage.getItem(storageKey);
   if (!value) return null;
   const data = JSON.parse(value);
@@ -43,10 +48,10 @@ export async function preferences(user: User): Promise<Preferences> {
   return request(user, "/preferences", "GET");
 }
 
-async function destination() {
+async function destination(prompt = true) {
   if (!native) {
     if (!vapid) throw new Error("Web push unavailable");
-    if (await Notification.requestPermission() !== "granted") throw new PermissionDenied();
+    if ((prompt ? await Notification.requestPermission() : Notification.permission) !== "granted") throw new PermissionDenied();
     const registration = await navigator.serviceWorker.getRegistration("/");
     if (!registration?.active) throw new Error("Worker unavailable");
     const manager = registration.pushManager;
@@ -55,7 +60,7 @@ async function destination() {
     });
     return { platform: "web", subscription: { endpoint: sub.endpoint, keys: sub.toJSON().keys } };
   }
-  if ((await PushNotifications.requestPermissions()).receive !== "granted") throw new PermissionDenied();
+  if ((await (prompt ? PushNotifications.requestPermissions() : PushNotifications.checkPermissions())).receive !== "granted") throw new PermissionDenied();
   const listeners: PluginListenerHandle[] = [];
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -90,19 +95,52 @@ export async function changePush(user: User, enabled: boolean) {
     }
     return;
   }
-  const device = await destination();
-  if (attempt !== generation) throw new Error("Session changed");
   const prior = binding();
-  const id = prior?.uid === user.uid ? prior.id : crypto.randomUUID();
+  if (prior && prior.uid !== user.uid) throw new Error("Installation still in use");
+  const id = prior?.id ?? crypto.randomUUID();
   const path = "/devices/" + id;
-  await request(user, "/preferences", "PUT", { enabled: true });
-  if (attempt !== generation) throw new Error("Session changed");
-  await request(user, path, "PUT", device);
+  const device = await destination();
+  let submitted = false;
   try {
+    if (attempt !== generation) throw new Error("Session changed");
+    await request(user, "/preferences", "PUT", { enabled: true });
+    if (attempt !== generation) throw new Error("Session changed");
+    submitted = true;
+    await request(user, path, "PUT", device);
     if (attempt !== generation) throw new Error("Session changed");
     localStorage.setItem(storageKey, JSON.stringify({ uid: user.uid, id }));
   } catch (error) {
-    await request(user, path, "DELETE");
+    if (!prior || attempt !== generation) {
+      if (submitted) await request(user, path, "DELETE").catch(() => {});
+      if (!binding()) await unsubscribe().catch(() => {});
+    }
+    throw error;
+  }
+}
+
+// Only rotate an existing installation. Never grant consent on startup.
+export async function syncPush(user: User | null) {
+  if (!pushSupported()) return;
+  const previous = binding();
+  if (!previous) return;
+  const attempt = generation;
+  if (!user || previous.uid !== user.uid) {
+    localStorage.removeItem(storageKey);
+    await unsubscribe();
+    return;
+  }
+  const prefs = await preferences(user);
+  if (attempt !== generation) return;
+  if (!prefs.enabled) return releasePush(user);
+  if (!prefs.available) return;
+  const path = "/devices/" + previous.id;
+  try {
+    const device = await destination(false);
+    if (attempt !== generation) return;
+    await request(user, path, "PUT", device);
+    if (attempt !== generation) await request(user, path, "DELETE");
+  } catch (error) {
+    if (error instanceof PermissionDenied && attempt === generation) return releasePush(user);
     throw error;
   }
 }

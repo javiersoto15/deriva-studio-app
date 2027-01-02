@@ -41,3 +41,15 @@ test("no selectors means no limit; no menu means staff confirm", () => {
   assert.equal(rewardEligibility({ eligible_section: "", eligible_item_ids: [] }, menu), null);
   assert.equal(rewardEligibility({ eligible_section: "espresso" }, undefined)?.complete, false);
 });
+
+test("seeded benefits map only their exact reward and selector, without inventing menu items", () => {
+  const pastry = { id: "free_pastry", eligible_section: "bakery" };
+  assert.deepEqual(rewardEligibility(pastry, undefined), {
+    section: "Pastelería o panadería", items: [], complete: true
+  });
+  assert.equal(rewardEligibility({ ...pastry, locale: "en" }, menu)?.section, "Pastry or bakery");
+  assert.equal(rewardEligibility({ id: "origin_tasting_access", eligible_section: "event", locale: "pt-BR" }, menu)?.section,
+    "Degustação de origem");
+  assert.equal(rewardEligibility({ ...pastry, eligible_section: "event" }, menu)?.complete, false);
+  assert.equal(rewardEligibility({ ...pastry, eligible_item_ids: ["missing"] }, menu)?.complete, false);
+});

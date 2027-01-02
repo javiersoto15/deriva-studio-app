@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
+import { feedbackPath } from "../../../../src/lib/companion-links";
 
-// Backward-compatible link from the former order-specific feedback screen.
-// Reviews now describe the visit and are submitted without a fabricated order.
-export default function LegacyOrderFeedbackPage(): never {
-  redirect("/feedback");
+export default async function OrderFeedbackPage({ params }: { params: Promise<{ orderId: string }> }): Promise<never> {
+  redirect(feedbackPath((await params).orderId));
 }

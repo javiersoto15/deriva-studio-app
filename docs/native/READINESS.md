@@ -1,12 +1,12 @@
 # Companion mobile readiness • 1 January 2027
 
-Integration includes the f82255b visual handoff and Go ef16a30. This is a source and
+The member design, photos and icon have Paper approval. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
 ## Release order
 
-1. **Deriva Front** — review the Spanish-first member journey in Paper.
+1. **Deriva Front** — compare the implementation with the approved Paper screens.
    Cover Hoy offers, Carta and variants, favorites, reviews, wallet, activity,
    member identity, reward claim, errors and account recovery. Check English
    and Brazilian Portuguese expansion, keyboard, safe areas and screen readers.
@@ -22,7 +22,7 @@ remain unverified.
    and item IDs before enforcing those fields on the API. Refresh PWA tabs
    and retire older installed clients. Bodyless requests fail with 400.
    A changed offer returns 409 and takes the member back to the wallet.
-   Apply migration 059 before enabling account request traffic.
+   Apply migrations through 063 before enabling the updated clients.
 3. **Native engineering** — use [bundled sync](SETUP.md) for signed-device
    acceptance. Verify auth persistence, navigation, localization, lost
    connectivity and recovery. Only hosted development uses server.url.
@@ -53,18 +53,22 @@ remain unverified.
   reconcile one via /admin/refund-reconciliations/{claim_id}. Verify a
   controlled invocation route before enabling scheduling. Reverse unused
   points only, flag any shortfall and legacy claims for review. Replay after
-  later earnings must leave them intact. A review-resolution workflow remains
-  outstanding. Stop the trigger on discrepancies and preserve the audit ledger.
+  later earnings must leave them intact. Managers can acknowledge the current checked_at version with an audited
+  note. This preserves the balance. The opt-in PostgreSQL runner reserves
+  one batch of up to ten per UTC hour. No schedule has been activated. Stop the trigger on discrepancies and preserve the audit ledger.
 - **Manager operations** — reward editing, receipt claims, loyalty
   analytics and pending account requests now have API routes. A member
   can request or withdraw manual review. Assign an operator and confirm
   identity and data removal procedures before publishing the feature.
-  Staff order attachment and per-order feedback still return 501.
+  Only staff order attachment remains unavailable. Private order feedback uses
+  approved receipt IDs from GET /me/orders/feedback-eligible. Each purchase
+  accepts one submission. Operators can take, release and attest to completion
+  of an external deletion. The queue never deletes an identity itself.
   Place reviews use /me/reviews. Receipts remain the earning path.
 
 ## Evidence for this branch
 
-Typecheck, 480 tests and the Next production build passed. The unsigned
+Typecheck, automated tests and the Next production build passed. The unsigned
 iPhone 17 simulator app and API 36 Android debug APK launched the redesigned
 welcome screen. Android also opened sign-in with Wi-Fi and data disabled.
 Legal links were visible offline on API 36. The phone keyboard left the input and send action visible. Back dismissed the keyboard, then returned to welcome. The packages matched the local JavaScript, CSS and HTML byte for byte.
@@ -90,19 +94,19 @@ The public and admin manifests keep their existing icon sets. A physical
 device PWA installation remains unverified.
 
 The manager console request client and form serializer ran against the Go
-API on loopback with local test identities and in-memory storage. All four
+API on loopback with local test identities and in-memory storage. All five
 reads returned 401 when signed out, 403 for staff and 200 for manager and
 owner. Reward creation with translations, price-only PATCH, deactivation,
-member deletion submission, queue readback and withdrawal passed. This
+member deletion submission, queue readback, assignment, release and withdrawal passed. This
 exercise replaced Firebase identity only and did not exercise browser CORS.
 
-The eligibility view uses localized menu names. Bakery and event selectors
-lack matching sections, so the app directs members to ask at the counter.
-Confirm the intended catalog mapping before replacing that fallback.
+The eligibility view uses localized menu names. Only free_pastry with bakery
+and origin_tasting_access with event receive special localized labels in
+the absence of item IDs. Unresolved scopes retain the counter fallback.
 
 The StageShow walkthroughs have written steps and reduced-motion states.
 See [rehearsal notes](../../src/companion/stageshow/REHEARSAL.md) for
-outstanding automated findings. Paper approval is still pending.
+outstanding automated findings.
 
 Android Firebase Authentication failed to load without the package-specific
 google-services.json. Do not distribute this debug build. Verify both

@@ -150,3 +150,10 @@ test("app host does not serve /ruleta", () => {
   const res = call("app.derivastudio.cl", "/ruleta");
   assert.equal(res.status, 302);
 });
+
+test("app host serves both mobile association documents directly", () => {
+  for (const name of ["apple-app-site-association", "assetlinks.json"]) {
+    assert.deepEqual(call("app.derivastudio.cl", "/.well-known/" + name),
+      { status: 200, location: null, rewrite: null });
+  }
+});

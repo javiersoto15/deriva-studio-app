@@ -1,6 +1,7 @@
 "use client";
 
-import { releasePush } from "../api/push-device";
+import { useQueryClient } from "@tanstack/react-query";
+import { releasePush, syncPush } from "../api/push-device";
 
 import {
   type AuthError,
@@ -211,10 +212,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const nativeSignInVerificationIdRef = useRef<string | null>(null);
   const nativeLinkVerificationIdRef = useRef<string | null>(null);
 
+  const queries = useQueryClient();
+  const previousUser = useRef<User | null>(null);
   useEffect(() => {
     try {
       const auth = getFirebaseAuth();
       const unsubscribe = onAuthStateChanged(auth, (next) => {
+        const old = previousUser.current;
+        previousUser.current = next;
+        if (old && old.uid !== next?.uid) {
+          queries.clear();
+          void releasePush(old).catch(() => {});
+        }
+        if (!old || old.uid !== next?.uid) void syncPush(next).catch(() => {});
         setUser(next);
         setStatus(next ? "authenticated" : "anonymous");
       });
@@ -224,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("anonymous");
       return;
     }
-  }, []);
+  }, [queries]);
 
   const signInWithPhone = useCallback(async (phone: string): Promise<AuthResult> => {
     try {

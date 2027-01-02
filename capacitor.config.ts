@@ -63,9 +63,7 @@ const config: CapacitorConfig = {
       // Google: required because Google blocks OAuth sign-in from WebViews
       //         (disallowed_useragent policy). Native plugin uses GIDSignIn
       //         on iOS / Google Sign-In SDK on Android — bypasses the popup.
-      // Apple: deferred — needs Services ID + Sign in with Apple Xcode
-      //        capability + entitlement file before it can ship.
-      providers: ["phone", "google.com"]
+      providers: ["phone", "google.com", ...(process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "true" ? ["apple.com"] : [])]
     }
   }
 };
