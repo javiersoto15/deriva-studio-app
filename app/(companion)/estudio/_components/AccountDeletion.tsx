@@ -67,7 +67,7 @@ export function AccountDeletion() {
         )}
       </li>
       {withdraw.isError && pending && !started ? (
-        <li style={{ paddingBottom: 12 }}><FormError>{late ? t.rich("withdraw_late", { mail }) : t("withdraw_failed")}</FormError></li>
+        <li style={{ padding: "12px 0" }}><FormError>{late ? t.rich("withdraw_late", { mail }) : t("withdraw_failed")}</FormError></li>
       ) : null}
 
       <Sheet
