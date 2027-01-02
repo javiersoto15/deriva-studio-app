@@ -678,7 +678,8 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
   transition: background-color 160ms ease, color 160ms ease;
 }
 .c-chip[aria-pressed="true"],
-.c-chip[aria-checked="true"] { background: var(--c-room); color: var(--c-cream); }
+.c-chip[aria-checked="true"],
+.c-chip[aria-current="page"] { background: var(--c-room); color: var(--c-cream); }
 .c-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .c-tag { padding: 6px 12px; border-radius: 99px; background: var(--c-well); font-size: 14px; line-height: 20px; }
 
@@ -713,6 +714,33 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 .c-entry__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
 .c-entry__row > div { min-width: 0; }
 .c-entry__row strong { display: block; font-weight: 700; line-height: 21px; }
+
+/* A switch at every width; on the menu the same chips become a side rail. */
+.c-chips.c-views { flex-direction: row; margin-bottom: 20px; border-radius: 99px; }
+.c-views .c-chip { display: flex; flex: 1; align-items: center; justify-content: center; border-radius: 99px; text-align: center; text-decoration: none; }
+
+/* ---------- receipts ---------- */
+.c-receipt { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 72px; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.c-receipt__what { min-width: 0; }
+.c-receipt__what > * { display: block; overflow-wrap: anywhere; }
+.c-receipt strong { font-weight: 700; line-height: 21px; }
+.c-receipt__facts { white-space: normal; }
+.c-receipt__facts > span { display: inline-block; }
+.c-receipt__amount { display: flex; flex: none; align-items: center; gap: 6px; }
+.c-receipt__amount svg { color: var(--c-soft); }
+.c-bill-points dt { flex: 0 1 auto; max-width: none; }
+.c-bill { gap: 14px; }
+.c-bill ul { margin: 0; padding: 0; list-style: none; }
+.c-bill dl { margin: 0; }
+.c-bill ul, .c-bill dl { display: flex; flex-direction: column; gap: 10px; }
+.c-bill li, .c-bill dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; line-height: 22px; }
+.c-bill li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.c-bill li > :last-child, .c-bill dd { flex: none; margin: 0; }
+.c-bill dl:not(:empty), .c-bill__code { padding-top: 14px; border-top: 1px dashed var(--c-outline); }
+.c-sheet__body:last-child:has(.c-bill) { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.c-bill__total { font-size: 20px; font-weight: 700; }
+.c-bill__code { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.c-bill__code .c-num { font-size: 14px; overflow-wrap: anywhere; }
 
 /* ---------- rows ---------- */
 .c-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; }
