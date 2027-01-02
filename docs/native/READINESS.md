@@ -69,7 +69,7 @@ remain unverified.
 
 ## Evidence for this branch
 
-Typecheck, automated tests and the Next production build passed. The unsigned
+Typecheck, 516 tests and the Next production build passed. The unsigned
 iPhone 17 simulator app and API 36 Android debug APK launched the redesigned
 welcome screen. Android also opened sign-in with Wi-Fi and data disabled.
 Legal links were visible offline on API 36. The phone keyboard left the input and send action visible. Back dismissed the keyboard, then returned to welcome. The packages matched the local JavaScript, CSS and HTML byte for byte.
@@ -95,7 +95,7 @@ The public and admin manifests keep their existing icon sets. A physical
 device PWA installation remains unverified.
 
 The manager console request client and form serializer ran against the Go
-API on loopback with local test identities and in-memory storage. All five
+API on loopback with local test identities and in-memory storage. All six
 reads returned 401 when signed out, 403 for staff and 200 for manager and
 owner. Reward creation with translations, price-only PATCH, deactivation,
 member deletion submission, queue readback, assignment, release and withdrawal passed. This
@@ -127,3 +127,21 @@ The Go suite, vet, focused race checks and disposable Postgres checks passed.
 The SumUp receipt sample and bonus constraints are documented in the backend
 README under Product evidence. No customer awards, real refunds, production
 migration or deployment were performed.
+
+## Integrated verification
+
+Web d0ac79e and Go 28495d0 were checked together. The manager request client
+read the refund, feedback, analytics, reward, receipt and deletion queues
+against a local API with synthetic identities. Assignment recovery rotated
+the ID and preserved the processing timestamp. The prior assignment could
+no longer attest to completion. A simulated attestation closed the request.
+
+The actual purchase feedback form ran on an iPhone 17 simulator in English
+and an Android API 36 emulator in Portuguese with a local response fixture.
+The form preselected the purchase and confirmed the returned rating on both
+targets. The restored packages matched all 39 files in the clean bundle.
+The fixture did not verify live credentials or provider delivery.
+
+The additional manager and purchase screens still require visual release
+confirmation from Deriva Front. Keep provider and payment feature switches
+off until their documented operational prerequisites have been verified.
