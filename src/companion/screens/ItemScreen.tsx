@@ -3,11 +3,9 @@
 import { useTranslations } from "next-intl";
 
 import {
-  ItemBackLink,
   ItemBodyFallback,
   ItemDescription,
   ItemRoom,
-  ItemSaveButton,
   useItemPhoto
 } from "../../../app/(companion)/carta/[id]/_components/ItemActions";
 import { OriginPriceList, itemPriceLabel } from "../../../app/(companion)/carta/[id]/_components/OriginPriceList";
@@ -32,10 +30,7 @@ export function ItemScreen({
   return (
     <div className="c-ground">
       <main className={`c-screen c-screen--tabs${photo ? " c-screen--beside" : ""}`}>
-        <ItemRoom itemId={itemId} kicker={t("title")} name={item?.name}>
-          <ItemBackLink />
-          <ItemSaveButton itemId={itemId} />
-        </ItemRoom>
+        <ItemRoom itemId={itemId} name={item?.name} price={item ? itemPriceLabel(item.price_clp, item.origin_options ?? [], t("price_from")) : null} />
         <Paper>
           {item ? <ItemBody itemId={itemId} item={item} titled={photo} /> : problem ? <LoadProblem {...problem} /> : <ItemBodyFallback />}
         </Paper>
@@ -44,7 +39,7 @@ export function ItemScreen({
   );
 }
 
-function ItemBody({ itemId, item, titled }: { itemId: string; item: ItemDetail; /** The Room has the photo, so the name belongs here. */ titled: boolean }) {
+function ItemBody({ itemId, item, titled }: { itemId: string; item: ItemDetail; /** The Room has the photo, so the name and price belong here. */ titled: boolean }) {
   const t = useTranslations("menu");
   const spec = item.spec ?? [];
   const origins = item.origin_options ?? [];
@@ -57,10 +52,8 @@ function ItemBody({ itemId, item, titled }: { itemId: string; item: ItemDetail; 
           <h1 className="c-h1 c-h1--item">{item.name}</h1>
           {price ? <span className="c-num c-price">{price}</span> : null}
         </div>
-      ) : price ? (
-        <p className="c-num c-price"><span className="sr-only">{t("price")} </span>{price}</p>
       ) : null}
-      <ItemDescription itemId={itemId} size={item.size_note} />
+      <ItemDescription itemId={itemId} size={item.size_note} lead={!titled} />
 
       {spec.length > 0 ? (
         <dl className="c-facts" style={{ marginTop: 20 }}>

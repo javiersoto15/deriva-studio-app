@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { BackGlyph, HeartGlyph } from "../../../../../src/companion/ui/Glyphs";
 import { Room } from "../../../../../src/companion/ui/Planes";
@@ -14,20 +14,24 @@ import {
   useRemoveFavorite
 } from "../../../../../src/api/hooks";
 
-export function ItemBackLink() {
+/**
+ * The photo fills the Room and the controls stand on it as discs. Without one
+ * the Room is plain like its neighbours: a named way back, then name and price.
+ */
+export function ItemRoom({ itemId, name, price }: { itemId: string; name?: string; price?: string | null }) {
   const t = useTranslations("menu");
-  return <Link href="/carta" className="c-disc" aria-label={t("back")}><BackGlyph /></Link>;
-}
-
-/** The photo fills the Room. Without one the Room carries the name instead. */
-export function ItemRoom({ itemId, kicker, name, children }: { itemId: string; kicker?: string; name?: string; children: ReactNode }) {
   const { items, loading } = useMenuItems();
   const photo = items.get(itemId)?.image_url;
   if (!photo && !loading && name) {
     return (
-      <Room nav={children} className="c-room--plain">
-        {kicker ? <p className="c-kicker">{kicker}</p> : null}
-        <h1 className="c-h1">{name}</h1>
+      <Room
+        className="c-room--plain"
+        nav={<><Link href="/carta" className="c-back"><BackGlyph />{t("back")}</Link><ItemSaveButton itemId={itemId} /></>}
+      >
+        <div className="c-title-row">
+          <h1 className="c-h1">{name}</h1>
+          {price ? <p className="c-num c-price"><span className="sr-only">{t("price")} </span>{price}</p> : null}
+        </div>
       </Room>
     );
   }
@@ -35,7 +39,12 @@ export function ItemRoom({ itemId, kicker, name, children }: { itemId: string; k
     <header className="c-room c-room--item">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {photo ? <img src={photo} alt="" className="c-room__photo c-swap" /> : null}
-      <div className="c-room__in"><div className="c-room__nav">{children}</div></div>
+      <div className="c-room__in">
+        <div className="c-room__nav">
+          <Link href="/carta" className="c-disc" aria-label={t("back")}><BackGlyph /></Link>
+          <ItemSaveButton itemId={itemId} />
+        </div>
+      </div>
     </header>
   );
 }
@@ -46,14 +55,14 @@ export function useItemPhoto(itemId: string): boolean {
   return loading || Boolean(items.get(itemId)?.image_url);
 }
 
-export function ItemDescription({ itemId, size }: { itemId: string; size?: string }) {
+export function ItemDescription({ itemId, size, lead }: { itemId: string; size?: string; /** First on the Sheet, so nothing sits above it. */ lead?: boolean }) {
   const t = useTranslations("today");
   const item = useMenuItems().items.get(itemId);
   const facts = [size, item?.author ? `${t("author_by")} ${item.author}` : null].filter(Boolean).join(" · ");
   return (
     <>
-      {facts ? <p className="c-soft" style={{ paddingTop: 6 }}>{facts}</p> : null}
-      {item?.description ? <p style={{ paddingTop: 10 }}>{item.description}</p> : null}
+      {facts ? <p className="c-soft" style={{ paddingTop: lead ? 0 : 6 }}>{facts}</p> : null}
+      {item?.description ? <p style={{ paddingTop: lead && !facts ? 0 : 10 }}>{item.description}</p> : null}
     </>
   );
 }

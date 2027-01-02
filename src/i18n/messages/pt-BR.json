@@ -195,7 +195,7 @@
     "error_generic": "Não foi possível processar o código. Tente novamente.",
     "add_visit": "Somar visita",
     "view_points": "Ver meus pontos",
-    "new_balance": "Agora você tem {points} pontos.",
+    "now_have": "Agora você tem",
     "receipt": "Recibo {code}",
     "example_title": "Assim aparece no recibo",
     "example_row": "Transacción"

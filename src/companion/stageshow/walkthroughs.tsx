@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { ReceiptClaimForm, useReceiptClaimLabels } from "../../../app/(companion)/sumar-visita/_components/ReceiptClaimForm";
 import { formatPoints } from "../points";
 import { RedeemedReceipt, RedemptionTicket } from "../redemption-ui/RedemptionScreen";
-import { Count } from "../ui/Count";
+import { EarnedReceipt, EarnedSummary } from "../ui/EarnedPoints";
 import { ConfirmedGlyph } from "../ui/Glyphs";
 import { PointsBalance, RewardRow } from "../ui/Points";
 import { Scene, Walkthrough, type Play } from "./Walkthrough";
@@ -43,7 +43,6 @@ const playEarn: Play<Earn> = async (a, step) => {
 
 export function EarnWalkthrough() {
   const t = useTranslations("howItWorks");
-  const points = useTranslations("points");
   const receipt = useTranslations("receiptClaim");
   const labels = useReceiptClaimLabels();
   return (
@@ -71,13 +70,13 @@ export function EarnWalkthrough() {
           </Scene>
           {s.phase === "earned" && (
             <Scene tone="confirmed" enter="open">
-              <div className="c-walk__result c-room">
-                <ConfirmedGlyph />
-                <p className="c-kicker">{receipt("verified_eyebrow")}</p>
-                <p className="c-open" style={{ alignItems: "baseline" }}>
-                  <b className="c-balance">+<Count value={EARNED} from={0} /></b>
-                  <span className="c-h2">{points("unit", { count: EARNED })}</span>
-                </p>
+              <div className="c-walk__result c-room"><EarnedSummary points={EARNED} /></div>
+              <div className="c-walk__sheet">
+                <EarnedReceipt receipt={RECEIPT} amount={null} balance={AFTER} />
+                <div className="c-actions">
+                  <span className="c-btn">{receipt("view_points")}</span>
+                  <span className="c-btn c-btn--outline">{receipt("another_code")}</span>
+                </div>
               </div>
             </Scene>
           )}
@@ -187,8 +186,7 @@ export function RedeemWalkthrough() {
           {s.phase === "redeemed" && (
             <Scene tone="confirmed" enter="open">
               <div className="c-walk__result c-room">
-                <ConfirmedGlyph />
-                <p className="c-kicker">{copy("redeemed_label")}</p>
+                <p className="c-confirmed"><ConfirmedGlyph /><span className="c-kicker">{copy("redeemed_label")}</span></p>
                 <p className="c-h1">{copy("redeemed_title")}</p>
               </div>
               <div className="c-walk__sheet"><RedeemedReceipt name={name} cost={COSTS.coffee} balanceAfter={AFTER - COSTS.coffee} /></div>

@@ -18,6 +18,7 @@
 .c-walk__scene .c-ticket__code svg { width: 184px; border-radius: 4px; }
 .c-walk__result,
 .c-walk__balance { flex: 1; justify-content: center; gap: 10px; padding: 24px; background: none; }
+.c-walk__result .c-balance { font-size: 72px; line-height: 68px; }
 .c-walk__sheet { padding: 20px 20px 24px !important; border-radius: var(--c-lap) var(--c-lap) 0 0; background: var(--c-paper); color: var(--c-ink); }
 .c-walk__sheet.c-rewards { display: flex; }
 .c-walk__sheet > .c-reward { flex-direction: row; align-items: center; min-height: 84px; }
