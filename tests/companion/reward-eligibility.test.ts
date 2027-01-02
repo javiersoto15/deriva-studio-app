@@ -53,3 +53,16 @@ test("seeded benefits map only their exact reward and selector, without inventin
   assert.equal(rewardEligibility({ ...pastry, eligible_section: "event" }, menu)?.complete, false);
   assert.equal(rewardEligibility({ ...pastry, eligible_item_ids: ["missing"] }, menu)?.complete, false);
 });
+
+test("legacy rewards stay distinct from similarly spelled modern menu IDs", () => {
+  const collision = { sections: [{ id: "drinks", items: [
+    { id: "coffee-flight", name: "Coffee Flight" }, { id: "coffee_flight", name: "Pre-Infusion" },
+    { id: "cappuccino", name: "Cappuccino" }, { id: "capuccino", name: "Mate" }
+  ] }] } as unknown as PublicMenuView;
+  const items = (id: string, selector: string) =>
+    rewardEligibility({ id, eligible_item_ids: [selector] }, collision)?.items;
+  assert.deepEqual(items("free_classic_coffee", "capuccino"), ["Cappuccino"]);
+  assert.deepEqual(items("coffee_flight_reward", "coffee_flight"), ["Coffee Flight"]);
+  assert.deepEqual(items("new", "coffee_flight"), ["Pre-Infusion"]);
+  assert.deepEqual(items("new", "capuccino"), ["Mate"]);
+});

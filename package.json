@@ -7,7 +7,7 @@
     "dev:emulator": "NEXT_PUBLIC_FIREBASE_USE_EMULATOR=true next dev -H 0.0.0.0",
     "dev:fresh": "lsof -ti:3000 -ti:3001 -ti:3002 | xargs -r kill -9 2>/dev/null; rm -rf .next && next dev",
     "dev:reset": "lsof -ti:3000 -ti:3001 -ti:3002 | xargs -r kill -9 2>/dev/null; rm -rf .next node_modules/.cache && next dev",
-    "build": "next build",
+    "build": "tsx --tsconfig tsconfig.test.json scripts/pwa-offline.tsx && next build",
     "typecheck": "tsc --noEmit",
     "test:seo": "tsx --test tests/seo/*.test.ts",
     "test:menu": "tsx --test tests/menu/*.test.ts tests/menu/*.test.tsx",
@@ -30,7 +30,8 @@
     "test:uber-eats": "tsx --tsconfig tsconfig.test.json --test tests/uber-eats/*.test.ts",
     "api:types:kitchen-purchasing": "node scripts/kitchen-purchasing-types.mjs",
     "native:build": "node scripts/build-companion.mjs",
-    "native:sync": "npm run native:build && COMPANION_BUNDLED=1 cap sync"
+    "native:sync": "npm run native:build && COMPANION_BUNDLED=1 cap sync",
+    "test:pwa": "node scripts/check-pwa.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.2.0",
@@ -76,6 +77,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "esbuild": "^0.27.7",
+    "playwright-core": "1.56.0",
     "png-to-ico": "^3.0.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

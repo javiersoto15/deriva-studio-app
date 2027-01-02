@@ -119,7 +119,7 @@ const serwist = new Serwist({
   fallbacks: {
     entries: [
       {
-        url: "/offline",
+        url: "/brand/companion-offline.html",
         matcher: ({ request }) => request.destination === "document"
       }
     ]

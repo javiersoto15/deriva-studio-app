@@ -11,33 +11,34 @@ export function ServiceWorkerRegistrar() {
     if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_COMPANION_BUNDLED === "true") return;
     if (!("serviceWorker" in navigator)) return;
 
+    let registration: ServiceWorkerRegistration | undefined;
+    let disposed = false;
+    let checkedAt = 0;
+    const check = () => {
+      if (!registration || document.hidden || !navigator.onLine || Date.now() - checkedAt < 60_000) return;
+      checkedAt = Date.now();
+      // Pick up a release on resume without interrupting a redemption or a form.
+      void registration.update().catch(() => { checkedAt = 0; });
+    };
     const register = async () => {
       try {
-        await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+        if (disposed) return;
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("online", check);
+        window.addEventListener("pageshow", check);
       } catch (err) {
-        // Swallow — SW failure must never block the app. Sentry will see the
-        // unhandled rejection if anything bubbles up elsewhere.
         console.warn("[sw] registration failed", err);
       }
     };
-
-    // Defer to after first paint so we never compete with the initial render.
-    if ("requestIdleCallback" in window) {
-      const id = (window as Window & {
-        requestIdleCallback: (cb: () => void) => number;
-      }).requestIdleCallback(() => {
-        void register();
-      });
-      return () => {
-        (window as Window & {
-          cancelIdleCallback?: (id: number) => void;
-        }).cancelIdleCallback?.(id);
-      };
-    }
-    const t = setTimeout(() => {
-      void register();
-    }, 1000);
-    return () => clearTimeout(t);
+    const timer = window.setTimeout(() => void register(), 1000);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+      window.removeEventListener("pageshow", check);
+    };
   }, []);
 
   return null;

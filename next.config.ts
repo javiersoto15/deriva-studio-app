@@ -62,6 +62,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders
+      },
+      {
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }]
       }
     ];
   },
@@ -126,7 +130,18 @@ const nextConfig: NextConfig = {
       const { esbuildOptions: _esbuildOptions, ...cleanConfig } = config as {
         esbuildOptions?: unknown;
       } & Parameters<typeof injectManifest>[0];
-      const { count, size, warnings } = await injectManifest(cleanConfig);
+      // Serwist treats every HTML file as a Next route. Restore the static
+      // fallback's public URL after its default transform strips the suffix.
+      const { count, size, warnings } = await injectManifest({
+        ...cleanConfig,
+        manifestTransforms: [...(cleanConfig.manifestTransforms ?? []), (manifest) => {
+          const fallback = manifest.find(entry => entry.url === "/public/brand/companion-offline" ||
+            entry.url === "/brand/companion-offline.html");
+          if (!fallback) throw new Error("Missing offline document in service worker precache");
+          fallback.url = "/brand/companion-offline.html";
+          return { manifest, warnings: [] };
+        }]
+      });
       for (const warning of warnings) console.warn("[serwist]", warning);
       console.log(
         `[serwist] Precached ${count} entries, ${(size / 1024).toFixed(1)} KiB → ${SW_DEST}`

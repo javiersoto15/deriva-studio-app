@@ -42,15 +42,21 @@ export function rewardEligibility(reward: Selectors, menu: PublicMenuView | unde
   const products = new Map<string, string>();
   for (const section of menu?.sections ?? []) {
     sections.set(key(section.id), section.title);
-    for (const item of section.items ?? []) products.set(key(item.id), item.name);
+    for (const item of section.items ?? []) products.set(item.id, item.name);
     for (const subgroup of section.subgroups ?? []) {
       sections.set(key(subgroup.id), subgroup.label);
-      for (const item of subgroup.items ?? []) products.set(key(item.id), item.name);
+      for (const item of subgroup.items ?? []) products.set(item.id, item.name);
     }
   }
 
   const section = reward.eligible_section ? sections.get(key(reward.eligible_section)) ?? null : null;
-  const items = wanted.flatMap((id) => products.get(key(id)) ?? []);
+  // Legacy selectors collide with real menu IDs (capuccino is Mate and
+  // coffee_flight is Pre-Infusion). Translate only for the original rewards.
+  const items = wanted.flatMap((id) => {
+    const legacy = (!reward.id || reward.id === "free_classic_coffee") && id === "capuccino" ||
+      (!reward.id || reward.id === "coffee_flight_reward") && id === "coffee_flight";
+    return products.get(legacy ? key(id) : id) ?? [];
+  });
   // Named products are the limit; the section only matters when there are none.
   const complete = wanted.length ? items.length === wanted.length : section !== null;
   return { section, items: [...new Set(items)], complete };
