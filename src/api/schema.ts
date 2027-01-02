@@ -4,6 +4,61 @@
  */
 
 export interface paths {
+    "/me/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the signed-in member's approved receipts
+         * @description Receipts are ordered by purchase time descending, with order ID descending as the tie-breaker. Older claims can omit purchase details that were unavailable at approval.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Private page of approved receipts. */
+                200: {
+                    headers: {
+                        "Cache-Control"?: "no-store";
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyReceiptsResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalServerError"];
+                /** @description Receipt history is unavailable. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/account-deletions/{request_id}/recover": {
         parameters: {
             query?: never;
@@ -7433,6 +7488,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MyReceiptsResponse: {
+            items: components["schemas"]["MemberReceipt"][];
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        MemberReceipt: {
+            /** @description Approved claim ID used for order feedback. */
+            order_id: string;
+            /** Format: date-time */
+            purchase_at: string;
+            receipt_code: string;
+            /** @description Eligible spend recorded when points were awarded. */
+            amount_clp: number;
+            /** @description Original receipt total, when known. */
+            gross_clp?: number;
+            /** @description Tips excluded from eligible spend, when known. */
+            tips_clp?: number;
+            /** @description Original points awarded, including bonus points. */
+            points: number;
+            bonus_points: number;
+            /** @description Points actually reversed by refund reconciliation. */
+            reversed_points: number;
+            /** @description Latest trusted cumulative refund amount, when known. */
+            refunded_clp?: number;
+            /** @description Whether the member can still submit feedback for this order. */
+            feedback_eligible: boolean;
+            /** @description Reconciled product lines captured at claim creation, with tip lines excluded. */
+            products?: {
+                name: string;
+                quantity: number;
+                total_clp: number;
+            }[];
+        };
         PendingAccountDeletion: components["schemas"]["AccountDeletionRequest"] & {
             member_id: string;
             assigned_to_me: boolean;
