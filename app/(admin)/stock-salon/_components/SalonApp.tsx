@@ -11,6 +11,8 @@ export function SalonApp() {
     <div className="stock-shell salon-shell">
       <header className="salon-top" inert={blocked}>
         <Link href="/admin-console">Admin</Link>
+        {/* Full load: /staff has its own geolocation Permissions-Policy. */}
+        <a href="/staff">Mi jornada</a>
         <nav aria-label="Inventario">
           <Link href="/stock-salon" aria-current="page">
             Stock Salón

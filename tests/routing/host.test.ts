@@ -157,3 +157,35 @@ test("app host serves both mobile association documents directly", () => {
       { status: 200, location: null, rewrite: null });
   }
 });
+// --- Staff dashboard -------------------------------------------------------
+
+test("/staff is served in place, never rewritten to itself", () => {
+  for (const host of ["localhost:3000", "127.0.0.1:18477", "x.vercel.app"]) {
+    const res = call(host, "/staff");
+    assert.equal(res.status, 200, host);
+    assert.equal(res.rewrite, null, host);
+  }
+});
+
+test("admin serves the staff dashboard, attendance API and stock on one origin", () => {
+  for (const path of ["/staff", "/api/staff/attendance", "/stock", "/stock-cocina", "/stock-salon"]) {
+    const res = call("admin.derivastudio.cl", path);
+    assert.equal(res.location, null);
+    assert.equal(res.rewrite, null);
+  }
+  assert.equal(new URL(call("admin.derivastudio.cl", "/").rewrite ?? "").pathname, "/match-up");
+});
+
+test("legacy dashboard bookmarks redirect to admin without forwarding query data", () => {
+  for (const path of ["/", "/staff?from=stock"]) {
+    const res = call("staff.derivastudio.cl", path);
+    assert.equal(res.status, 302);
+    assert.equal(res.location, "https://admin.derivastudio.cl/staff");
+  }
+  const stock = call("staff.derivastudio.cl", "/stock-salon");
+  assert.equal(stock.rewrite, null);
+});
+
+test("preview staff subpaths keep their prefix rewrite", () => {
+  assert.equal(new URL(call("localhost:3000", "/staff/stock").rewrite ?? "").pathname, "/stock");
+});

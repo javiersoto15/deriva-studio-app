@@ -9,6 +9,10 @@ export default function AdminHomePage() {
         Próximamente: staff, menú.
       </p>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
+        {/* Full load: /staff has its own geolocation Permissions-Policy. */}
+        <a href="/staff">Abrir Mi jornada →</a>
+      </p>
+      <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>
         <Link href="/stock">Abrir Stock de barra →</Link>
       </p>
       <p style={{ marginTop: 16, fontFamily: "var(--font-mono), monospace" }}>

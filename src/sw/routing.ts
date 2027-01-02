@@ -14,7 +14,8 @@ export function isStockNetworkOnlyRequest(
     matchesPrefix(pathname, "/api/kitchen-purchasing");
   const stockPage =
     destination === "document" &&
-    (matchesPrefix(pathname, "/compras-cocina") ||
+    (matchesPrefix(pathname, "/staff") ||
+      matchesPrefix(pathname, "/compras-cocina") ||
       matchesPrefix(pathname, "/admin/compras-cocina") ||
       matchesPrefix(pathname, "/stock-salon") ||
       matchesPrefix(pathname, "/admin/stock-salon") ||

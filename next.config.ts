@@ -8,8 +8,12 @@ import path from "node:path";
 import os from "node:os";
 import fs from "node:fs/promises";
 
-// Static, framework-applied security headers. These complement the
-// Content-Security-Policy header that middleware.ts sets.
+const permissionsPolicy = (geolocation: "()" | "(self)") => ({
+  key: "Permissions-Policy",
+  value: `camera=(), microphone=(), geolocation=${geolocation}, interest-cohort=()`
+});
+
+// Static headers complement the CSP set in middleware.ts.
 const securityHeaders = [
   {
     key: "Strict-Transport-Security",
@@ -18,10 +22,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-  }
+  permissionsPolicy("()")
 ];
 
 // Phase 2A.1 — Service worker via Serwist in "configurator mode".
@@ -66,6 +67,12 @@ const nextConfig: NextConfig = {
       {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }]
+      },
+      // Only the admin dashboard and its local/preview equivalents need location.
+      {
+        source: "/staff",
+        has: [{ type: "host" as const, value: "(?:admin\\.derivastudio\\.cl|localhost|127\\.0\\.0\\.1|.+\\.vercel\\.app)" }],
+        headers: [permissionsPolicy("(self)")]
       }
     ];
   },

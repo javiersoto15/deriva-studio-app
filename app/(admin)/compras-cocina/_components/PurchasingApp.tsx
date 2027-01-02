@@ -12,6 +12,8 @@ export function PurchasingApp() {
     <div className="stock-shell kitchen-shell kp">
       <header className="kitchen-top">
         <Link href="/admin-console">Admin</Link>
+        {/* Full load: /staff has its own geolocation Permissions-Policy. */}
+        <a href="/staff">Mi jornada</a>
         <nav aria-label="Inventarios">
           <Link href="/stock">Stock de barra</Link>
           <Link href="/stock-cocina">Stock de cocina</Link>
