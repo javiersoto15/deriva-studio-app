@@ -22,6 +22,10 @@ for (const field of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "APP_ID"]) {
 if (env.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== "deriva-studio-production") {
   throw new Error("Firebase project and Companion API must match");
 }
+// Explicit build switches, independent of any provider registration.
+for (const name of ["NEXT_PUBLIC_APPLE_SIGN_IN", "NEXT_PUBLIC_NATIVE_PUSH"]) {
+  define["process.env." + name] = JSON.stringify(process.env[name] === "true" ? "true" : "false");
+}
 const outdir = "dist/companion";
 await rm(outdir, { recursive: true, force: true });
 await mkdir(outdir, { recursive: true });

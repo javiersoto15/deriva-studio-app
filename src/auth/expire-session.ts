@@ -1,5 +1,7 @@
 "use client";
 
+import { releasePush } from "../api/push-device";
+
 // Central exit ramp for any path that loses a valid session — 401 from the
 // backend or getIdToken() refresh failure.
 //
@@ -28,6 +30,7 @@ export async function endSessionAndReturnToInicio(
 
   try {
     try {
+      await releasePush(getFirebaseAuth().currentUser).catch(() => {});
       await fbSignOut(getFirebaseAuth());
     } catch {
       // Firebase already signed out, or never configured — non-fatal.

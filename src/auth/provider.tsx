@@ -1,5 +1,7 @@
 "use client";
 
+import { releasePush } from "../api/push-device";
+
 import {
   type AuthError,
   type ConfirmationResult,
@@ -23,6 +25,7 @@ import {
   signOut as fbSignOut,
   unlink as fbUnlink
 } from "firebase/auth";
+import { appleAvailable, nativeAppleCredential } from "./apple";
 import { Capacitor } from "@capacitor/core";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import {
@@ -367,6 +370,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await releasePush(getFirebaseAuth().currentUser).catch(() => {});
     await fbSignOut(getFirebaseAuth());
   }, []);
 
@@ -413,7 +417,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithApple = useCallback(async (): Promise<AuthResult> => {
     try {
-      await signInWithPopup(getFirebaseAuth(), new OAuthProvider("apple.com"));
+      if (!appleAvailable()) throw new Error("Apple unavailable");
+      if (isNative) {
+        await signInWithCredential(getFirebaseAuth(), await nativeAppleCredential());
+      } else {
+        await signInWithPopup(getFirebaseAuth(), new OAuthProvider("apple.com"));
+      }
       return { ok: true };
     } catch (err) {
       console.error("[Deriva]", err);
@@ -516,9 +525,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             message: "Inicia sesión antes de conectar otro método."
           };
         }
-        // On native, use the plugin path for Google (WebView popup is blocked
-        // by Google's disallowed_useragent policy). Apple still goes through
-        // the web popup until we wire Sign in with Apple natively.
+        if (provider === "apple.com" && !appleAvailable()) throw new Error("Apple unavailable");
+        if (isNative && provider === "apple.com") {
+          const result = await linkWithCredential(current, await nativeAppleCredential());
+          await current.getIdToken(true);
+          const linked = result.user.providerData.find((p) => p.providerId === provider);
+          if (!linked?.uid) throw new Error("Missing linked Apple identity");
+          return { ok: true, credential: {
+            provider, credential_subject: linked.uid, credential_verified: true,
+            claims: { provider_id: provider, email: linked.email ?? undefined, display_name: linked.displayName ?? undefined }
+          } };
+        }
         if (isNative && provider === "google.com") {
           const result = await FirebaseAuthentication.signInWithGoogle({
             skipNativeAuth: true
