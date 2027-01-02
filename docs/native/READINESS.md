@@ -1,6 +1,8 @@
-# Companion mobile readiness • 1 January 2027
+# Companion mobile readiness • 2 January 2027
 
-The member design, photos and icon have Paper approval. This is a source and
+The main member boards have Paper approval. Confirm the updated account,
+feedback, manager and receipt boards in [Paper](https://app.paper.design/file/01KPY2FP2KH33ASDC7SKRA10K7/Pa18)
+and the launch screen and icon with Deriva Front before release. This is a source and
 local build assessment. Production configuration and store distribution
 remain unverified.
 
@@ -22,7 +24,7 @@ remain unverified.
    and item IDs before enforcing those fields on the API. Refresh PWA tabs
    and retire older installed clients. Bodyless requests fail with 400.
    A changed offer returns 409 and takes the member back to the wallet.
-   Apply migrations through 063 before enabling the updated clients.
+   Apply migrations through 064 before enabling the updated clients.
 3. **Native engineering** — use [bundled sync](SETUP.md) for signed-device
    acceptance. Verify auth persistence, navigation, localization, lost
    connectivity and recovery. Only hosted development uses server.url.
@@ -125,7 +127,7 @@ and provider delivery are still pending. Firebase setup remains deferred.
 
 The Go suite, vet, focused race checks and disposable Postgres checks passed.
 The SumUp receipt sample and bonus constraints are documented in the backend
-README under Product evidence. No customer awards, real refunds, production
+README under Receipt history and item bonuses. No customer awards, real refunds, production
 migration or deployment were performed.
 
 ## Integrated verification
@@ -145,3 +147,60 @@ The fixture did not verify live credentials or provider delivery.
 The additional manager and purchase screens still require visual release
 confirmation from Deriva Front. Keep provider and payment feature switches
 off until their documented operational prerequisites have been verified.
+
+## January 2 release rehearsal
+
+Production still served the older manifest and its published API contract
+lacked receipt history and redemption status. Reinstalling a production PWA
+cannot install a feature branch. No production changes were made.
+
+### PWA
+
+Run `npm run build` then `npm run test:pwa` with Chrome installed. The build
+renders the existing offline screen in three languages as a standalone document.
+The loopback test installs the service worker, simulates a new release on
+resume, disconnects the server, opens the receipts deep link and retries
+online. The active page stays open during updates to protect in-progress
+forms and codes. A fresh navigation loads the new client.
+
+Before promotion, check the release pair in isolation. The previous web
+client issues bodyless token requests. The new API requires the displayed
+price, quantity and eligibility. Roll out the client request change before
+strict enforcement, confirm old clients have refreshed, then enable the full
+experience with the migrated API. Check the production manifest for 192 and
+512 icons, then verify receipt history and committed redemption status.
+If rolling back, restore a compatible client and API pair. Leave the additive
+schema intact. The optional coffee pilot is a separate decision.
+
+### Native distribution
+
+Use the bundled sync in SETUP.md. Both targets use cl.derivastudio.companion,
+version 1.0, build 1. Check version availability on the store tracks before
+signing. The following local rehearsal produces unsigned artifacts. Keep
+DERIVA_UPLOAD_* unset for this rehearsal.
+
+```sh
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+  -destination 'generic/platform=iOS' -disableAutomaticPackageResolution \
+  CODE_SIGNING_ALLOWED=NO -archivePath "$PWD/tmp/Companion-unsigned.xcarchive" archive
+(cd android && ./gradlew --no-daemon :app:bundleRelease :app:lintRelease)
+python3 scripts/check-mobile-packages.py
+```
+
+Both packages matched 39 source bundle files. Android lint reported zero
+errors and 30 warnings. Review the launcher assets, dependencies, backup
+rules and manifest warnings before distribution. The Mac had an Apple
+Development identity only. The archive and AAB are build evidence only.
+
+For TestFlight, configure distribution signing for the correct team and
+capabilities in Xcode, rebuild a signed archive and validate in Organizer.
+For Play internal testing, inject DERIVA_UPLOAD_STORE_FILE (absolute path),
+DERIVA_UPLOAD_STORE_PASSWORD, DERIVA_UPLOAD_KEY_ALIAS and DERIVA_UPLOAD_KEY_PASSWORD
+from the signing environment. Never commit key material. Verify the signer
+against the registered upload certificate and use the Play app-signing
+fingerprint for website association. The Gradle release target rejects partial
+signing configuration.
+
+Keep both uploads pending until provider setup, signed-device sign-in,
+account deletion, permissions, privacy disclosures and testing access are
+verified. No Firebase provisioning was performed in this rehearsal.

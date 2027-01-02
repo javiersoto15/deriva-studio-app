@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 import { cp, mkdir, rm } from "node:fs/promises";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -51,4 +51,7 @@ await build({
   logLevel: "info"
 });
 await cp("native/index.html", outdir + "/index.html");
-await cp("public/brand", outdir + "/brand", { recursive: true });
+await cp("public/brand", outdir + "/brand", {
+  recursive: true,
+  filter: (source) => !basename(source).startsWith(".") && basename(source) !== "companion-offline.html"
+});

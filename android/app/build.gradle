@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// Release credentials are injected by the signing environment only.
+// Keep unsigned packaging available for local QA without an upload key.
+def uploadFields = ["STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"]
+def upload = uploadFields.collectEntries { field ->
+    [(field): providers.environmentVariable("DERIVA_UPLOAD_" + field).orNull]
+}
+def signBundle = upload.values().any { it != null }
+if (signBundle && !upload.values().every { it?.trim() }) {
+    throw new GradleException("Incomplete Deriva upload signing configuration")
+}
+
 android {
     namespace = "cl.derivastudio.companion"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +27,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (signBundle) {
+            uploadKey {
+                storeFile file(upload.STORE_FILE)
+                storePassword upload.STORE_PASSWORD
+                keyAlias upload.KEY_ALIAS
+                keyPassword upload.KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signBundle) signingConfig signingConfigs.uploadKey
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
