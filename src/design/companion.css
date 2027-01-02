@@ -728,7 +728,9 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 .c-receipt__facts > span { display: inline-block; }
 .c-receipt__amount { display: flex; flex: none; align-items: center; gap: 6px; }
 .c-receipt__amount svg { color: var(--c-soft); }
+.c-bill-points { margin: 0; }
 .c-bill-points dt { flex: 0 1 auto; max-width: none; }
+.c-bill-points dd { flex: none; margin: 0; }
 .c-bill { gap: 14px; }
 .c-bill ul { margin: 0; padding: 0; list-style: none; }
 .c-bill dl { margin: 0; }
