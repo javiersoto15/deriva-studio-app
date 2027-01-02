@@ -21,7 +21,10 @@ export default function SumarVisitaPage() {
   const balance = usePointsBalance();
   const resultRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) resultRef.current?.querySelector<HTMLElement>("[data-focus-target]")?.focus({ preventScroll: true });
+    if (!result) return;
+    // The form may have been scrolled to its field; the result starts at its top.
+    window.scrollTo(0, 0);
+    resultRef.current?.querySelector<HTMLElement>("[data-focus-target]")?.focus({ preventScroll: true });
   }, [result]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

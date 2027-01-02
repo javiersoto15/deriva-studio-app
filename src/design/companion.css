@@ -120,20 +120,24 @@ html:has(.cmp) { background: #2a1b13; }
 .c-room--welcome { min-height: 44vh; }
 .c-room--welcome .c-room__photo { object-position: 50% 42%; }
 .c-room--welcome::after { background: linear-gradient(180deg, rgba(28, 17, 11, 0.42), transparent 30%); }
-/* Green is a state here: the whole Room confirms. */
+/* Green is a state here: the whole Room confirms, and hugs what it says. */
 .c-room--confirmed { background: linear-gradient(180deg, #00231a, var(--c-green) 70%); }
+.c-room--confirmed .c-room__in { padding-bottom: calc(var(--c-lap) + 28px); }
+.c-room--confirmed .c-room__title { padding-top: 20px; }
 .c-room--plain .c-room__in { min-height: 168px; }
+/* On a plain Room there is no photo to stand on: the control is pressed into it. */
+.c-room--plain .c-disc { background: rgba(246, 234, 219, 0.12); color: var(--c-cream); box-shadow: none; }
+.c-room--plain .c-disc:disabled { color: rgba(246, 234, 219, 0.6); }
+.c-room--plain .c-title-row { gap: 8px 24px; }
 /* The pass climbs onto this Room, so the greeting stops above it. */
 .c-room--today .c-room__in { min-height: 216px; padding-bottom: calc(var(--c-lap) + 48px); }
 /* A code stands in the middle of its Room, near the eye of whoever reads it. */
-.c-room--code .c-room__title,
-.c-room--confirmed .c-room__title { margin-block: auto; }
+.c-room--code .c-room__title { margin-block: auto; }
 .c-room__title > .c-spinner { margin-bottom: 8px; }
 
 /* A Room that holds something takes the spare height; its Sheet hugs. */
 .c-room--bar,
 .c-room--welcome,
-.c-room--confirmed,
 .c-room--code { flex: 1 0 auto; }
 .c-room--today { flex: none; }
 
@@ -585,7 +589,8 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 /* ---------- confirmed ---------- */
 .c-state { display: flex; flex-direction: column; gap: 10px; }
 .c-confirmed { display: flex; align-items: center; gap: 10px; font-weight: 700; line-height: 22px; }
-.c-room .c-check { width: 64px; height: 64px; }
+.c-earned { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.c-room .c-check { flex: none; width: 28px; height: 28px; }
 .c-room .c-check circle { fill: var(--c-cream); }
 .c-room .c-check path { stroke: var(--c-green); }
 
@@ -840,9 +845,7 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
 .c-rise { animation: c-rise 360ms 120ms var(--c-ease) both; }
 .c-swap { animation: c-fade 220ms ease-out backwards; }
 /* Objects are set down on the paper. */
-/* The confirmed Room sits in its own live region. */
-.c-screen > [role="status"] + .c-paper,
-:where(.c-room--bar, .c-room--welcome, .c-room--confirmed, .c-room--item):where(:not(.c-room--today)) + .c-paper { flex: none; }
+:where(.c-room--bar, .c-room--welcome, .c-room--item):where(:not(.c-room--today)) + .c-paper { flex: none; }
 .c-pass,
 .c-ticket { animation: c-settle 420ms 60ms var(--c-ease) backwards; }
 
@@ -909,8 +912,11 @@ html[data-deriva-start="slow"] .c-start { display: flex; position: fixed; inset:
   .c-screen--beside > .c-paper .c-paper__in { max-width: 520px; padding: 40px; }
   .c-screen--tabs.c-screen--beside > .c-paper { justify-content: flex-start; }
   .c-screen--tabs.c-screen--beside > .c-paper .c-paper__in { padding-top: 124px; }
-  .c-screen--beside > .c-room--item .c-room__photo { position: sticky; top: 0; height: 100dvh; }
+  /* The photo and its controls stay while the paper scrolls. The controls start under the fixed navigation. */
+  .c-screen--beside > .c-room--item { position: sticky; top: 0; align-self: flex-start; height: 100dvh; }
+  .c-screen--beside > .c-room--item::after { height: 240px; }
   .c-screen--beside > .c-room .c-room__in { max-width: none; padding-inline: 40px; padding-bottom: 48px; }
+  .c-screen--beside > .c-room--item .c-room__in { padding-right: calc(var(--c-lap) + 40px); }
 
   .c-strip ~ #main-content .c-screen--tabs { --c-safe-top: 0px; }
   .c-sheet-backdrop { align-items: center; }

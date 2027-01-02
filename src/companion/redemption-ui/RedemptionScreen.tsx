@@ -43,10 +43,9 @@ export function RedemptionScreen({ state, reward, eligibility = null, balance, b
     return (
       <div className="c-ground">
         <main className="c-screen">
-          <div role="status" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+          <div role="status" style={{ display: "flex", flexDirection: "column" }}>
             <Room tone="confirmed" nav={<BackToPoints label={t("points")} />}>
-              <ConfirmedGlyph />
-              <p className="c-kicker">{t("redeemed_label")}</p>
+              <p className="c-confirmed"><ConfirmedGlyph /><span className="c-kicker">{t("redeemed_label")}</span></p>
               <h1 ref={heading} tabIndex={-1} data-focus-target className="c-h1">{t("redeemed_title")}</h1>
             </Room>
           </div>
