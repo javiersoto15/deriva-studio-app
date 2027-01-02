@@ -2,25 +2,11 @@
 // without the network. Older receipts may lack the products or the total paid:
 // the screen leaves those out, it never works them out from other figures.
 
-export type ReceiptProduct = { name: string; quantity: number; total_clp: number };
-export type Receipt = {
-  order_id: string;
-  purchase_at: string;
-  receipt_code: string;
-  /** The part of the purchase that earns points. */
-  amount_clp: number;
-  /** What was paid, tip included. */
-  gross_clp?: number | null;
-  tips_clp?: number | null;
-  /** As first granted, bonus included. */
-  points: number;
-  bonus_points: number;
-  reversed_points: number;
-  refunded_clp?: number | null;
-  feedback_eligible: boolean;
-  products?: ReceiptProduct[] | null;
-};
-export type ReceiptsPage = { items: Receipt[]; total: number; limit: number; offset: number };
+import type { components } from "../api/schema";
+
+export type Receipt = components["schemas"]["MemberReceipt"];
+export type ReceiptProduct = NonNullable<Receipt["products"]>[number];
+export type ReceiptsPage = components["schemas"]["MyReceiptsResponse"];
 
 export const RECEIPTS_PAGE = 20;
 export const receiptsPath = (offset: number) => `/me/receipts?limit=${RECEIPTS_PAGE}&offset=${offset}`;

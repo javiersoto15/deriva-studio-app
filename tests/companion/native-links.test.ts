@@ -6,6 +6,8 @@ test("external links keep only supported routes and parameters", () => {
   for (const path of ["/carta/origen/house", "/cartera/como-funciona", "/canjear/free_pastry", "/hoy", "/sumar-visita"]) {
     assert.equal(companionPath(appOrigin + path + "?next=other"), path);
   }
+  assert.equal(companionPath(appOrigin + "/actividad?ver=boletas&next=bad"), "/actividad?ver=boletas");
+  assert.equal(companionPath(appOrigin + "/actividad?ver=boletas&ver=x"), "/actividad");
   assert.equal(companionPath(appOrigin + "/feedback/claim_12"), "/feedback?order=claim_12");
   assert.equal(companionPath(appOrigin + "/feedback?order=claim_12&x=x"), "/feedback?order=claim_12");
   for (const link of ["http://app.derivastudio.cl/carta", "https://other.example/hoy", "https://me@app.derivastudio.cl/hoy",

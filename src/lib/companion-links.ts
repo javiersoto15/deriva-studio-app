@@ -26,6 +26,9 @@ export function companionPath(raw: string): string | null {
     if (!["verifyEmail", "signIn"].includes(query.get("mode") ?? "") || !query.get("oobCode")) return null;
     return path + "?" + query;
   }
+  if (path === "/actividad" && url.searchParams.getAll("ver").length === 1 && url.searchParams.get("ver") === "boletas") {
+    return "/actividad?ver=boletas";
+  }
   if (path === "/feedback") return feedbackPath(url.searchParams.get("order"));
   if (path.startsWith("/feedback/")) return feedbackPath(path.slice(10));
   if (linkPaths.includes(path)) return path;
